@@ -8,9 +8,6 @@ dist/
 public/mediapipe/wasm*/
 .vercel
 capturas/
-# Artefatos de vídeo gerados pela captura local do palco.
-public/palco/
-
 # Gravações locais de pontos do corpo (dados pessoais)
 tests/recordings/
 # Baixadas na raiz antes de serem movidas: o repositório é público.
