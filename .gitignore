@@ -7,6 +7,7 @@ dist/
 .vercel/
 public/mediapipe/wasm*/
 .vercel
+capturas/
 
 # Gravações locais de pontos do corpo (dados pessoais)
 tests/recordings/
