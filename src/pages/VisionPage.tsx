@@ -1,11 +1,14 @@
-import { useEffect, useRef } from 'react';
-import VisionAsciiPortrait from '../components/VisionAsciiPortrait';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import LocalErrorBoundary from '../components/LocalErrorBoundary';
+import VisionGearFallback from '../components/VisionGearFallback';
 import { useLang } from '../i18n';
 import type { Bilingual } from '../i18n';
 
 const TITLE_ONE: Bilingual = { pt: 'O controle é só', en: 'The controller is just' };
 const TITLE_TWO: Bilingual = { pt: 'o começo.', en: 'the beginning.' };
 const SIGNOFF: Bilingual = { pt: 'do corpo ao jogo, sem nada na mão.', en: 'from body to game, nothing in your hand.' };
+
+const createLazyVisionGear = () => lazy(() => import('../components/VisionNerveGear'));
 
 const PARAGRAPHS: Bilingual[] = [
   {
@@ -28,6 +31,8 @@ const PARAGRAPHS: Bilingual[] = [
 
 export default function VisionPage() {
   const { tr } = useLang();
+  const [gearAttempt, setGearAttempt] = useState(0);
+  const [LazyVisionGear, setLazyVisionGear] = useState(createLazyVisionGear);
   const titleLineOne = useRef<HTMLSpanElement>(null);
   const titleLineTwo = useRef<HTMLSpanElement>(null);
   const paragraphRefs = useRef<Array<HTMLSpanElement | null>>([]);
@@ -149,7 +154,17 @@ export default function VisionPage() {
 
   return (
     <main className="vision-page" id="page-content">
-      <VisionAsciiPortrait />
+      <div className="vision-gear">
+        <LocalErrorBoundary
+          key={gearAttempt}
+          label="Falha no NerveGear da página Vision"
+          fallback={<VisionGearFallback onRetry={() => { setGearAttempt((attempt) => attempt + 1); setLazyVisionGear(createLazyVisionGear()); }} />}
+        >
+          <Suspense fallback={<div className="vision-gear-loading" aria-hidden="true" />}>
+            <LazyVisionGear />
+          </Suspense>
+        </LocalErrorBoundary>
+      </div>
       <header className="vision-intro">
         <h1 className="vision-headline" aria-label={titleText}>
           <span className="vision-title-line" aria-hidden="true" ref={titleLineOne} />

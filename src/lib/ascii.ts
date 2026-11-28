@@ -77,25 +77,6 @@ export function chooseGlyph(glyphs: RankedGlyph[], target: number) {
   return Math.abs(before.darkness - target) < Math.abs(after.darkness - target) ? before : after;
 }
 
-export function interpolateInto(output: number[], pixels: Uint8ClampedArray, width: number, height: number, x: number, y: number) {
-  const x0 = Math.max(0, Math.min(width - 1, Math.floor(x)));
-  const y0 = Math.max(0, Math.min(height - 1, Math.floor(y)));
-  const x1 = Math.min(width - 1, x0 + 1);
-  const y1 = Math.min(height - 1, y0 + 1);
-  const tx = x - Math.floor(x);
-  const ty = y - Math.floor(y);
-  const a = (y0 * width + x0) * 4;
-  const b = (y0 * width + x1) * 4;
-  const c = (y1 * width + x0) * 4;
-  const d = (y1 * width + x1) * 4;
-  for (let channel = 0; channel < 4; channel += 1) {
-    const top = pixels[a + channel] * (1 - tx) + pixels[b + channel] * tx;
-    const bottom = pixels[c + channel] * (1 - tx) + pixels[d + channel] * tx;
-    output[channel] = top * (1 - ty) + bottom * ty;
-  }
-  return output;
-}
-
 /**
  * Cor de tinta para fundo claro: mantem o matiz da imagem, aprofunda o tom ate
  * ter contraste de leitura e realca a saturacao, para o papel nao "lavar" as
@@ -108,30 +89,4 @@ export function inkOnLight(red: number, green: number, blue: number, maxLuminanc
   const gray = darkened[0] * 0.2126 + darkened[1] * 0.7152 + darkened[2] * 0.0722;
   const [r, g, b] = darkened.map((value) => Math.round(Math.max(0, Math.min(255, gray + (value - gray) * saturation))));
   return `rgb(${r}, ${g}, ${b})`;
-}
-
-/** Paleta do retrato (ouro, pele, azul, branco, tinta) compartilhada pelas artes ASCII. */
-export function portraitColor(red: number, green: number, blue: number, ink: string, muted: string, paper: number[], eyeDetail: boolean) {
-  const pixel = [red, green, blue];
-  const lightBackground = luminance(paper) > 0.5;
-  const sourceLightness = luminance(pixel);
-  const goldHair = red > green * 1.08 && green > blue * 1.25;
-  const blueEye = blue > red * 1.1 && blue > green * 1.08;
-  const warmSkin = red > green * 1.06 && green > blue * 1.04 && !goldHair;
-
-  if (blueEye && eyeDetail) return lightBackground ? 'rgb(42, 83, 142)' : 'rgb(136, 181, 241)';
-  if (blueEye) return lightBackground ? inkOnLight(red, green, blue, 0.3, 1.6) : `rgb(${Math.round(red)}, ${Math.round(green)}, ${Math.round(blue)})`;
-  if (sourceLightness < 0.16) return ink;
-  // Tons azulados fora do detalhe do olho tambem mantem o azul.
-  const bluish = blue > red * 1.02 && blue > green;
-  if (lightBackground && bluish) return inkOnLight(red, green, blue, 0.3, 1.6);
-  if (lightBackground) {
-    if (sourceLightness > 0.88) return muted;
-    // Ouro e pele ganham tons profundos e saturados (ocre, terracota)
-    // em vez de cinza lavado; o resto so e aprofundado.
-    if (goldHair) return inkOnLight(red, green, blue, 0.22, 1.45);
-    if (warmSkin) return inkOnLight(red, green, blue, 0.34, 1.35);
-    return inkOnLight(red, green, blue, 0.24, 1.25);
-  }
-  return `rgb(${Math.round(red)}, ${Math.round(green)}, ${Math.round(blue)})`;
 }
