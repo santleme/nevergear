@@ -7,7 +7,9 @@ function triangleCount(root: THREE.Object3D) {
   root.traverse((object) => {
     const mesh = object as THREE.Mesh;
     if (!mesh.geometry) return;
-    total += Math.floor((mesh.geometry.index ? mesh.geometry.index.count : mesh.geometry.attributes.position!.count) / 3);
+    total += Math.floor(
+      (mesh.geometry.index ? mesh.geometry.index.count : mesh.geometry.attributes.position!.count) / 3,
+    );
   });
   return total;
 }
@@ -55,8 +57,6 @@ describe('createNerveGear', () => {
     expect(size.z).toBeLessThanOrEqual(2.35);
   });
 
-
-
   it('caps the crown instead of leaving a hole at the top pole', () => {
     const gear = createNerveGear();
     const positions = gear.shell.geometry.attributes.position!;
@@ -81,7 +81,9 @@ describe('createNerveGear', () => {
     const shellMaterial = gear.shell.material as THREE.MeshStandardMaterial;
     expect(shellMaterial.flatShading).toBe(true);
     expect(shellMaterial.vertexColors).toBe(true);
-    const colors = ['power', 'network', 'brain'].map((key) => ((gear.statusLights[key as keyof typeof gear.statusLights].material as THREE.MeshStandardMaterial).color.getHex()));
+    const colors = ['power', 'network', 'brain'].map((key) =>
+      (gear.statusLights[key as keyof typeof gear.statusLights].material as THREE.MeshStandardMaterial).color.getHex(),
+    );
     expect(colors).toEqual([0xd8322a, 0x35c768, 0x2f9dff]);
   });
 
@@ -100,8 +102,14 @@ describe('createNerveGear', () => {
     const box = new THREE.Box3().setFromObject(gear.rim);
     const size = box.getSize(new THREE.Vector3());
     expect(size.x / size.y).toBeGreaterThan(1.16);
+    expect(gear.rim.geometry.type).toBe('BufferGeometry');
     expect(gear.statusLights.brain.position.x).toBeGreaterThan(0.7);
-    expect(((gear.visor.material as THREE.MeshStandardMaterial).color.getHex())).toBe(0x82d3f2);
+    const visorMaterial = gear.visor.material as THREE.MeshStandardMaterial;
+    expect(visorMaterial.transparent).toBe(true);
+    expect(visorMaterial.opacity).toBeLessThan(0.32);
+    const cavity = gear.group.getObjectByName('nervegear-face-cavity') as THREE.Mesh;
+    const cavityMaterial = cavity.material as THREE.MeshBasicMaterial;
+    expect(cavityMaterial.colorWrite).toBe(false);
+    expect(cavityMaterial.depthWrite).toBe(true);
   });
-
 });

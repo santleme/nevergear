@@ -3,72 +3,9 @@ import * as THREE from 'three';
 import { disposeObjectTree } from '../games/core/GameLoop';
 import { useLang } from '../i18n';
 import { NerveGearOrbit } from '../lib/nerveGearOrbit';
+import { createNerveGearAsciiPass } from './nerveGearAsciiPass';
 import { createNerveGear } from './nerveGearMesh';
 import VisionGearFallback from './VisionGearFallback';
-
-function createLabelTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 192;
-  const context = canvas.getContext('2d');
-  if (!context) return undefined;
-  context.clearRect(0, 0, canvas.width, canvas.height);
-  context.lineJoin = 'round';
-  context.lineCap = 'round';
-  context.strokeStyle = '#101827';
-  context.lineWidth = 16;
-  const x = 112;
-  const y = 42;
-  const h = 86;
-  const w = 54;
-  // Procedural facsimile lettering: three simple mark shapes, not a copied bitmap.
-  context.beginPath();
-  context.moveTo(x, y + h); context.lineTo(x, y); context.lineTo(x + w, y + h); context.lineTo(x + w, y);
-  context.moveTo(x + 78, y); context.lineTo(x + 104, y + h); context.lineTo(x + 132, y);
-  context.moveTo(x + 220, y + 8); context.lineTo(x + 176, y + 8); context.lineTo(x + 176, y + h - 4); context.lineTo(x + 220, y + h - 4); context.lineTo(x + 220, y + 54); context.lineTo(x + 198, y + 54);
-  context.stroke();
-  context.fillStyle = '#101827';
-  context.font = '700 28px ui-monospace, SFMono-Regular, Menlo, monospace';
-  context.letterSpacing = '7px';
-  context.fillText('NERVEGEAR', 112, 174);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
-
-function createLedLabelTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 160;
-  const context = canvas.getContext('2d');
-  if (!context) return undefined;
-  context.fillStyle = '#eaf6ff';
-  context.font = '700 22px ui-monospace, SFMono-Regular, Menlo, monospace';
-  context.textAlign = 'center';
-  context.fillText('POW', 64, 32);
-  context.fillText('WAN', 64, 82);
-  context.fillText('BLK', 64, 132);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
-
-function createContactShadowTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 128;
-  const context = canvas.getContext('2d');
-  if (!context) return undefined;
-  const gradient = context.createRadialGradient(128, 64, 8, 128, 64, 118);
-  gradient.addColorStop(0, 'rgba(16, 22, 35, .24)');
-  gradient.addColorStop(0.55, 'rgba(16, 22, 35, .11)');
-  gradient.addColorStop(1, 'rgba(16, 22, 35, 0)');
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, 256, 128);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
 
 export default function VisionNerveGear() {
   const { tr } = useLang();
@@ -98,31 +35,24 @@ export default function VisionNerveGear() {
     camera.lookAt(0, 0, 0);
 
     const pivot = new THREE.Group();
-    const gear = createNerveGear({ labelTexture: createLabelTexture(), ledLabelTexture: createLedLabelTexture() });
-    gear.group.rotation.y = -0.56;
+    const gear = createNerveGear();
+    gear.group.rotation.y = -0.55;
     gear.group.rotation.x = 0.03;
-    gear.group.scale.setScalar(0.92);
+    gear.group.scale.setScalar(1.02);
     pivot.add(gear.group);
     scene.add(pivot);
+    const ascii = createNerveGearAsciiPass(renderer, () => wake());
 
-    scene.add(new THREE.HemisphereLight(0xfff0d0, 0x273149, 0.78));
-    const key = new THREE.DirectionalLight(0xffe0b8, 1.72);
+    scene.add(new THREE.HemisphereLight(0xeaf3ff, 0x182542, 0.48));
+    const key = new THREE.DirectionalLight(0xfff1df, 2.05);
     key.position.set(-3.4, 4.3, 4.4);
     scene.add(key);
-    const fill = new THREE.DirectionalLight(0x91b7ff, 0.55);
+    const fill = new THREE.DirectionalLight(0xc7d8ff, 0.9);
     fill.position.set(3.4, 0.8, 3.2);
     scene.add(fill);
-    const rimLight = new THREE.DirectionalLight(0xe6efff, 1.15);
+    const rimLight = new THREE.DirectionalLight(0xffffff, 1.85);
     rimLight.position.set(0.8, 2.1, -3.4);
     scene.add(rimLight);
-    const shadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.9, 1.35),
-      new THREE.MeshBasicMaterial({ map: createContactShadowTexture(), transparent: true, depthWrite: false }),
-    );
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.position.y = -1.24;
-    scene.add(shadow);
-
     const orbit = new NerveGearOrbit();
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let drag: { id: number; x: number; y: number; time: number } | undefined;
@@ -132,7 +62,8 @@ export default function VisionNerveGear() {
     let disposed = false;
     let lastTime = 0;
 
-    const blocked = () => disposed || contextLost || !visible || document.hidden || document.body.classList.contains('intro-active');
+    const blocked = () =>
+      disposed || contextLost || !visible || document.hidden || document.body.classList.contains('intro-active');
     const render = (now: number) => {
       const dt = lastTime ? Math.min(0.05, Math.max(0, (now - lastTime) / 1000)) : 0;
       lastTime = now;
@@ -143,7 +74,7 @@ export default function VisionNerveGear() {
       gear.setBrainLink(reducedMotion.matches ? 0.25 : sample.activity01);
       const network = gear.statusLights.network.material as THREE.MeshStandardMaterial;
       network.emissiveIntensity = reducedMotion.matches ? 0.72 : 0.62 + Math.sin(now * 0.0022) * 0.22;
-      renderer.render(scene, camera);
+      ascii.render(scene, camera);
     };
     const tick = (now: number) => {
       frame = 0;
@@ -160,7 +91,10 @@ export default function VisionNerveGear() {
       const height = canvas.clientHeight;
       if (!width || !height) return;
       renderer.setSize(width, height, false);
+      ascii.setSize(width);
       camera.aspect = width / height;
+      const fitScale = Math.max(1, 1.16 / camera.aspect);
+      camera.position.z = 5.1 * fitScale;
       camera.updateProjectionMatrix();
       wake();
     };
@@ -202,7 +136,10 @@ export default function VisionNerveGear() {
     };
     const onKeyDown = (event: KeyboardEvent) => {
       const steps: Record<string, [number, number]> = {
-        ArrowLeft: [-0.2, 0], ArrowRight: [0.2, 0], ArrowUp: [0, -0.16], ArrowDown: [0, 0.16],
+        ArrowLeft: [-0.2, 0],
+        ArrowRight: [0.2, 0],
+        ArrowUp: [0, -0.16],
+        ArrowDown: [0, 0.16],
       };
       if (event.key === 'Home' || event.key === '0') {
         event.preventDefault();
@@ -227,17 +164,26 @@ export default function VisionNerveGear() {
     };
 
     const listeners = [
-      ['pointerdown', onPointerDown], ['pointermove', onPointerMove], ['pointerup', endDrag], ['pointercancel', endDrag],
-      ['pointerleave', onPointerLeave], ['keydown', onKeyDown], ['webglcontextlost', onContextLost], ['webglcontextrestored', onContextRestored],
+      ['pointerdown', onPointerDown],
+      ['pointermove', onPointerMove],
+      ['pointerup', endDrag],
+      ['pointercancel', endDrag],
+      ['pointerleave', onPointerLeave],
+      ['keydown', onKeyDown],
+      ['webglcontextlost', onContextLost],
+      ['webglcontextrestored', onContextRestored],
     ] as Array<[string, EventListener]>;
     for (const [type, listener] of listeners) canvas.addEventListener(type, listener);
 
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(canvas);
-    const intersectionObserver = new IntersectionObserver((entries) => {
-      visible = entries.some((entry) => entry.isIntersecting);
-      wake();
-    }, { rootMargin: '120px' });
+    const intersectionObserver = new IntersectionObserver(
+      (entries) => {
+        visible = entries.some((entry) => entry.isIntersecting);
+        wake();
+      },
+      { rootMargin: '120px' },
+    );
     intersectionObserver.observe(canvas);
     const bodyObserver = new MutationObserver(wake);
     bodyObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
@@ -255,6 +201,7 @@ export default function VisionNerveGear() {
       reducedMotion.removeEventListener('change', wake);
       for (const [type, listener] of listeners) canvas.removeEventListener(type, listener);
       disposeObjectTree(scene);
+      ascii.dispose();
       renderer.dispose();
     };
   }, []);
