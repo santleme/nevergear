@@ -80,8 +80,31 @@ const palco: Palco = {
 };
 window.palco = palco;
 
+// Choreography modules are optional per sport: while a sport's module does not
+// exist the dynamic import rejects and the scene runs inputless (foundation
+// smoke captures). Each choreographer owns exactly one module file, so this
+// wiring never needs editing again.
+async function createCoreografia(sport: Sport, game: unknown): Promise<{ quadro(nowMs: number): void } | undefined> {
+  try {
+    if (sport === 'athletics') {
+      const modulo = await import('./coreografia/atletismo');
+      return modulo.coreografiaAtletismo(game);
+    }
+    if (sport === 'tennis') {
+      const modulo = await import('./coreografia/tenis');
+      return modulo.coreografiaTenis(game);
+    }
+    const modulo = await import('./coreografia/boxe');
+    return modulo.coreografiaBoxe(game);
+  } catch (error) {
+    console.warn(`palco: sem coreografia para ${sport} — captura sem inputs`, error);
+    return undefined;
+  }
+}
+
 try {
   palco.game = await createGame(sport, canvas, seed);
+  window.palcoCoreografia = await createCoreografia(sport, palco.game);
   palco.ready = true;
 } catch (error) {
   palco.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
