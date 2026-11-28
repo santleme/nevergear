@@ -2,7 +2,8 @@ const HOVER_YAW = 0.32;
 const HOVER_PITCH = 0.18;
 const DRAG_YAW_PER_PX = 0.0105;
 const DRAG_PITCH_PER_PX = 0.0075;
-const PITCH_LIMIT = 1.05;
+const YAW_LIMIT = 0.72;
+const PITCH_LIMIT = 0.48;
 const INERTIA_DAMPING = 5.2;
 const VELOCITY_LIMIT = 8;
 const HOVER_EASE = 12;
@@ -56,7 +57,7 @@ export class NerveGearOrbit {
     if (!this.dragging) return;
     const beforePitch = this.userPitch;
     const dyaw = dxPx * DRAG_YAW_PER_PX;
-    this.userYaw += dyaw;
+    this.userYaw = clamp(this.userYaw + dyaw, -YAW_LIMIT, YAW_LIMIT);
     this.userPitch = clamp(this.userPitch + dyPx * DRAG_PITCH_PER_PX, -PITCH_LIMIT, PITCH_LIMIT);
     const dpitch = this.userPitch - beforePitch;
     const dtSec = Math.max(1, elapsedMs) / 1000;
@@ -71,7 +72,7 @@ export class NerveGearOrbit {
   }
 
   nudge(yawStep: number, pitchStep: number): void {
-    this.userYaw += yawStep;
+    this.userYaw = clamp(this.userYaw + yawStep, -YAW_LIMIT, YAW_LIMIT);
     this.userPitch = clamp(this.userPitch + pitchStep, -PITCH_LIMIT, PITCH_LIMIT);
     this.velocityYaw = 0;
     this.velocityPitch = 0;
@@ -84,7 +85,8 @@ export class NerveGearOrbit {
       if (!this.dragging) {
         // Exact integral of exponential damping: long frames do not invent extra travel.
         const decay = Math.exp(-dt * INERTIA_DAMPING);
-        this.userYaw += (this.velocityYaw * (1 - decay)) / INERTIA_DAMPING;
+        this.userYaw = clamp(this.userYaw + (this.velocityYaw * (1 - decay)) / INERTIA_DAMPING, -YAW_LIMIT, YAW_LIMIT);
+        if (this.userYaw === -YAW_LIMIT || this.userYaw === YAW_LIMIT) this.velocityYaw = 0;
         this.userPitch = clamp(this.userPitch + (this.velocityPitch * (1 - decay)) / INERTIA_DAMPING, -PITCH_LIMIT, PITCH_LIMIT);
         if (this.userPitch === -PITCH_LIMIT || this.userPitch === PITCH_LIMIT) this.velocityPitch = 0;
         this.velocityYaw *= decay;

@@ -59,15 +59,17 @@ const fragmentShader = /* glsl */ `
     vec3 color = colorSum / max(alphaSum, 0.001);
     color = pow(clamp(color, 0.0, 1.0), vec3(1.0 / 2.2));
     float intensity = dot(color, vec3(0.2126, 0.7152, 0.0722));
-    // Gamma-shaped tone: low-poly shadow, mid plastic and specular highlight separate cleanly.
-    float tone = smoothstep(0.1, 0.86, intensity);
-    tone = pow(tone, 0.82);
-    float density = mix(0.08, 0.88, 1.0 - tone);
+    // Gamma-shaped tone separates linework, shell midtones and highlights before quantization.
+    float tone = smoothstep(0.05, 0.72, intensity);
+    tone = pow(tone, 0.9);
+    float density = mix(0.1, 0.92, 1.0 - tone);
     density *= mix(0.3, 1.0, smoothstep(0.28, 0.76, coverage));
+    float cellHash = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+    density += (cellHash - 0.5) * 0.15;
     float glyphIndex = floor(density * float(${TONE_COUNT - 1}) + 0.5);
 
     float edge = length(vec2(gx, gy));
-    if (edge > 0.28 && coverage > 0.16) {
+    if (edge > 0.74 && coverage > 0.16) {
       float ax = abs(gx);
       float ay = abs(gy);
       if (ax > ay * 1.8) glyphIndex = float(${TONE_COUNT});      // |
@@ -91,7 +93,7 @@ const fragmentShader = /* glsl */ `
     vec2 localUv = fract(gl_FragCoord.xy / uCellSize);
     float mask = texture2D(tAtlas, vec2((glyphIndex + localUv.x) / uGlyphCount, localUv.y)).a;
     float alpha = mask * smoothstep(0.12, 0.46, coverage);
-    if (edge > 0.28 && coverage > 0.16) alpha = max(alpha, mask * 0.86);
+    if (edge > 0.74 && coverage > 0.16) alpha = max(alpha, mask * 0.86);
     gl_FragColor = vec4(outputColor * alpha, alpha);
   }
 `;

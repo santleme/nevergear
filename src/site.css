@@ -484,7 +484,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid #1a8fc4; outline-offs
   justify-items: center;
 }
 .vision-gear-fallback-art { width: min(82%, 390px); filter: drop-shadow(0 22px 26px rgba(23, 32, 52, .2)); }
-.vision-gear-fallback-art svg { display: block; width: 100%; height: auto; }
+.vision-gear-fallback-art img { display: block; width: 100%; height: auto; }
 .vision-gear-fallback-note { @apply mb-0 mt-1 font-mono text-[11px] text-muted; }
 .vision-gear-retry { @apply mt-3 rounded-full border border-ink/15 px-4 py-1.5 font-mono text-[11px] text-ink transition-colors; background: color-mix(in srgb, var(--paper) 72%, transparent); }
 .vision-gear-retry:hover, .vision-gear-retry:focus-visible { border-color: var(--accent); color: var(--accent); }

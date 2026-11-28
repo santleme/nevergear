@@ -15,22 +15,22 @@ describe('NerveGearOrbit', () => {
     expect(settled.pitch).toBeCloseTo(-0.18, 5);
   });
 
-  it('drag rotation is direct, yaw is free, and pitch is clamped', () => {
+  it('drag rotation is direct while yaw and pitch stay inside the card-like limits', () => {
     const orbit = new NerveGearOrbit();
     orbit.beginDrag();
     orbit.dragBy(100, 500, 16);
     orbit.dragBy(100, 500, 16);
     const sample = orbit.step(0);
-    expect(sample.yaw).toBeCloseTo(2.1, 5);
-    expect(sample.pitch).toBe(1.05);
+    expect(sample.yaw).toBeCloseTo(0.72, 5);
+    expect(sample.pitch).toBe(0.48);
   });
 
   it('applies inertia only after release and damps it by elapsed time', () => {
     const orbit = new NerveGearOrbit();
     orbit.beginDrag();
-    orbit.dragBy(80, 0, 16);
+    orbit.dragBy(40, 0, 16);
     const whileDragging = orbit.step(0.5);
-    expect(whileDragging.yaw).toBeCloseTo(0.84, 5);
+    expect(whileDragging.yaw).toBeCloseTo(0.42, 5);
     orbit.endDrag();
     const after = orbit.step(0.5);
     expect(after.yaw).toBeGreaterThan(whileDragging.yaw);

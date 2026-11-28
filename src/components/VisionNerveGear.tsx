@@ -4,7 +4,6 @@ import { disposeObjectTree } from '../games/core/GameLoop';
 import { useLang } from '../i18n';
 import { NerveGearOrbit } from '../lib/nerveGearOrbit';
 import { createNerveGearAsciiPass } from './nerveGearAsciiPass';
-import { createNerveGear } from './nerveGearMesh';
 import VisionGearFallback from './VisionGearFallback';
 
 export default function VisionNerveGear() {
@@ -35,24 +34,39 @@ export default function VisionNerveGear() {
     camera.lookAt(0, 0, 0);
 
     const pivot = new THREE.Group();
-    const gear = createNerveGear();
-    gear.group.rotation.y = -0.55;
-    gear.group.rotation.x = 0.03;
-    gear.group.scale.setScalar(1.02);
-    pivot.add(gear.group);
+    pivot.rotation.x = 0.02;
     scene.add(pivot);
     const ascii = createNerveGearAsciiPass(renderer, () => wake());
 
-    scene.add(new THREE.HemisphereLight(0xeaf3ff, 0x182542, 0.48));
-    const key = new THREE.DirectionalLight(0xfff1df, 2.05);
-    key.position.set(-3.4, 4.3, 4.4);
-    scene.add(key);
-    const fill = new THREE.DirectionalLight(0xc7d8ff, 0.9);
-    fill.position.set(3.4, 0.8, 3.2);
-    scene.add(fill);
-    const rimLight = new THREE.DirectionalLight(0xffffff, 1.85);
-    rimLight.position.set(0.8, 2.1, -3.4);
-    scene.add(rimLight);
+    new THREE.TextureLoader().load('/images/vision/nervegear-cutout.webp', (texture) => {
+      if (disposed) {
+        texture.dispose();
+        return;
+      }
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      const height = 2.68;
+      const width = height * (511 / 528);
+      const geometry = new THREE.PlaneGeometry(width, height);
+      for (let layer = 4; layer >= 0; layer -= 1) {
+        const front = layer === 0;
+        const material = new THREE.MeshBasicMaterial({
+          map: texture,
+          color: front ? 0xffffff : 0x253044,
+          transparent: true,
+          alphaTest: 0.035,
+          side: THREE.DoubleSide,
+        });
+        const card = new THREE.Mesh(geometry, material);
+        card.position.z = -layer * 0.018;
+        card.scale.setScalar(1 + layer * 0.004);
+        pivot.add(card);
+      }
+      wake();
+    }, undefined, () => {
+      if (!disposed) setNoWebgl(true);
+    });
     const orbit = new NerveGearOrbit();
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let drag: { id: number; x: number; y: number; time: number } | undefined;
@@ -71,9 +85,6 @@ export default function VisionNerveGear() {
       const idleYaw = reducedMotion.matches ? 0 : Math.sin(now * 0.00042) * 0.045;
       pivot.rotation.set(sample.pitch, sample.yaw + idleYaw, 0);
       pivot.position.y = reducedMotion.matches ? 0 : Math.sin(now * 0.0011) * 0.028;
-      gear.setBrainLink(reducedMotion.matches ? 0.25 : sample.activity01);
-      const network = gear.statusLights.network.material as THREE.MeshStandardMaterial;
-      network.emissiveIntensity = reducedMotion.matches ? 0.72 : 0.62 + Math.sin(now * 0.0022) * 0.22;
       ascii.render(scene, camera);
     };
     const tick = (now: number) => {

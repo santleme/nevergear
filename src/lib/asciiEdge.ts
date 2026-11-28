@@ -15,7 +15,7 @@ export function edgeGlyphForGradient(gx: number, gy: number): AsciiEdgeGlyph {
 
 /** Monospace glyphs are tall, so the sampling cell compensates the font aspect ratio. */
 export function asciiCellSize(cssWidth: number, pixelRatio: number) {
-  const cssCellW = Math.max(4.2, Math.min(5.4, cssWidth / 100));
+  const cssCellW = Math.max(3.8, Math.min(4.7, cssWidth / 122));
   return {
     cellW: Math.max(2, Math.round(cssCellW * pixelRatio)),
     cellH: Math.max(3, Math.round(cssCellW * 1.65 * pixelRatio)),
