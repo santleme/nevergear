@@ -2,8 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import edicao from './capture/edicao.mjs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const ffmpegPath = require('ffmpeg-static');
@@ -15,10 +14,10 @@ const ORCAMENTO_MP4_BYTES = 5_000_000;
 const ORCAMENTO_WEBM_BYTES = 3_000_000;
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const videosDir = path.join(root, 'public', 'videos');
+const videosDir = path.join(root, 'public', 'palco');
 
 function uso() {
-  return 'Uso: node scripts/montar.mjs <clipe> [--contato] [--somente-contato]';
+  return 'Uso: node scripts/montar.mjs <clipe> [--contato] [--somente-contato] [--config=<caminho-edicao.mjs>]';
 }
 
 function numeroFfmpeg(valor) {
@@ -408,11 +407,12 @@ function gerarContato(fonteAbs, sequencia, saida) {
 }
 
 function parseArgs(argv) {
-  const args = { contato: false, somenteContato: false, clipe: null };
+  const args = { contato: false, somenteContato: false, clipe: null, config: null };
   for (const arg of argv) {
     if (arg === '--contato') args.contato = true;
     else if (arg === '--somente-contato') args.somenteContato = true;
     else if (arg === '--help' || arg === '-h') args.ajuda = true;
+    else if (arg.startsWith('--config=')) args.config = arg.slice('--config='.length);
     else if (arg.startsWith('--')) throw new Error(`Flag desconhecida: ${arg}. ${uso()}`);
     else if (args.clipe !== null) throw new Error(`Clipe duplicado "${arg}". ${uso()}`);
     else args.clipe = arg;
@@ -431,12 +431,17 @@ function resumoSegmentos(config) {
     .join(' + ');
 }
 
-export function main(argv = process.argv.slice(2)) {
+export async function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
   if (args.ajuda) {
     console.log(uso());
     return;
   }
+
+  const edicaoPath = args.config
+    ? path.resolve(process.cwd(), args.config)
+    : path.join(root, 'scripts', 'capture', 'edicao.mjs');
+  const { default: edicao } = await import(pathToFileURL(edicaoPath).href);
 
   const config = validarEdicao(edicao, args.clipe);
   const fonteAbs = path.resolve(root, config.fonte);
@@ -482,10 +487,8 @@ export function main(argv = process.argv.slice(2)) {
 
 const executandoComoCli = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (executandoComoCli) {
-  try {
-    main();
-  } catch (erro) {
+  main().catch((erro) => {
     console.error(erro instanceof Error ? erro.message : erro);
     process.exitCode = 1;
-  }
+  });
 }
