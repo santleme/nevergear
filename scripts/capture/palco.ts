@@ -84,22 +84,28 @@ window.palco = palco;
 // exist the dynamic import rejects and the scene runs inputless (foundation
 // smoke captures). Each choreographer owns exactly one module file, so this
 // wiring never needs editing again.
+type CoreografiaFabrica = (game: unknown) => { quadro(nowMs: number): void };
+const MODULOS = import.meta.glob('./coreografia/*.ts') as Record<
+  string,
+  () => Promise<Record<string, CoreografiaFabrica | unknown>>
+>;
+const ARQUIVO_POR_SPORT: Record<Sport, { arquivo: string; fabrica: string }> = {
+  athletics: { arquivo: './coreografia/atletismo.ts', fabrica: 'coreografiaAtletismo' },
+  tennis: { arquivo: './coreografia/tenis.ts', fabrica: 'coreografiaTenis' },
+  boxing: { arquivo: './coreografia/boxe.ts', fabrica: 'coreografiaBoxe' },
+};
+
 async function createCoreografia(sport: Sport, game: unknown): Promise<{ quadro(nowMs: number): void } | undefined> {
-  try {
-    if (sport === 'athletics') {
-      const modulo = await import('./coreografia/atletismo');
-      return modulo.coreografiaAtletismo(game);
-    }
-    if (sport === 'tennis') {
-      const modulo = await import('./coreografia/tenis');
-      return modulo.coreografiaTenis(game);
-    }
-    const modulo = await import('./coreografia/boxe');
-    return modulo.coreografiaBoxe(game);
-  } catch (error) {
-    console.warn(`palco: sem coreografia para ${sport} — captura sem inputs`, error);
+  const alvo = ARQUIVO_POR_SPORT[sport];
+  const carregar = MODULOS[alvo.arquivo];
+  if (!carregar) {
+    console.warn(`palco: sem coreografia para ${sport} — captura sem inputs`);
     return undefined;
   }
+  const modulo = await carregar();
+  const fabrica = modulo[alvo.fabrica];
+  if (typeof fabrica !== 'function') throw new Error(`coreografia ${alvo.arquivo} não exporta ${alvo.fabrica}`);
+  return (fabrica as CoreografiaFabrica)(game);
 }
 
 try {
