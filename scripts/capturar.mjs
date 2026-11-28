@@ -12,7 +12,10 @@ import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PORT = 5199;
+// Random high port per run: other worktrees on this machine run their own vite dev
+// servers, and a fixed port collided in practice. strictPort stays on so a rare
+// collision still fails fast instead of silently capturing the wrong server.
+const PORT = 5200 + Math.floor(Math.random() * 700);
 const PNG_PREFIX = 'data:image/png;base64,';
 const SPORTS = new Set(['athletics', 'tennis', 'boxing']);
 
