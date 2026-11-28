@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { historicDrawings } from '../data/historic-drawings';
-import SketchPad from '../components/SketchPad';
 import { useLang } from '../i18n';
+import GameStage from '../ui/GameStage';
 
 // Tempo que cada cartao fica em destaque (igual ao hover) antes de passar ao proximo.
 const HIGHLIGHT_MS = 7000;
@@ -76,7 +76,7 @@ export default function HomePage() {
           </a>
         ))}
       </section>
-      <SketchPad />
+      <GameStage />
     </main>
   );
 }
