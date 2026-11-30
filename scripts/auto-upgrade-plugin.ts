@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { mkdir, rename, writeFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
@@ -36,7 +37,7 @@ export function receiveRecording(inbox: string) {
     });
     request.on('end', () => {
       if (size > MAX_BYTES) return reply(413);
-      const name = `match-${Date.now()}`;
+      const name = `match-${Date.now()}-${randomBytes(6).toString('hex')}`;
       const partial = join(inbox, `${name}.part`);
       // The rename makes the .json appear only once it is complete, so a watcher never reads half.
       void mkdir(inbox, { recursive: true })

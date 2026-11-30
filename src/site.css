@@ -1048,12 +1048,14 @@ button:focus-visible {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  /* biome-ignore-start lint/complexity/noImportantStyles: reduced motion must win over every component transition. */
   *,
   *::before,
   *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+  /* biome-ignore-end lint/complexity/noImportantStyles: reduced motion must win over every component transition. */
   .vision-title-line,
   .vision-copy p,
   .vision-signoff {
@@ -1253,6 +1255,7 @@ body.is-arriving {
   overflow: hidden;
 }
 /* Repainting shadows and blurs at 9× scale makes the return from the arena stutter. */
+/* biome-ignore-start lint/complexity/noImportantStyles: the one-frame return transition must override every component effect. */
 body.is-arriving #root * {
   text-shadow: none !important;
   box-shadow: none !important;
@@ -1260,6 +1263,7 @@ body.is-arriving #root * {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
+/* biome-ignore-end lint/complexity/noImportantStyles: the one-frame return transition must override every component effect. */
 body.is-arriving #root {
   transform-origin: 50% 40%;
   animation: rise-back 1.5s cubic-bezier(0.55, 0.2, 0.95, 0.55) forwards;
@@ -1407,12 +1411,14 @@ body.is-arriving::before {
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
+/* biome-ignore-start lint/complexity/noImportantStyles: focus and the open panel must override the orbit's inline z-index. */
 .papers-orbit-item:has(.papers-card:focus-visible) {
   z-index: 40 !important;
 }
 .papers.has-open .papers-orbit-item:not(:has(.papers-card:focus-visible)) {
   z-index: 5 !important;
 } /* Keep the panel above every card. */
+/* biome-ignore-end lint/complexity/noImportantStyles: focus and the open panel must override the orbit's inline z-index. */
 .papers-center {
   position: relative;
   z-index: 10;
@@ -1734,10 +1740,12 @@ body.is-arriving::before {
 .article-retry:focus-visible {
   text-decoration-color: var(--accent);
 }
+/* biome-ignore-start lint/complexity/noImportantStyles: reference lists reset the article's more specific list indentation. */
 .article-refs {
   padding-left: 0 !important;
   list-style: none;
 }
+/* biome-ignore-end lint/complexity/noImportantStyles: reference lists reset the article's more specific list indentation. */
 .article-refs li {
   font-size: 14px;
   overflow-wrap: anywhere;
@@ -2086,10 +2094,12 @@ body.is-arriving::before {
 .article-figure-wrap {
   scroll-margin-top: 100px;
 }
+/* biome-ignore-start lint/complexity/noImportantStyles: the translation note keeps its small size inside article typography. */
 .article-language-note {
   color: var(--muted);
   font-size: 13px !important;
 }
+/* biome-ignore-end lint/complexity/noImportantStyles: the translation note keeps its small size inside article typography. */
 
 /* Language switch: hidden behind the theme button; revealed on hover or focus. */
 .lang-menu {
@@ -2201,12 +2211,14 @@ body.is-arriving::before {
   pointer-events: none;
   transition: opacity 1s ease 0.5s;
 }
+/* biome-ignore-start lint/complexity/noImportantStyles: leaving the intro must override keyframe-controlled opacity and playback. */
 .intro.is-leaving > *,
 .intro.is-leaving [aria-live] * {
   opacity: 0 !important;
   animation-play-state: paused !important;
   transition: opacity 0.5s ease;
 }
+/* biome-ignore-end lint/complexity/noImportantStyles: leaving the intro must override keyframe-controlled opacity and playback. */
 body.intro-active {
   overflow: hidden;
 }
@@ -2305,6 +2317,7 @@ body.intro-active
   opacity: 0;
   animation: intro-type calc(var(--shot) - 0.5s) cubic-bezier(0.2, 0.6, 0.2, 1) both;
 }
+/* biome-ignore-start lint/complexity/noImportantStyles: the shared animation shorthand would otherwise reset these delays. */
 .intro-year {
   color: #0b6f9e;
   font: 700 13px / 1 var(--mono);
@@ -2324,6 +2337,7 @@ body.intro-active
   color: #1f2a32;
   animation-delay: 1s !important;
 }
+/* biome-ignore-end lint/complexity/noImportantStyles: the shared animation shorthand would otherwise reset these delays. */
 @keyframes intro-type {
   0% {
     opacity: 0;

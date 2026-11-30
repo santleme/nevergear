@@ -941,17 +941,25 @@ export default function App({ exit }: { exit?: ReactNode }) {
           {autoUpgradeOffered && (
             <button
               type="button"
-              className="dock-btn"
+              className="dock-btn auto-upgrade"
               aria-pressed={autoUpgrade}
               onClick={() => setAutoUpgrade((on) => !on)}
               title={tr(
-                'Envia os pontos do corpo de cada rodada ou ponto para a IA do terminal',
-                "Sends each round's or point's body points to the terminal AI",
+                'Envia pontos do corpo, ações detectadas e identificação do navegador/SO à IA do terminal; nunca vídeo. Os dados podem sair desta máquina.',
+                'Sends body points, detected actions, and a browser/OS string to the terminal AI; never video. The data can leave this machine.',
               )}
             >
-              {autoUpgrade
-                ? tr('● Auto aprimoramento', '● Auto improve')
-                : tr('○ Auto aprimoramento', '○ Auto improve')}
+              <span>
+                {autoUpgrade
+                  ? tr('● Auto aprimoramento', '● Auto improve')
+                  : tr('○ Auto aprimoramento', '○ Auto improve')}
+              </span>
+              <span className="dock-btn-note">
+                {tr(
+                  'Pontos do corpo, ações e navegador/SO podem sair desta máquina; nunca vídeo.',
+                  'Body points, actions, and browser/OS can leave this machine; never video.',
+                )}
+              </span>
             </button>
           )}
         </div>

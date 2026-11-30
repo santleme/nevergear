@@ -1227,10 +1227,11 @@
     display: none;
   }
   /* A pause or a verdict can land in the invisible part of the loop; only !important outranks a keyframe. */
-  /* biome-ignore lint/complexity/noImportantStyles: overrides an animated value */
+  /* biome-ignore-start lint/complexity/noImportantStyles: overrides an animated value */
   .cue-frame:is(.is-lost, .is-good, .is-bad) .cue-lead .cue-move {
     opacity: 1 !important;
   }
+  /* biome-ignore-end lint/complexity/noImportantStyles: overrides an animated value */
   /* The judgement pop drops below the instruction while one is on screen. */
   .game-viewport.is-learning .game-feedback {
     z-index: 6;
@@ -1519,6 +1520,21 @@
   .dock-btn.round {
     width: 38px;
     padding: 0;
+  }
+  .dock-btn.auto-upgrade {
+    display: grid;
+    gap: 1px;
+    height: auto;
+    min-height: 38px;
+    padding: 5px 14px;
+    text-align: center;
+  }
+  .dock-btn-note {
+    max-width: 220px;
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.15;
+    white-space: normal;
   }
 
   /* Hand control: panel. */

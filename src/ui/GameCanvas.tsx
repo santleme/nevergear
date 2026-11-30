@@ -14,23 +14,20 @@ import type { AvatarPose } from '@nevergear/spatial-core';
 import type { SwingTracking } from '../kinematics/actionPipeline';
 import type { TossPoseFrame } from '../kinematics/serveToss';
 import { type GestureSample, RestartGesture } from '../games/core/restartGesture';
-import type { GameHudState as CoreHudState, HudBanner, HudLearn } from '../games/core/hud';
+import type { GameHudState as CoreHudState } from '../games/core/hud';
 import { TutorialCue, type TutorialCueState } from './TutorialCue';
-import type { GameHudState as TrackHudState } from '../games/track/TrackGame';
 import type { SwingAdjudicationDiagnostics } from '../games/tennis/contactAdjudicator';
 
-type GameHudState = Omit<TrackHudState, 'feedback' | 'banner'> & {
-  banner?: HudBanner;
-  notice?: CoreHudState['notice'];
-  tennis?: CoreHudState['tennis'];
-  feedback?: TrackHudState['feedback'] | CoreHudState['feedback'];
+type GameHudState = CoreHudState & {
+  /** Legacy obstacle-course fields, kept structurally while the unreachable game still exists. */
+  combo?: number;
+  result?: { points: number; ranking: number[]; position?: number };
   finished?: AthleticsHudState['finished'];
   framing?: boolean;
   energy?: AthleticsHudState['energy'];
   runners?: AthleticsHudState['runners'];
   boxing?: BoxingScoreboard;
   impact?: { id: number; tone: 'hit' | 'heavy' | 'block' | 'taken'; strength01: number };
-  learn?: HudLearn;
 };
 import { BOXING_TRAINING_CONTROLS, HUD_TEXT } from './hudText';
 import { forwardKeyDown } from './keys';
