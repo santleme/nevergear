@@ -287,6 +287,54 @@ it('returns focus to boxing after a pointer trace export and keeps keyboard acti
   }
 });
 
+it('shows the auto-upgrade disclosure without requiring hover', async () => {
+  vi.stubEnv('VITE_AUTO_UPGRADE', '1');
+  const originalMatchMedia = window.matchMedia;
+  window.matchMedia = (query: string) =>
+    ({
+      matches: true,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }) as unknown as MediaQueryList;
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+
+  try {
+    await act(async () => {
+      root.render(
+        <LangProvider>
+          <App />
+        </LangProvider>,
+      );
+    });
+    const click = async (text: string) => {
+      const button = [...container.querySelectorAll('button')].find((candidate) => candidate.textContent === text);
+      expect(button, text).toBeDefined();
+      await act(async () => {
+        button!.click();
+      });
+    };
+
+    await click('Boxe');
+    await click('Boxe');
+    await click('Jogar');
+
+    const autoUpgrade = container.querySelector('.auto-upgrade');
+    expect(autoUpgrade).toBeDefined();
+    expect(autoUpgrade?.textContent).toContain('Pontos do corpo');
+    expect(autoUpgrade?.textContent).toContain('nunca vídeo');
+  } finally {
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+    window.matchMedia = originalMatchMedia;
+    vi.unstubAllEnvs();
+  }
+});
+
 it('includes the camera-stop detector reset in a trace exported before another pose arrives', async () => {
   const originalMatchMedia = window.matchMedia;
   const originalLocation = `${window.location.pathname}${window.location.search}${window.location.hash}`;

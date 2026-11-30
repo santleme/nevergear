@@ -941,7 +941,7 @@ export default function App({ exit }: { exit?: ReactNode }) {
           {autoUpgradeOffered && (
             <button
               type="button"
-              className="dock-btn"
+              className="dock-btn auto-upgrade"
               aria-pressed={autoUpgrade}
               onClick={() => setAutoUpgrade((on) => !on)}
               title={tr(
@@ -949,9 +949,17 @@ export default function App({ exit }: { exit?: ReactNode }) {
                 'Sends body points, detected actions, and a browser/OS string to the terminal AI; never video. The data can leave this machine.',
               )}
             >
-              {autoUpgrade
-                ? tr('● Auto aprimoramento', '● Auto improve')
-                : tr('○ Auto aprimoramento', '○ Auto improve')}
+              <span>
+                {autoUpgrade
+                  ? tr('● Auto aprimoramento', '● Auto improve')
+                  : tr('○ Auto aprimoramento', '○ Auto improve')}
+              </span>
+              <span className="dock-btn-note">
+                {tr(
+                  'Pontos do corpo, ações e navegador/SO podem sair desta máquina; nunca vídeo.',
+                  'Body points, actions, and browser/OS can leave this machine; never video.',
+                )}
+              </span>
             </button>
           )}
         </div>

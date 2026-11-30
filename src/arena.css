@@ -1521,6 +1521,21 @@
     width: 38px;
     padding: 0;
   }
+  .dock-btn.auto-upgrade {
+    display: grid;
+    gap: 1px;
+    height: auto;
+    min-height: 38px;
+    padding: 5px 14px;
+    text-align: center;
+  }
+  .dock-btn-note {
+    max-width: 220px;
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.15;
+    white-space: normal;
+  }
 
   /* Hand control: panel. */
 
