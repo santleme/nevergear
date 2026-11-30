@@ -42,7 +42,10 @@ import { checkpointKey } from './gameCheckpoint';
 const GAME_ERROR_TEXT: Readonly<Record<string, { pt: string; en: string }>> = {
   'Canvas 2D indisponível': { pt: 'Canvas 2D indisponível', en: '2D canvas is unavailable' },
   '2D canvas unavailable': { pt: 'Canvas 2D indisponível', en: '2D canvas is unavailable' },
-  'Geometrias incompatíveis no ringue de boxe': { pt: 'Geometrias incompatíveis no ringue de boxe', en: 'Incompatible geometry in the boxing ring' },
+  'Geometrias incompatíveis no ringue de boxe': {
+    pt: 'Geometrias incompatíveis no ringue de boxe',
+    en: 'Incompatible geometry in the boxing ring',
+  },
   'WebGL indisponível': { pt: 'WebGL indisponível', en: 'WebGL is unavailable' },
   'WebGL is unavailable': { pt: 'WebGL indisponível', en: 'WebGL is unavailable' },
 };
@@ -124,34 +127,68 @@ const CUE_VERDICT_MS = 900;
 export function GameCanvas(props: Props) {
   const [run, setRun] = useState(0);
   const racketHandRef = useRef<Hand>('right');
-  const rememberRacketHand = useCallback((hand: Hand) => { racketHandRef.current = hand; }, []);
+  const rememberRacketHand = useCallback((hand: Hand) => {
+    racketHandRef.current = hand;
+  }, []);
   const leadHandRef = useRef<Hand | undefined>(undefined);
-  const rememberLeadHand = useCallback((hand: Hand) => { leadHandRef.current = hand; }, []);
+  const rememberLeadHand = useCallback((hand: Hand) => {
+    leadHandRef.current = hand;
+  }, []);
   const [boxing, setBoxing] = useState(props.boxingSetup ?? DEFAULT_BOXING_SETUP);
   const { opponent: boxingOpponent } = boxing;
   const boxingMode: BoxingMode = props.ironMan ? 'fight' : boxing.mode;
-  const changeBoxing = (next: BoxingSetup) => { setBoxing(next); props.onBoxingSetup?.(next); };
+  const changeBoxing = (next: BoxingSetup) => {
+    setBoxing(next);
+    props.onBoxingSetup?.(next);
+  };
   // The warm-up opens the first match only; playing again goes straight to the court or ring.
-  return <GameRun
-    key={`${run}-${boxingMode}-${boxingOpponent}`}
-    {...props}
-    onBoxingMode={(mode) => changeBoxing({ ...boxing, mode })}
-    boxingMode={boxingMode}
-    boxingOpponent={boxingOpponent}
-    onBoxingOpponent={(opponent) => changeBoxing({ ...boxing, mode: boxing.mode === 'dodge' ? 'dodge' : 'fight', opponent })}
-    tutorial={run === 0}
-    initialLeadHand={leadHandRef.current}
-    onLeadHand={rememberLeadHand}
-    initialRacketHand={racketHandRef.current}
-    onRacketHand={rememberRacketHand}
-    onRestart={() => {
-      props.onRunRestart?.();
-      setRun((value) => value + 1);
-    }}
-  />;
+  return (
+    <GameRun
+      key={`${run}-${boxingMode}-${boxingOpponent}`}
+      {...props}
+      onBoxingMode={(mode) => changeBoxing({ ...boxing, mode })}
+      boxingMode={boxingMode}
+      boxingOpponent={boxingOpponent}
+      onBoxingOpponent={(opponent) =>
+        changeBoxing({ ...boxing, mode: boxing.mode === 'dodge' ? 'dodge' : 'fight', opponent })
+      }
+      tutorial={run === 0}
+      initialLeadHand={leadHandRef.current}
+      onLeadHand={rememberLeadHand}
+      initialRacketHand={racketHandRef.current}
+      onRacketHand={rememberRacketHand}
+      onRestart={() => {
+        props.onRunRestart?.();
+        setRun((value) => value + 1);
+      }}
+    />
+  );
 }
 
-function GameRun({ sport, ironMan, onEngine, tracking, audio, goal = 100, crossedPose, onExit, onCheckpoint, onStrokeTravel, onPunchTravel, initialLeadHand, onLeadHand, initialRacketHand, onRacketHand, tutorial, onRestart, boxingMode, onBoxingMode, boxingOpponent, onBoxingOpponent, onBoxingDiagnosticEvent }: Props & {
+function GameRun({
+  sport,
+  ironMan,
+  onEngine,
+  tracking,
+  audio,
+  goal = 100,
+  crossedPose,
+  onExit,
+  onCheckpoint,
+  onStrokeTravel,
+  onPunchTravel,
+  initialLeadHand,
+  onLeadHand,
+  initialRacketHand,
+  onRacketHand,
+  tutorial,
+  onRestart,
+  boxingMode,
+  onBoxingMode,
+  boxingOpponent,
+  onBoxingOpponent,
+  onBoxingDiagnosticEvent,
+}: Props & {
   onRestart: () => void;
   tutorial: boolean;
   boxingMode: BoxingMode;
@@ -164,7 +201,12 @@ function GameRun({ sport, ironMan, onEngine, tracking, audio, goal = 100, crosse
   languageRef.current = lang;
   const ironActive = Boolean(ironMan);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [hud, setHud] = useState<GameHudState>(() => ({ score: 0, label: '00000', speed01: 0, status: tr('Pronto para jogar', 'Ready to play') }));
+  const [hud, setHud] = useState<GameHudState>(() => ({
+    score: 0,
+    label: '00000',
+    speed01: 0,
+    status: tr('Pronto para jogar', 'Ready to play'),
+  }));
   const hudRef = useRef(setHud);
   hudRef.current = setHud;
   const engineRef = useRef<GameEngineHandle | null>(null);
@@ -183,7 +225,9 @@ function GameRun({ sport, ironMan, onEngine, tracking, audio, goal = 100, crosse
   const restartByBody = Math.max(hud.finished?.restart01 ?? 0, hud.tennis?.winner ? hud.tennis.restart01 : 0) >= 1;
   const restartRef = useRef(onRestart);
   restartRef.current = onRestart;
-  useEffect(() => { if (restartByBody && !ironMan) restartRef.current(); }, [restartByBody, ironMan]);
+  useEffect(() => {
+    if (restartByBody && !ironMan) restartRef.current();
+  }, [restartByBody, ironMan]);
 
   // Same rules as playing again: only after the result has been seen, and from arms that were down.
   const over = Boolean(hud.finished || hud.tennis?.winner);
@@ -221,7 +265,10 @@ function GameRun({ sport, ironMan, onEngine, tracking, audio, goal = 100, crosse
   exitRef.current = onExit;
   const [leave01, setLeave01] = useState(0);
   useEffect(() => {
-    if (!over || ironMan) { setLeave01(0); return; }
+    if (!over || ironMan) {
+      setLeave01(0);
+      return;
+    }
     const gesture = new RestartGesture();
     let last = performance.now();
     const timer = window.setInterval(() => {
@@ -241,17 +288,29 @@ function GameRun({ sport, ironMan, onEngine, tracking, audio, goal = 100, crosse
   const [countdown, setCountdown] = useState(10);
   const completedRef = useRef(ironMan?.onComplete);
   completedRef.current = ironMan?.onComplete;
-  const ironResult: IronManResult | undefined = !ironMan ? undefined
-    : sport === 'athletics' && hud.finished ? {
-      sport: 'athletics',
-      detail: `${hud.finished.detail} · ${placeLabel(hud.finished.standings.findIndex((runner) => runner.you) + 1, lang)}`,
-    } : sport === 'tennis' && hud.tennis?.winner ? {
-      sport: 'tennis',
-      detail: `${hud.tennis.winner === 'player' ? tr('Vitória', 'Win') : tr('Derrota', 'Loss')} · ${hud.tennis.games.player} × ${hud.tennis.games.opponent} ${tr('games', 'games')}`,
-    } : sport === 'boxing' && hud.boxing?.winner ? {
-      sport: 'boxing',
-      detail: hud.boxing.winner === 'player' ? tr('Vitória', 'Win') : hud.boxing.winner === 'draw' ? tr('Empate', 'Draw') : tr('Derrota', 'Loss'),
-    } : undefined;
+  const ironResult: IronManResult | undefined = !ironMan
+    ? undefined
+    : sport === 'athletics' && hud.finished
+      ? {
+          sport: 'athletics',
+          detail: `${hud.finished.detail} · ${placeLabel(hud.finished.standings.findIndex((runner) => runner.you) + 1, lang)}`,
+        }
+      : sport === 'tennis' && hud.tennis?.winner
+        ? {
+            sport: 'tennis',
+            detail: `${hud.tennis.winner === 'player' ? tr('Vitória', 'Win') : tr('Derrota', 'Loss')} · ${hud.tennis.games.player} × ${hud.tennis.games.opponent} ${tr('games', 'games')}`,
+          }
+        : sport === 'boxing' && hud.boxing?.winner
+          ? {
+              sport: 'boxing',
+              detail:
+                hud.boxing.winner === 'player'
+                  ? tr('Vitória', 'Win')
+                  : hud.boxing.winner === 'draw'
+                    ? tr('Empate', 'Draw')
+                    : tr('Derrota', 'Loss'),
+            }
+          : undefined;
   // Capture the first terminal result, then clean up both timers if the player exits.
   const resultRef = useRef<IronManResult | undefined>(undefined);
   if (ironResult && !resultRef.current) resultRef.current = ironResult;
@@ -264,9 +323,17 @@ function GameRun({ sport, ironMan, onEngine, tracking, audio, goal = 100, crosse
     const timeout = window.setTimeout(() => {
       if (resultRef.current) completedRef.current?.(resultRef.current);
     }, 10_000);
-    return () => { window.clearInterval(interval); window.clearTimeout(timeout); };
+    return () => {
+      window.clearInterval(interval);
+      window.clearTimeout(timeout);
+    };
   }, [hasIronResult]);
-  const leaveBar = <div className="restart-gesture"><b style={{ width: `${leave01 * 100}%` }} /><span>{tr('Cruze os braços em X para voltar ao menu', 'Cross your arms into an X to return to the menu')}</span></div>;
+  const leaveBar = (
+    <div className="restart-gesture">
+      <b style={{ width: `${leave01 * 100}%` }} />
+      <span>{tr('Cruze os braços em X para voltar ao menu', 'Cross your arms into an X to return to the menu')}</span>
+    </div>
+  );
 
   // Feedback stays in the HUD state after its pop has faded; the guide only wears its colour briefly.
   const [verdict, setVerdict] = useState<'good' | 'bad'>();
@@ -275,7 +342,10 @@ function GameRun({ sport, ironMan, onEngine, tracking, audio, goal = 100, crosse
   const feedbackId = hud.feedback?.id;
   useEffect(() => {
     const kind = feedbackId === undefined ? undefined : feedbackRef.current?.kind;
-    if (kind !== 'good' && kind !== 'bad') { setVerdict(undefined); return; }
+    if (kind !== 'good' && kind !== 'bad') {
+      setVerdict(undefined);
+      return;
+    }
     setVerdict(kind);
     const timeout = window.setTimeout(() => setVerdict(undefined), CUE_VERDICT_MS);
     return () => window.clearTimeout(timeout);
@@ -284,10 +354,19 @@ function GameRun({ sport, ironMan, onEngine, tracking, audio, goal = 100, crosse
   // Only a pose that was there can be lost.
   const trackedRef = useRef(false);
   if (tracking.startsWith('TRACKING')) trackedRef.current = true;
-  const cueLost = Boolean(hud.banner?.lost) || (tracking === 'SEM POSE' && trackedRef.current) || (Boolean(hud.framing) && hud.banner?.cue !== 'run');
-  const cueState: TutorialCueState = cueLost ? 'lost' : hud.banner?.done ? 'good' : verdict ?? ((hud.learn?.matching ?? (hud.learn?.progress01 ?? 0) > 0) ? 'recognizing' : 'idle');
+  const cueLost =
+    Boolean(hud.banner?.lost) ||
+    (tracking === 'SEM POSE' && trackedRef.current) ||
+    (Boolean(hud.framing) && hud.banner?.cue !== 'run');
+  const cueState: TutorialCueState = cueLost
+    ? 'lost'
+    : hud.banner?.done
+      ? 'good'
+      : (verdict ?? ((hud.learn?.matching ?? (hud.learn?.progress01 ?? 0) > 0) ? 'recognizing' : 'idle'));
 
-  useEffect(() => { engineRef.current?.setLanguage?.(lang); }, [lang]);
+  useEffect(() => {
+    engineRef.current?.setLanguage?.(lang);
+  }, [lang]);
 
   // The games are mounted outside React's render loop; the preference reaches them as a setter.
   useEffect(() => onReducedMotionChange((reduced) => engineRef.current?.setReducedMotion?.(reduced)), []);
@@ -297,7 +376,12 @@ function GameRun({ sport, ironMan, onEngine, tracking, audio, goal = 100, crosse
     let game: GameEngineHandle | undefined;
     let disposed = false;
     const keydown = (event: KeyboardEvent) => {
-      if (!game?.onKey || event.defaultPrevented || (event.target instanceof HTMLElement && event.target.closest('button, input, select, textarea, a'))) return;
+      if (
+        !game?.onKey ||
+        event.defaultPrevented ||
+        (event.target instanceof HTMLElement && event.target.closest('button, input, select, textarea, a'))
+      )
+        return;
       if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(event.key)) event.preventDefault();
       if (!forwardKeyDown(event.key, event.repeat)) return;
       void audio?.unlock();
@@ -310,41 +394,52 @@ function GameRun({ sport, ironMan, onEngine, tracking, audio, goal = 100, crosse
         if (disposed || !canvas) return;
         const updateHud = (state: GameHudState) => hudRef.current(state);
         const language = languageRef.current;
-        const engine: GameEngineHandle = sport === 'track'
-          ? new (await import('../games/track/TrackGame')).TrackGame(canvas, updateHud, language)
-          : sport === 'athletics'
-            ? new (await import('../games/athletics/AthleticsGame')).AthleticsGame(canvas, updateHud, audio, goal, language)
-            : sport === 'tennis'
-              ? new (await import('../games/tennis/TennisGame')).TennisGame(canvas, updateHud, audio, {
-                tutorial: tutorialRef.current,
-                language,
-                initialRacketHand: racketHandRef.current,
-                onRacketHand: (hand) => racketHandCallbackRef.current?.(hand),
-                onStrokeTravel: (travel) => travelRef.current?.(travel),
-              })
-              : new (await import('../games/boxing/BoxingGame')).BoxingGame(canvas, updateHud, audio, undefined, {
-                mode: boxingMode,
-                language,
-                holdResult: ironActive,
-                opponent: boxingOpponent,
-                motionRng: Math.random,
-                initialLeadHand: initialLeadHandRef.current,
-                onLeadHand: (hand) => leadHandCallbackRef.current?.(hand),
-                onPunchTravel: (travel, hand) => punchTravelRef.current?.(travel, hand),
-                onTutorialDone: () => boxingModeRef.current('fight'),
-                onDiagnosticEvent: boxingDiagnosticsEnabledRef.current
-                  ? (event) => boxingDiagnosticRef.current?.(event)
-                  : undefined,
-              });
+        const engine: GameEngineHandle =
+          sport === 'track'
+            ? new (await import('../games/track/TrackGame')).TrackGame(canvas, updateHud, language)
+            : sport === 'athletics'
+              ? new (await import('../games/athletics/AthleticsGame')).AthleticsGame(
+                  canvas,
+                  updateHud,
+                  audio,
+                  goal,
+                  language,
+                )
+              : sport === 'tennis'
+                ? new (await import('../games/tennis/TennisGame')).TennisGame(canvas, updateHud, audio, {
+                    tutorial: tutorialRef.current,
+                    language,
+                    initialRacketHand: racketHandRef.current,
+                    onRacketHand: (hand) => racketHandCallbackRef.current?.(hand),
+                    onStrokeTravel: (travel) => travelRef.current?.(travel),
+                  })
+                : new (await import('../games/boxing/BoxingGame')).BoxingGame(canvas, updateHud, audio, undefined, {
+                    mode: boxingMode,
+                    language,
+                    holdResult: ironActive,
+                    opponent: boxingOpponent,
+                    motionRng: Math.random,
+                    initialLeadHand: initialLeadHandRef.current,
+                    onLeadHand: (hand) => leadHandCallbackRef.current?.(hand),
+                    onPunchTravel: (travel, hand) => punchTravelRef.current?.(travel, hand),
+                    onTutorialDone: () => boxingModeRef.current('fight'),
+                    onDiagnosticEvent: boxingDiagnosticsEnabledRef.current
+                      ? (event) => boxingDiagnosticRef.current?.(event)
+                      : undefined,
+                  });
         engine.setLanguage?.(languageRef.current);
-        if (disposed) { engine.dispose(); return; }
+        if (disposed) {
+          engine.dispose();
+          return;
+        }
         game = engine;
         engineRef.current = engine;
         engine.setTracking?.(trackingRef.current);
         engine.setReducedMotion?.(prefersReducedMotion());
         onEngine(engine);
       } catch (error) {
-        if (!disposed) hudRef.current({ score: 0, label: '—', speed01: 0, status: gameErrorMessage(error, languageRef.current) });
+        if (!disposed)
+          hudRef.current({ score: 0, label: '—', speed01: 0, status: gameErrorMessage(error, languageRef.current) });
       }
     };
     void mount();
@@ -357,134 +452,360 @@ function GameRun({ sport, ironMan, onEngine, tracking, audio, goal = 100, crosse
     };
   }, [sport, onEngine, audio, goal, boxingMode, boxingOpponent, ironActive]);
 
-  const boxingControls = hud.boxing?.training ? BOXING_TRAINING_CONTROLS[hud.boxing.training.kind][lang] : HUD_TEXT.boxing.controls[lang];
+  const boxingControls = hud.boxing?.training
+    ? BOXING_TRAINING_CONTROLS[hud.boxing.training.kind][lang]
+    : HUD_TEXT.boxing.controls[lang];
 
-  const endActions = (again: string) => <div className="game-over-actions">
-    <button type="button" onClick={onRestart}>{again}</button>
-    {onExit && <button type="button" onClick={onExit}>{tr('Voltar ao menu', 'Back to menu')}</button>}
-  </div>;
+  const endActions = (again: string) => (
+    <div className="game-over-actions">
+      <button type="button" onClick={onRestart}>
+        {again}
+      </button>
+      {onExit && (
+        <button type="button" onClick={onExit}>
+          {tr('Voltar ao menu', 'Back to menu')}
+        </button>
+      )}
+    </div>
+  );
 
-  return <div className={`game-viewport ${sport}${hud.learn ? ' is-learning' : ''}${hud.framing ? ' is-framing' : ''}${sport === 'boxing' && hud.boxing?.counterActive ? ' is-counter' : ''}`}>
-    <canvas ref={canvasRef} />
-    {sport === 'boxing' && hud.impact && <div key={hud.impact.id} className={`boxing-impact-vignette ${hud.impact.tone}`} aria-hidden="true" style={{ '--impact-strength': hud.impact.strength01 } as CSSProperties} />}
-    {sport === 'boxing' && hud.boxing && hud.boxing.playerHp > 0 && hud.boxing.playerHp <= hud.boxing.maxHp * 0.25 && <div className="boxing-low-hp" aria-hidden="true" />}
-    {hud.tennis ? <table className="tennis-score" aria-label={tr('Placar do tênis', 'Tennis score')}>
-      <thead><tr><th scope="col">{tr('Tênis', 'Tennis')}</th><th scope="col">Games</th><th scope="col">{tr('Pontos', 'Points')}</th></tr></thead>
-      <tbody>{(['player', 'opponent'] as const).map((side) => (
-        <tr key={side}>
-          <th scope="row">{side === 'player' ? tr('Você', 'You') : tr('Adversário', 'Opponent')}{hud.tennis?.server === side && <span className="tennis-server" role="img" aria-label={hud.tennis.secondServe ? tr('Segundo saque', 'Second serve') : tr('Sacando', 'Serving')}>●</span>}</th>
-          <td>{hud.tennis?.games[side]}</td>
-          <td>{hud.tennis?.points[side]}</td>
-        </tr>
-      ))}</tbody>
-    </table> : sport === 'boxing' ? hud.boxing && <BoxingHud {...hud.boxing} /> : sport !== 'tennis' && <div className="game-hud"><div><span>{HUD_TEXT[sport].score[lang]}</span><strong>{hud.label}</strong>{(hud.combo ?? 0) > 1 && <em>COMBO {hud.combo}</em>}</div><div className="game-speed"><span>{HUD_TEXT[sport].speed[lang]}</span><strong>{Math.round(hud.speed01 * 100)}%</strong></div></div>}
-    {hud.tennis?.winner && !ironMan && <section className="game-over tennis-result" aria-label={tr('Resultado da partida', 'Match result')}>
-      <h2>{hud.tennis.winner === 'player' ? tr('Você venceu!', 'You win!') : tr('Adversário venceu', 'Opponent wins')}</h2>
-      <p>{hud.tennis.games.player} × {hud.tennis.games.opponent} {tr('games', 'games')}</p>
-      {endActions(tr('Jogar de novo', 'Play again'))}
-      <div className="restart-gesture"><b style={{ width: `${hud.tennis.restart01 * 100}%` }} /><span>{tr('Levante as duas mãos para jogar de novo', 'Raise both hands to play again')}</span></div>
-      {leaveBar}
-    </section>}
-    {sport === 'boxing' && !ironMan && hud.boxing?.selectionOpen && <fieldset className="game-goals boxing-setup" aria-label={tr('Configuração do boxe', 'Boxing settings')}>
-      <div className="boxing-select-row">
-        <span>{tr('MODO', 'MODE')}</span>
-        {BOXING_MODES.map((entry) => <button key={entry.id} type="button" className="dock-btn" aria-pressed={entry.id === boxingMode} onClick={() => onBoxingMode(entry.id)}>{lang === 'pt' ? entry.label : entry.labelEn}</button>)}
+  return (
+    <div
+      className={`game-viewport ${sport}${hud.learn ? ' is-learning' : ''}${hud.framing ? ' is-framing' : ''}${sport === 'boxing' && hud.boxing?.counterActive ? ' is-counter' : ''}`}
+    >
+      <canvas ref={canvasRef} />
+      {sport === 'boxing' && hud.impact && (
+        <div
+          key={hud.impact.id}
+          className={`boxing-impact-vignette ${hud.impact.tone}`}
+          aria-hidden="true"
+          style={{ '--impact-strength': hud.impact.strength01 } as CSSProperties}
+        />
+      )}
+      {sport === 'boxing' &&
+        hud.boxing &&
+        hud.boxing.playerHp > 0 &&
+        hud.boxing.playerHp <= hud.boxing.maxHp * 0.25 && <div className="boxing-low-hp" aria-hidden="true" />}
+      {hud.tennis ? (
+        <table className="tennis-score" aria-label={tr('Placar do tênis', 'Tennis score')}>
+          <thead>
+            <tr>
+              <th scope="col">{tr('Tênis', 'Tennis')}</th>
+              <th scope="col">Games</th>
+              <th scope="col">{tr('Pontos', 'Points')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(['player', 'opponent'] as const).map((side) => (
+              <tr key={side}>
+                <th scope="row">
+                  {side === 'player' ? tr('Você', 'You') : tr('Adversário', 'Opponent')}
+                  {hud.tennis?.server === side && (
+                    <span
+                      className="tennis-server"
+                      role="img"
+                      aria-label={
+                        hud.tennis.secondServe ? tr('Segundo saque', 'Second serve') : tr('Sacando', 'Serving')
+                      }
+                    >
+                      ●
+                    </span>
+                  )}
+                </th>
+                <td>{hud.tennis?.games[side]}</td>
+                <td>{hud.tennis?.points[side]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : sport === 'boxing' ? (
+        hud.boxing && <BoxingHud {...hud.boxing} />
+      ) : (
+        sport !== 'tennis' && (
+          <div className="game-hud">
+            <div>
+              <span>{HUD_TEXT[sport].score[lang]}</span>
+              <strong>{hud.label}</strong>
+              {(hud.combo ?? 0) > 1 && <em>COMBO {hud.combo}</em>}
+            </div>
+            <div className="game-speed">
+              <span>{HUD_TEXT[sport].speed[lang]}</span>
+              <strong>{Math.round(hud.speed01 * 100)}%</strong>
+            </div>
+          </div>
+        )
+      )}
+      {hud.tennis?.winner && !ironMan && (
+        <section className="game-over tennis-result" aria-label={tr('Resultado da partida', 'Match result')}>
+          <h2>
+            {hud.tennis.winner === 'player' ? tr('Você venceu!', 'You win!') : tr('Adversário venceu', 'Opponent wins')}
+          </h2>
+          <p>
+            {hud.tennis.games.player} × {hud.tennis.games.opponent} {tr('games', 'games')}
+          </p>
+          {endActions(tr('Jogar de novo', 'Play again'))}
+          <div className="restart-gesture">
+            <b style={{ width: `${hud.tennis.restart01 * 100}%` }} />
+            <span>{tr('Levante as duas mãos para jogar de novo', 'Raise both hands to play again')}</span>
+          </div>
+          {leaveBar}
+        </section>
+      )}
+      {sport === 'boxing' && !ironMan && hud.boxing?.selectionOpen && (
+        <fieldset className="game-goals boxing-setup" aria-label={tr('Configuração do boxe', 'Boxing settings')}>
+          <div className="boxing-select-row">
+            <span>{tr('MODO', 'MODE')}</span>
+            {BOXING_MODES.map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                className="dock-btn"
+                aria-pressed={entry.id === boxingMode}
+                onClick={() => onBoxingMode(entry.id)}
+              >
+                {lang === 'pt' ? entry.label : entry.labelEn}
+              </button>
+            ))}
+          </div>
+          {boxingMode !== 'bag' && (
+            <div className="boxing-select-row">
+              <span>{tr('ADVERSÁRIO', 'OPPONENT')}</span>
+              {OPPONENT_PROFILES.map((profile) => (
+                <button
+                  key={profile.id}
+                  type="button"
+                  className="dock-btn"
+                  aria-pressed={profile.id === boxingOpponent}
+                  onClick={() => onBoxingOpponent(profile.id)}
+                >
+                  {lang === 'pt' ? profile.label : profile.labelEn}
+                </button>
+              ))}
+            </div>
+          )}
+        </fieldset>
+      )}
+      {hud.feedback && (
+        <div key={hud.feedback.id} className={`game-feedback ${hud.feedback.kind}`}>
+          <span>{hud.feedback.text}</span>
+        </div>
+      )}
+      {hud.banner && (
+        <div
+          key={hud.banner.cue ?? 'plain'}
+          className={`game-banner${hud.banner.tone ? ` tone-${hud.banner.tone}` : ''}${hud.banner.done ? ' is-done' : ''}`}
+          role="status"
+        >
+          {hud.banner.cue && (
+            <div className={`cue-frame is-${cueState}`}>
+              <TutorialCue cue={hud.banner.cue} state={cueState} mirror={hud.banner.mirror} />
+              {hud.learn?.timing01 !== undefined && (
+                <i
+                  className="approach-ring"
+                  aria-hidden="true"
+                  style={{ transform: `scale(${1 + (1 - hud.learn.timing01) * 1.6})` }}
+                />
+              )}
+            </div>
+          )}
+          <strong>{hud.banner.title}</strong>
+          {hud.banner.detail && <span>{hud.banner.detail}</span>}
+        </div>
+      )}
+      <div className="game-notice" role="status" aria-live="polite" aria-atomic="true">
+        {hud.notice ?? ''}
       </div>
-      {boxingMode !== 'bag' && <div className="boxing-select-row">
-        <span>{tr('ADVERSÁRIO', 'OPPONENT')}</span>
-        {OPPONENT_PROFILES.map((profile) => <button key={profile.id} type="button" className="dock-btn" aria-pressed={profile.id === boxingOpponent} onClick={() => onBoxingOpponent(profile.id)}>{lang === 'pt' ? profile.label : profile.labelEn}</button>)}
-      </div>}
-    </fieldset>}
-    {hud.feedback && <div key={hud.feedback.id} className={`game-feedback ${hud.feedback.kind}`}>
-      <span>{hud.feedback.text}</span>
-    </div>}
-    {hud.banner && <div key={hud.banner.cue ?? 'plain'} className={`game-banner${hud.banner.tone ? ` tone-${hud.banner.tone}` : ''}${hud.banner.done ? ' is-done' : ''}`} role="status">
-      {hud.banner.cue && <div className={`cue-frame is-${cueState}`}>
-        <TutorialCue cue={hud.banner.cue} state={cueState} mirror={hud.banner.mirror} />
-        {hud.learn?.timing01 !== undefined && <i className="approach-ring" aria-hidden="true" style={{ transform: `scale(${1 + (1 - hud.learn.timing01) * 1.6})` }} />}
-      </div>}
-      <strong>{hud.banner.title}</strong>{hud.banner.detail && <span>{hud.banner.detail}</span>}
-    </div>}
-    <div className="game-notice" role="status" aria-live="polite" aria-atomic="true">{hud.notice ?? ''}</div>
-    {hud.learn?.skip01 !== undefined && <div className="skip-pill">
-      <b aria-hidden="true" style={{ width: `${hud.learn.skip01 * 100}%` }} />
-      <span>{tr('Levante as duas mãos ou', 'Raise both hands or')}</span>
-      <button type="button" onClick={() => engineRef.current?.skipTutorial?.()}>{tr('Pular tutorial', 'Skip tutorial')}</button>
-    </div>}
-    {hud.learn && <div key={`learn-${hud.learn.step}`} className="learn-ring" role="progressbar" aria-label={tr(`Etapa ${hud.learn.step} de ${hud.learn.steps}`, `Step ${hud.learn.step} of ${hud.learn.steps}`)} aria-valuenow={Math.round(hud.learn.progress01 * 100)} aria-valuemin={0} aria-valuemax={100} style={{ background: `conic-gradient(#7be595 ${hud.learn.progress01 * 360}deg, #ffffff40 0deg)` }}>
-      <span>{hud.learn.steps > 1 ? `${hud.learn.step}/${hud.learn.steps}` : `${Math.round(hud.learn.progress01 * 100)}%`}</span>
-    </div>}
-    {hud.runners && <div className="race-progress">{hud.runners.map((runner) => (
-      <div key={runner.name} className={runner.you ? 'you' : ''}><span>{runner.name}</span><i><b style={{ width: `${runner.progress01 * 100}%` }} /></i></div>
-    ))}</div>}
-    {hud.energy && <div className="energy">
-      {hud.energy.coaching && <strong role="status">{hud.energy.coaching}</strong>}
-      <span>{hud.energy.label}</span>
-      <i><b style={{ width: `${hud.energy.value01 * 100}%` }} /></i>
-    </div>}
-    {hud.finished && !ironMan && <div className="game-over" role="dialog" aria-label={tr('Fim da prova', 'Race complete')}>
-      <h2>{hud.finished.title}</h2>
-      <p><strong>{hud.finished.detail}</strong></p>
-      {!hud.finished.standingsFinal && <p>{tr('Classificação em andamento · tempos estimados podem mudar', 'The race is still in progress · estimated times may change')}</p>}
-      <ol>{hud.finished.standings.map((runner) => (
-        <li key={runner.name} className={runner.you ? 'current' : ''}><span>{placeLabel(runner.place, lang)} {runner.name}</span><span>{runner.time}{runner.status === 'estimated' ? tr(' (estimado)', ' (estimated)') : ''}</span></li>
-      ))}</ol>
-      {endActions(tr('Correr de novo', 'Race again'))}
-      <div className="restart-gesture"><b style={{ width: `${hud.finished.restart01 * 100}%` }} /><span>{tr('Levante as duas mãos para correr de novo', 'Raise both hands to race again')}</span></div>
-      {leaveBar}
-    </div>}
-    {displayedResult && <section className="game-over iron-result" role="status">
-      <h2>{tr('Etapa concluída!', 'Stage complete!')}</h2>
-      <p>{displayedResult.detail}</p>
-      <p>{sport === 'boxing' ? tr('Resumo', 'Summary') : tr('Próxima modalidade', 'Next sport')} {tr('em', 'in')} {countdown} s</p>
-    </section>}
-    {hud.result && <div className="game-over" role="dialog" aria-label={tr('Fim de corrida', 'Run over')}>
-      <h2>{tr('Você perdeu!', 'You lost!')}</h2>
-      <p>{tr('Sua melhor marca nesta corrida:', 'Your best score this run:')} <strong>{hud.result.points}</strong> {tr('pontos', 'points')}</p>
-      <h3>{tr('Seu ranking', 'Your ranking')}</h3>
-      <ol>{hud.result.ranking.map((points, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: the place is the row's identity and scores may repeat
-        <li key={index} className={hud.result?.position === index + 1 ? 'current' : ''}><span>{placeLabel(index + 1, lang)}</span><span>{points}</span></li>
-      ))}</ol>
-      <button type="button" ref={(button) => button?.focus()} onClick={onRestart}>{tr('Jogar de novo', 'Play again')}</button>
-    </div>}
-    <div className="game-ready"><i className={tracking.startsWith('TRACKING') ? 'ready' : ''} />{hud.status}</div>
-    <div className="game-controls">{sport === 'boxing' ? boxingControls : HUD_TEXT[sport].controls[lang]}</div>
-  </div>;
+      {hud.learn?.skip01 !== undefined && (
+        <div className="skip-pill">
+          <b aria-hidden="true" style={{ width: `${hud.learn.skip01 * 100}%` }} />
+          <span>{tr('Levante as duas mãos ou', 'Raise both hands or')}</span>
+          <button type="button" onClick={() => engineRef.current?.skipTutorial?.()}>
+            {tr('Pular tutorial', 'Skip tutorial')}
+          </button>
+        </div>
+      )}
+      {hud.learn && (
+        <div
+          key={`learn-${hud.learn.step}`}
+          className="learn-ring"
+          role="progressbar"
+          aria-label={tr(
+            `Etapa ${hud.learn.step} de ${hud.learn.steps}`,
+            `Step ${hud.learn.step} of ${hud.learn.steps}`,
+          )}
+          aria-valuenow={Math.round(hud.learn.progress01 * 100)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          style={{ background: `conic-gradient(#7be595 ${hud.learn.progress01 * 360}deg, #ffffff40 0deg)` }}
+        >
+          <span>
+            {hud.learn.steps > 1
+              ? `${hud.learn.step}/${hud.learn.steps}`
+              : `${Math.round(hud.learn.progress01 * 100)}%`}
+          </span>
+        </div>
+      )}
+      {hud.runners && (
+        <div className="race-progress">
+          {hud.runners.map((runner) => (
+            <div key={runner.name} className={runner.you ? 'you' : ''}>
+              <span>{runner.name}</span>
+              <i>
+                <b style={{ width: `${runner.progress01 * 100}%` }} />
+              </i>
+            </div>
+          ))}
+        </div>
+      )}
+      {hud.energy && (
+        <div className="energy">
+          {hud.energy.coaching && <strong role="status">{hud.energy.coaching}</strong>}
+          <span>{hud.energy.label}</span>
+          <i>
+            <b style={{ width: `${hud.energy.value01 * 100}%` }} />
+          </i>
+        </div>
+      )}
+      {hud.finished && !ironMan && (
+        <div className="game-over" role="dialog" aria-label={tr('Fim da prova', 'Race complete')}>
+          <h2>{hud.finished.title}</h2>
+          <p>
+            <strong>{hud.finished.detail}</strong>
+          </p>
+          {!hud.finished.standingsFinal && (
+            <p>
+              {tr(
+                'Classificação em andamento · tempos estimados podem mudar',
+                'The race is still in progress · estimated times may change',
+              )}
+            </p>
+          )}
+          <ol>
+            {hud.finished.standings.map((runner) => (
+              <li key={runner.name} className={runner.you ? 'current' : ''}>
+                <span>
+                  {placeLabel(runner.place, lang)} {runner.name}
+                </span>
+                <span>
+                  {runner.time}
+                  {runner.status === 'estimated' ? tr(' (estimado)', ' (estimated)') : ''}
+                </span>
+              </li>
+            ))}
+          </ol>
+          {endActions(tr('Correr de novo', 'Race again'))}
+          <div className="restart-gesture">
+            <b style={{ width: `${hud.finished.restart01 * 100}%` }} />
+            <span>{tr('Levante as duas mãos para correr de novo', 'Raise both hands to race again')}</span>
+          </div>
+          {leaveBar}
+        </div>
+      )}
+      {displayedResult && (
+        <section className="game-over iron-result" role="status">
+          <h2>{tr('Etapa concluída!', 'Stage complete!')}</h2>
+          <p>{displayedResult.detail}</p>
+          <p>
+            {sport === 'boxing' ? tr('Resumo', 'Summary') : tr('Próxima modalidade', 'Next sport')} {tr('em', 'in')}{' '}
+            {countdown} s
+          </p>
+        </section>
+      )}
+      {hud.result && (
+        <div className="game-over" role="dialog" aria-label={tr('Fim de corrida', 'Run over')}>
+          <h2>{tr('Você perdeu!', 'You lost!')}</h2>
+          <p>
+            {tr('Sua melhor marca nesta corrida:', 'Your best score this run:')} <strong>{hud.result.points}</strong>{' '}
+            {tr('pontos', 'points')}
+          </p>
+          <h3>{tr('Seu ranking', 'Your ranking')}</h3>
+          <ol>
+            {hud.result.ranking.map((points, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: the place is the row's identity and scores may repeat
+              <li key={index} className={hud.result?.position === index + 1 ? 'current' : ''}>
+                <span>{placeLabel(index + 1, lang)}</span>
+                <span>{points}</span>
+              </li>
+            ))}
+          </ol>
+          <button type="button" ref={(button) => button?.focus()} onClick={onRestart}>
+            {tr('Jogar de novo', 'Play again')}
+          </button>
+        </div>
+      )}
+      <div className="game-ready">
+        <i className={tracking.startsWith('TRACKING') ? 'ready' : ''} />
+        {hud.status}
+      </div>
+      <div className="game-controls">{sport === 'boxing' ? boxingControls : HUD_TEXT[sport].controls[lang]}</div>
+    </div>
+  );
 }
 
-function BoxingHud({ playerHp, opponentHp, maxHp, round, rounds, secondsLeft, training, streak = 0 }: BoxingScoreboard) {
+function BoxingHud({
+  playerHp,
+  opponentHp,
+  maxHp,
+  round,
+  rounds,
+  secondsLeft,
+  training,
+  streak = 0,
+}: BoxingScoreboard) {
   const { tr } = useLang();
   if (training) {
-    const card = (label: string, value: string | number) => <div className="boxing-card boxing-training-card">
-      <span className="boxing-label">{label}</span>
-      <strong className="boxing-value">{value}</strong>
-    </div>;
+    const card = (label: string, value: string | number) => (
+      <div className="boxing-card boxing-training-card">
+        <span className="boxing-label">{label}</span>
+        <strong className="boxing-value">{value}</strong>
+      </div>
+    );
     if (training.kind === 'bag') {
-      return <div className="boxing-hud training">
-        {card(tr('PRECISÃO', 'ACCURACY'), `${Math.round((training.precision01 ?? 0) * 100)}%`)}
-        {card('COMBO', `${training.combo ?? 0}x`)}
-        {card(tr('PONTOS', 'POINTS'), training.score)}
-      </div>;
+      return (
+        <div className="boxing-hud training">
+          {card(tr('PRECISÃO', 'ACCURACY'), `${Math.round((training.precision01 ?? 0) * 100)}%`)}
+          {card('COMBO', `${training.combo ?? 0}x`)}
+          {card(tr('PONTOS', 'POINTS'), training.score)}
+        </div>
+      );
     }
-    return <div className="boxing-hud training">
-      {card(tr('GOLPES RESTANTES', 'PUNCHES LEFT'), training.attacksRemaining ?? 0)}
-      {card(tr('ERROS RESTANTES', 'HITS LEFT'), training.hitsRemaining ?? 0)}
-      {card(tr('PONTOS', 'POINTS'), training.score)}
-    </div>;
+    return (
+      <div className="boxing-hud training">
+        {card(tr('GOLPES RESTANTES', 'PUNCHES LEFT'), training.attacksRemaining ?? 0)}
+        {card(tr('ERROS RESTANTES', 'HITS LEFT'), training.hitsRemaining ?? 0)}
+        {card(tr('PONTOS', 'POINTS'), training.score)}
+      </div>
+    );
   }
 
-  const fighter = (name: string, hp: number, side: 'player' | 'opponent') => <div className={`boxing-card boxing-fighter ${side}`}>
-    <p className="boxing-name"><span className="boxing-label">{name}</span><strong className="boxing-value">{hp}</strong></p>
-    <div className="boxing-bar" aria-hidden="true"><div className="boxing-fill" style={{ width: `${(100 * hp) / maxHp}%` }} /></div>
-  </div>;
-  return <div className="boxing-hud">
-    {fighter(tr('VOCÊ', 'YOU'), playerHp, 'player')}
-    <div className="boxing-card boxing-clock">
-      <span className="boxing-label">{tr('ROUND', 'ROUND')} {round}/{rounds}</span>
-      <strong className="boxing-value">{Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, '0')}</strong>
+  const fighter = (name: string, hp: number, side: 'player' | 'opponent') => (
+    <div className={`boxing-card boxing-fighter ${side}`}>
+      <p className="boxing-name">
+        <span className="boxing-label">{name}</span>
+        <strong className="boxing-value">{hp}</strong>
+      </p>
+      <div className="boxing-bar" aria-hidden="true">
+        <div className="boxing-fill" style={{ width: `${(100 * hp) / maxHp}%` }} />
+      </div>
     </div>
-    {fighter('CPU', opponentHp, 'opponent')}
-    {streak > 1 && <strong className="boxing-streak" role="status">COMBO {streak}</strong>}
-  </div>;
+  );
+  return (
+    <div className="boxing-hud">
+      {fighter(tr('VOCÊ', 'YOU'), playerHp, 'player')}
+      <div className="boxing-card boxing-clock">
+        <span className="boxing-label">
+          {tr('ROUND', 'ROUND')} {round}/{rounds}
+        </span>
+        <strong className="boxing-value">
+          {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, '0')}
+        </strong>
+      </div>
+      {fighter('CPU', opponentHp, 'opponent')}
+      {streak > 1 && (
+        <strong className="boxing-streak" role="status">
+          COMBO {streak}
+        </strong>
+      )}
+    </div>
+  );
 }

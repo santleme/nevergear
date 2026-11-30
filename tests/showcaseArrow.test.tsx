@@ -15,7 +15,15 @@ describe('ShowcaseArrow', () => {
   it('leads from each video to the next, alternating direction', async () => {
     const container = document.createElement('div');
     const root = createRoot(container);
-    await act(async () => root.render(<MemoryRouter><LangProvider><GamesShowcase /></LangProvider></MemoryRouter>));
+    await act(async () =>
+      root.render(
+        <MemoryRouter>
+          <LangProvider>
+            <GamesShowcase />
+          </LangProvider>
+        </MemoryRouter>,
+      ),
+    );
 
     const arrows = [...container.querySelectorAll('li')].map((item) => item.querySelector('.showcase-arrow'));
     expect(arrows.map((arrow) => arrow && arrow.classList.contains('is-flipped'))).toEqual([false, true, null]);

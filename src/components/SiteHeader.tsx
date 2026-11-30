@@ -57,7 +57,10 @@ export default function SiteHeader({ onRepeatProduct }: SiteHeaderProps) {
   const [, setViewportRevision] = useState(0);
   const hoverCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const webcamAnchorRef = useRef<HTMLDivElement>(null);
-  const showWebcamCard = isHome && !isScrolled && (webcamPinned || (!webcamDismissed && (webcamHovered || webcamCardHovered || webcamFocused)));
+  const showWebcamCard =
+    isHome &&
+    !isScrolled &&
+    (webcamPinned || (!webcamDismissed && (webcamHovered || webcamCardHovered || webcamFocused)));
   const showDefinition = (brandHovered || cardHovered || brandFocused) && !showWebcamCard;
 
   function cancelHoverClose() {
@@ -76,16 +79,16 @@ export default function SiteHeader({ onRepeatProduct }: SiteHeaderProps) {
     }, 160);
   }
 
-  const progress = useTransform(scrollY, (value) =>
-    isHome ? scrollProgress(value) : 1,
-  );
+  const progress = useTransform(scrollY, (value) => (isHome ? scrollProgress(value) : 1));
   const headerPeek = useMotionValue(0);
   const headerOpacity = useTransform(() =>
     isHome ? Math.max(headerPeek.get(), Math.min(1, Math.max(0, scrollY.get() / HEADER_REVEAL))) : 1,
   );
   const headerY = useTransform(headerOpacity, (amount) => -10 * (1 - amount));
   const headerPointer = useTransform(headerOpacity, (amount) => (amount < 0.5 ? 'none' : 'auto'));
-  const homeLift = useTransform(scrollY, (value) => (isHome ? -HOME_LIFT * (1 - Math.min(1, Math.max(0, value / LIFT_RANGE))) : 0));
+  const homeLift = useTransform(scrollY, (value) =>
+    isHome ? -HOME_LIFT * (1 - Math.min(1, Math.max(0, value / LIFT_RANGE))) : 0,
+  );
   const brandScale = useTransform(progress, (amount) => {
     const ratio = compactFontSize() / startFontSize();
     return 1 + (ratio - 1) * amount;
@@ -136,8 +139,9 @@ export default function SiteHeader({ onRepeatProduct }: SiteHeaderProps) {
   const blurAmount = useTransform(() =>
     isHome ? 28 * Math.min(1, progress.get() / 0.2) : 28 * Math.min(1, Math.max(0, scrollY.get() / 24)),
   );
-  const headerGutter = useTransform(progress, (amount) =>
-    (window.matchMedia('(max-width: 640px)').matches ? 16 : 64) * amount,
+  const headerGutter = useTransform(
+    progress,
+    (amount) => (window.matchMedia('(max-width: 640px)').matches ? 16 : 64) * amount,
   );
   const headerMaxWidth = useTransform(progress, [0, 1], [1440, 1160]);
   const headerWidth = useMotionTemplate`min(calc(100% - ${headerGutter}px), ${headerMaxWidth}px)`;
@@ -162,7 +166,16 @@ export default function SiteHeader({ onRepeatProduct }: SiteHeaderProps) {
 
   useMotionValueEvent(scrollY, 'change', (value) => {
     setIsScrolled(!isHome || value > 8);
-    if (isHome && value <= 0 && headerPeek.get() > 0 && !headerPeek.isAnimating() && !(document.querySelector('.site-header')?.contains(document.activeElement) && document.activeElement?.matches(':focus-visible'))) {
+    if (
+      isHome &&
+      value <= 0 &&
+      headerPeek.get() > 0 &&
+      !headerPeek.isAnimating() &&
+      !(
+        document.querySelector('.site-header')?.contains(document.activeElement) &&
+        document.activeElement?.matches(':focus-visible')
+      )
+    ) {
       if (reduceMotion) headerPeek.set(0);
       else animate(headerPeek, 0, { duration: 0.3 });
     }
@@ -184,7 +197,9 @@ export default function SiteHeader({ onRepeatProduct }: SiteHeaderProps) {
       showHeader();
       gated = true;
       window.clearTimeout(cap);
-      cap = window.setTimeout(() => { gated = false; }, 1000);
+      cap = window.setTimeout(() => {
+        gated = false;
+      }, 1000);
       return true;
     };
     const atRest = () => window.scrollY <= 0 && headerPeek.get() < 0.5 && !gated;
@@ -193,24 +208,39 @@ export default function SiteHeader({ onRepeatProduct }: SiteHeaderProps) {
       if (gated) {
         event.preventDefault();
         window.clearTimeout(idle);
-        idle = window.setTimeout(() => { gated = false; }, 140);
+        idle = window.setTimeout(() => {
+          gated = false;
+        }, 140);
         return;
       }
       if (event.deltaY > 0 && atRest()) peek(event);
     };
     let touchY = 0;
-    const onTouchStart = (event: TouchEvent) => { touchY = event.touches[0].clientY; };
+    const onTouchStart = (event: TouchEvent) => {
+      touchY = event.touches[0].clientY;
+    };
     const onTouchMove = (event: TouchEvent) => {
-      if (gated) { if (event.cancelable) event.preventDefault(); return; }
+      if (gated) {
+        if (event.cancelable) event.preventDefault();
+        return;
+      }
       if (touchY - event.touches[0].clientY > 12 && atRest()) peek(event);
     };
-    const onTouchEnd = () => { window.clearTimeout(idle); idle = window.setTimeout(() => { gated = false; }, 140); };
+    const onTouchEnd = () => {
+      window.clearTimeout(idle);
+      idle = window.setTimeout(() => {
+        gated = false;
+      }, 140);
+    };
     const onKey = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (['ArrowDown', 'PageDown', ' ', 'End'].includes(event.key) && atRest()) {
         const target = event.target as HTMLElement | null;
         if (target && /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(target.tagName)) return;
-        if (peek(event)) idle = window.setTimeout(() => { gated = false; }, 300);
+        if (peek(event))
+          idle = window.setTimeout(() => {
+            gated = false;
+          }, 300);
       }
     };
     window.addEventListener('wheel', onWheel, { passive: false });
@@ -267,10 +297,13 @@ export default function SiteHeader({ onRepeatProduct }: SiteHeaderProps) {
     return () => window.removeEventListener('resize', updateViewport);
   }, []);
 
-  useEffect(() => () => {
-    if (hoverCloseTimer.current) clearTimeout(hoverCloseTimer.current);
-    hoverCloseTimer.current = null;
-  }, []);
+  useEffect(
+    () => () => {
+      if (hoverCloseTimer.current) clearTimeout(hoverCloseTimer.current);
+      hoverCloseTimer.current = null;
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!showDefinition && !showWebcamCard) return;
@@ -304,7 +337,14 @@ export default function SiteHeader({ onRepeatProduct }: SiteHeaderProps) {
           if (reduceMotion) headerPeek.set(0);
           else animate(headerPeek, 0, { duration: 0.3 });
         }}
-        style={{ width: headerWidth, maxWidth: headerMaxWidth, x: '-50%', y: headerY, opacity: headerOpacity, pointerEvents: headerPointer }}
+        style={{
+          width: headerWidth,
+          maxWidth: headerMaxWidth,
+          x: '-50%',
+          y: headerY,
+          opacity: headerOpacity,
+          pointerEvents: headerPointer,
+        }}
       >
         <m.nav
           className="nav-shell flex w-full items-center justify-between gap-4 border text-ink shadow-[0_7px_25px_rgba(26,110,168,0.04)]"
@@ -336,17 +376,18 @@ export default function SiteHeader({ onRepeatProduct }: SiteHeaderProps) {
             </Link>
           </div>
           <div className="nav-right flex items-center gap-3 sm:gap-5">
-            <span
-              className="location font-mono text-[10px] tracking-[.025em] text-muted sm:text-[16px]"
-              tabIndex={0}
-            >
+            <span className="location font-mono text-[10px] tracking-[.025em] text-muted sm:text-[16px]" tabIndex={0}>
               <span className="location-main">São Paulo, Brazil</span>
               <span className="location-more">São José dos Campos</span>
             </span>
             {/* biome-ignore lint/a11y/useSemanticElements: These are independent language choices, not form fields. */}
             <span className="lang-menu" role="group" aria-label={tr('Idioma', 'Language')}>
-              <button type="button" aria-pressed={lang === 'pt'} onClick={() => setLang('pt')}>PT</button>
-              <button type="button" aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button>
+              <button type="button" aria-pressed={lang === 'pt'} onClick={() => setLang('pt')}>
+                PT
+              </button>
+              <button type="button" aria-pressed={lang === 'en'} onClick={() => setLang('en')}>
+                EN
+              </button>
             </span>
           </div>
         </m.nav>
@@ -379,7 +420,9 @@ export default function SiteHeader({ onRepeatProduct }: SiteHeaderProps) {
             to="/"
             aria-label={tr('Nevergear, início', 'Nevergear, home')}
           >
-            <span className="wordmark-letter" aria-hidden="true"><img className="brand-logo" src="/images/nevergear-logo.webp" alt="" width={1200} height={234} /></span>
+            <span className="wordmark-letter" aria-hidden="true">
+              <img className="brand-logo" src="/images/nevergear-logo.webp" alt="" width={1200} height={234} />
+            </span>
           </Link>
           {isHome && (
             <div className="webcam-interaction" ref={webcamAnchorRef}>
@@ -456,9 +499,14 @@ export default function SiteHeader({ onRepeatProduct }: SiteHeaderProps) {
                 transition={{ type: 'spring', stiffness: 320, damping: 28 }}
               >
                 <h1>webcam</h1>
-                <p className="definition-kind"><em>{tr('instrumento', 'instrument')}</em> · {tr('captura', 'capture')}</p>
+                <p className="definition-kind">
+                  <em>{tr('instrumento', 'instrument')}</em> · {tr('captura', 'capture')}
+                </p>
                 <p className="definition-phrase">
-                  {tr('Acompanha o seu corpo e transforma cada movimento em comando, em tempo real. O vídeo é processado no seu dispositivo.', 'Follows your body and turns every movement into a command, in real time. Video is processed on your device.')}
+                  {tr(
+                    'Acompanha o seu corpo e transforma cada movimento em comando, em tempo real. O vídeo é processado no seu dispositivo.',
+                    'Follows your body and turns every movement into a command, in real time. Video is processed on your device.',
+                  )}
                 </p>
                 <p className="definition-note">{tr('O controle do Nevergear.', 'The Nevergear controller.')}</p>
               </m.aside>
@@ -514,10 +562,17 @@ export default function SiteHeader({ onRepeatProduct }: SiteHeaderProps) {
             }}
             transition={{ type: 'spring', stiffness: 320, damping: 28 }}
           >
-            <h1><img className="brand-logo" src="/images/nevergear-logo.webp" alt="Nevergear" width={1200} height={234} /></h1>
-            <p className="definition-kind"><em>{tr('arcade', 'arcade')}</em> · {tr('jogo no navegador', 'browser game')}</p>
+            <h1>
+              <img className="brand-logo" src="/images/nevergear-logo.webp" alt="Nevergear" width={1200} height={234} />
+            </h1>
+            <p className="definition-kind">
+              <em>{tr('arcade', 'arcade')}</em> · {tr('jogo no navegador', 'browser game')}
+            </p>
             <p className="definition-phrase">
-              {tr('Uma arena no navegador em que o corpo é o controle: atletismo, boxe e tênis jogados por pose, só com a webcam.', 'A browser arena where the body is the controller: athletics, boxing and tennis played by pose, with just a webcam.')}
+              {tr(
+                'Uma arena no navegador em que o corpo é o controle: atletismo, boxe e tênis jogados por pose, só com a webcam.',
+                'A browser arena where the body is the controller: athletics, boxing and tennis played by pose, with just a webcam.',
+              )}
             </p>
             <p className="definition-note">{tr('Seu corpo é o controle.', 'Your body is the controller.')}</p>
           </m.aside>

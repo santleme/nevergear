@@ -248,9 +248,9 @@ export class HandFeatureExtractor {
   }
 
   private hasStableIdentities(hands: readonly HandObservation[]): boolean {
-    const confidentLabels = hands.every((hand) =>
-      hand.handednessScore === undefined ||
-      (Number.isFinite(hand.handednessScore) && hand.handednessScore >= 0.5),
+    const confidentLabels = hands.every(
+      (hand) =>
+        hand.handednessScore === undefined || (Number.isFinite(hand.handednessScore) && hand.handednessScore >= 0.5),
     );
     if (!confidentLabels) return false;
     if (hands.length <= 1) return true;

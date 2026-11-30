@@ -1,5 +1,11 @@
 import type { PoseClientAssets } from '@nevergear/spatial-core';
-import { FACE_MODEL_SHA8, HAND_MODEL_SHA8, MEDIAPIPE_WASM_VERSION, POSE_FULL_MODEL_SHA8, POSE_MODEL_SHA8 } from '../lib/mediapipe';
+import {
+  FACE_MODEL_SHA8,
+  HAND_MODEL_SHA8,
+  MEDIAPIPE_WASM_VERSION,
+  POSE_FULL_MODEL_SHA8,
+  POSE_MODEL_SHA8,
+} from '../lib/mediapipe';
 import { preferredDelegate } from './delegate';
 
 // The pinned runtime and model hashes stay in one place; this module turns them into URLs.
@@ -29,7 +35,9 @@ export const faceModelUrl = () => visionModelUrl(`face_landmarker.${FACE_MODEL_S
 
 /** Fetches an asset into the HTTP cache without touching the network twice; failures are silent. */
 function warm(url: string): void {
-  void fetch(url).then((response) => (response.ok ? response.arrayBuffer() : undefined)).catch(() => undefined);
+  void fetch(url)
+    .then((response) => (response.ok ? response.arrayBuffer() : undefined))
+    .catch(() => undefined);
 }
 
 /**
@@ -40,6 +48,12 @@ function warm(url: string): void {
 export function warmVisionAssets(kind: 'pose' | 'hand'): void {
   const wasm = visionWasmUrl();
   const pose = poseAssets();
-  const model = kind === 'hand' ? handModelUrl() : preferredDelegate() === 'CPU' && pose.cpuModelUrl ? pose.cpuModelUrl : pose.modelUrl;
-  for (const url of [`${wasm}/vision_wasm_module_internal.js`, `${wasm}/vision_wasm_module_internal.wasm`, model]) warm(url);
+  const model =
+    kind === 'hand'
+      ? handModelUrl()
+      : preferredDelegate() === 'CPU' && pose.cpuModelUrl
+        ? pose.cpuModelUrl
+        : pose.modelUrl;
+  for (const url of [`${wasm}/vision_wasm_module_internal.js`, `${wasm}/vision_wasm_module_internal.wasm`, model])
+    warm(url);
 }

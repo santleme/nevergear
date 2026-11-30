@@ -9,7 +9,9 @@ export default function ConstructionSign() {
   const [failed, setFailed] = useState(false);
   return (
     <span className="uc-sign" aria-hidden="true">
-      {failed ? <DiggingFallback /> : (
+      {failed ? (
+        <DiggingFallback />
+      ) : (
         <picture>
           <source media="(prefers-reduced-motion: reduce)" srcSet={STILL_SRC} />
           <img src={GIF_SRC} alt="" width={48} height={48} onError={() => setFailed(true)} />

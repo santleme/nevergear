@@ -45,7 +45,9 @@ vi.mock('../src/components/handAsciiPass', () => ({
   createAsciiPass: () => ({
     setSize: () => undefined,
     setLight: () => undefined,
-    render: () => { harness.asciiRenders += 1; },
+    render: () => {
+      harness.asciiRenders += 1;
+    },
     dispose: () => undefined,
   }),
 }));

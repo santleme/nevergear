@@ -1,11 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import {
-  createMiiBoxer,
-  type MiiBoxer,
-  type MiiBoxerFootwork,
-  type MiiBoxerState,
-} from '../src/games/boxing/miiBoxer';
+import { createMiiBoxer, type MiiBoxer, type MiiBoxerFootwork, type MiiBoxerState } from '../src/games/boxing/miiBoxer';
 import { disposeObjectTree } from '../src/games/core/GameLoop';
 
 function meshesIn(root: THREE.Object3D): THREE.Mesh[] {
@@ -173,7 +168,9 @@ describe('createMiiBoxer', () => {
     for (const hand of ['left', 'right'] as const) {
       const baselineShoulder = named(baseline.root, `mii-boxer-${hand}-shoulder`).rotation;
       const mirroredShoulder = named(mirrored.root, `mii-boxer-${hand}-shoulder`).rotation;
-      expect(Math.abs(mirroredShoulder.x - baselineShoulder.x) + Math.abs(mirroredShoulder.z - baselineShoulder.z)).toBeGreaterThan(0.2);
+      expect(
+        Math.abs(mirroredShoulder.x - baselineShoulder.x) + Math.abs(mirroredShoulder.z - baselineShoulder.z),
+      ).toBeGreaterThan(0.2);
     }
   });
 

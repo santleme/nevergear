@@ -93,7 +93,8 @@ export class HandSwipeDetector {
 
     const sinceSwipe = this.lastSwipe ? timestampMs - this.lastSwipe.timestampMs : Number.POSITIVE_INFINITY;
     const pulse = movement.pulse;
-    const guardMs = pulse && this.lastSwipe?.heading === pulse.heading ? this.options.cooldownMs : this.options.reverseGuardMs;
+    const guardMs =
+      pulse && this.lastSwipe?.heading === pulse.heading ? this.options.cooldownMs : this.options.reverseGuardMs;
     if (!this.armed || !pulse || sinceSwipe < guardMs) return { direction: 0, moving: true };
 
     this.armed = false;

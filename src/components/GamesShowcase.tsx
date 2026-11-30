@@ -47,13 +47,16 @@ export default function GamesShowcase() {
   useEffect(() => {
     const list = listRef.current;
     if (!list || !('IntersectionObserver' in window)) return;
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        // Between 0% and 20%, keep the current state to avoid flickering at the edge.
-        if (entry.intersectionRatio >= 0.2) entry.target.classList.add('is-visible');
-        else if (!entry.isIntersecting) entry.target.classList.remove('is-visible');
-      }
-    }, { threshold: [0, 0.2] });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          // Between 0% and 20%, keep the current state to avoid flickering at the edge.
+          if (entry.intersectionRatio >= 0.2) entry.target.classList.add('is-visible');
+          else if (!entry.isIntersecting) entry.target.classList.remove('is-visible');
+        }
+      },
+      { threshold: [0, 0.2] },
+    );
     list.classList.add('is-reveal');
     for (const item of list.children) observer.observe(item);
     return () => observer.disconnect();
@@ -81,7 +84,10 @@ export default function GamesShowcase() {
         )}
       </p>
       <Link className="vision-cta" to="/app" onClick={enterArena}>
-        {tr('Jogar agora', 'Play now')} <span className="play-arrow" aria-hidden="true">↗</span>
+        {tr('Jogar agora', 'Play now')}{' '}
+        <span className="play-arrow" aria-hidden="true">
+          ↗
+        </span>
       </Link>
     </section>
   );

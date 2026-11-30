@@ -75,7 +75,12 @@ function punch(state: BoxingState, attacker: BoxingSide, rawDamage: number): Pun
  * goes through the guard; anything else stops at it. The punch's recognized type and height are
  * deliberately not inputs: the camera does not read them reliably enough to decide a fight.
  */
-export function applyPlayerPunch(state: BoxingState, power01: number, opening: BoxingOpening, counter = false): PunchResult {
+export function applyPlayerPunch(
+  state: BoxingState,
+  power01: number,
+  opening: BoxingOpening,
+  counter = false,
+): PunchResult {
   const power = Number.isFinite(power01) ? Math.min(1, Math.max(0, power01)) : 0;
   const damage = Math.round(PLAYER_MIN_DAMAGE + (PLAYER_MAX_DAMAGE - PLAYER_MIN_DAMAGE) * power);
   if (counter) return punch(state, 'player', Math.round(damage * COUNTER_MULTIPLIER));
@@ -91,7 +96,12 @@ function decide({ playerHp, opponentHp }: BoxingState): BoxingWinner {
  * A player punch thrown before a bell but confirmed after it. On a match the clock already
  * decided, it can knock out or change the decision; a knockout is never reopened.
  */
-export function applyLatePunch(state: BoxingState, power01: number, opening: BoxingOpening, counter = false): PunchResult {
+export function applyLatePunch(
+  state: BoxingState,
+  power01: number,
+  opening: BoxingOpening,
+  counter = false,
+): PunchResult {
   const onTime = state.winner !== undefined && state.roundMsLeft === 0 && state.playerHp > 0 && state.opponentHp > 0;
   if (!onTime) return applyPlayerPunch(state, power01, opening, counter);
   const { winner: _decision, ...open } = state;
@@ -127,5 +137,9 @@ export function tickRound(state: BoxingState, dtMs: number): TickResult {
     return { state: next, roundEnded: true, matchEnded: false };
   }
 
-  return { state: Object.freeze({ ...state, roundMsLeft: 0, winner: decide(state) }), roundEnded: true, matchEnded: true };
+  return {
+    state: Object.freeze({ ...state, roundMsLeft: 0, winner: decide(state) }),
+    roundEnded: true,
+    matchEnded: true,
+  };
 }

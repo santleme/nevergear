@@ -1,20 +1,29 @@
 import type { CalibrationProfile, Point3, PoseSnapshot } from '../../src/cv/protocol';
 
-export function pose(timestampMs: number, options: {
-  kneeLeft?: number;
-  kneeRight?: number;
-  hipRise?: number;
-  wristLateral?: number;
-  leftWristLateral?: number;
-  wristVertical?: number;
-  wristDepth?: number;
-  leanRad?: number;
-  /** Lateral displacement toward the player's own right, in image shoulder widths. */
-  shiftUserRightSw?: number;
-  confidence?: number;
-  hiddenLandmarks?: readonly number[];
-} = {}): PoseSnapshot {
-  const points: Point3[] = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, z: 0, visibility: options.confidence ?? 0.95, presence: options.confidence ?? 0.95 }));
+export function pose(
+  timestampMs: number,
+  options: {
+    kneeLeft?: number;
+    kneeRight?: number;
+    hipRise?: number;
+    wristLateral?: number;
+    leftWristLateral?: number;
+    wristVertical?: number;
+    wristDepth?: number;
+    leanRad?: number;
+    /** Lateral displacement toward the player's own right, in image shoulder widths. */
+    shiftUserRightSw?: number;
+    confidence?: number;
+    hiddenLandmarks?: readonly number[];
+  } = {},
+): PoseSnapshot {
+  const points: Point3[] = Array.from({ length: 33 }, () => ({
+    x: 0.5,
+    y: 0.5,
+    z: 0,
+    visibility: options.confidence ?? 0.95,
+    presence: options.confidence ?? 0.95,
+  }));
   // Facing the camera, the player's right is toward image left — x decreases in the raw frame.
   const shift = (options.shiftUserRightSw ?? 0) * 0.14;
   const hipY = 0.55 - (options.hipRise ?? 0) * 0.4;
@@ -32,13 +41,23 @@ export function pose(timestampMs: number, options: {
   points[16] = { ...points[16]!, x: 0.61 - shift, y: hipY - 0.12 };
   // The same wrist motion in the image, exaggerated so that 0.3 reads as a full stroke (two shoulder widths).
   points[15] = { ...points[15]!, x: points[15]!.x - (options.leftWristLateral ?? 0) };
-  points[16] = { ...points[16]!, x: points[16]!.x - (options.wristLateral ?? 0), y: points[16]!.y - (options.wristVertical ?? 0) * 0.62 };
+  points[16] = {
+    ...points[16]!,
+    x: points[16]!.x - (options.wristLateral ?? 0),
+    y: points[16]!.y - (options.wristVertical ?? 0) * 0.62,
+  };
   options.hiddenLandmarks?.forEach((index) => {
     if (points[index]) points[index] = { ...points[index]!, visibility: 0, presence: 0 };
   });
 
   // MediaPipe world axes: +x image right (the player's left), +y down.
-  const world: Point3[] = Array.from({ length: 33 }, () => ({ x: 0, y: 0, z: 0, visibility: options.confidence ?? 0.95, presence: options.confidence ?? 0.95 }));
+  const world: Point3[] = Array.from({ length: 33 }, () => ({
+    x: 0,
+    y: 0,
+    z: 0,
+    visibility: options.confidence ?? 0.95,
+    presence: options.confidence ?? 0.95,
+  }));
   const leanOffset = Math.tan(options.leanRad ?? 0) * 0.4;
   world[11] = { ...world[11]!, x: 0.2 - leanOffset, y: -0.4 };
   world[12] = { ...world[12]!, x: -0.2 - leanOffset, y: -0.4 };
@@ -55,7 +74,15 @@ export function pose(timestampMs: number, options: {
   world[26] = { ...world[26]!, x: -0.1, y: 0.45 };
   world[27] = { ...world[27]!, x: 0.1, y: 0.9 };
   world[28] = { ...world[28]!, x: -0.1, y: 0.9 };
-  return { timestampMs, landmarks: points, worldLandmarks: world, trackingState: 'tracked', bodyConfidence: options.confidence ?? 0.95, frameWidth: 1280, frameHeight: 720 };
+  return {
+    timestampMs,
+    landmarks: points,
+    worldLandmarks: world,
+    trackingState: 'tracked',
+    bodyConfidence: options.confidence ?? 0.95,
+    frameWidth: 1280,
+    frameHeight: 720,
+  };
 }
 
 export function rotateWorldYaw(snapshot: ReturnType<typeof pose>, radians: number) {
@@ -82,7 +109,8 @@ export function poseWithWorldShoulderWidth(timestampMs: number, width: number, w
 
 export function calibration(): CalibrationProfile {
   return {
-    version: 3, completedAtMs: 3000,
+    version: 3,
+    completedAtMs: 3000,
     world: { shoulderWidth: 0.4, readyWristLocal: { left: { x: 0, y: -1.25, z: 0 }, right: { x: 0, y: -1.25, z: 0 } } },
     image: { shoulderCenterX0: 0.5 },
     quality: { validFrameRatio: 1, medianConfidence: 0.95 },
@@ -93,6 +121,7 @@ export function calibration(): CalibrationProfile {
 export function poseWithHipBounce(timestampMs: number, hipYOffset: number, confidence?: number, hipXOffset = 0) {
   const snapshot = pose(timestampMs, { confidence });
   const landmarks = snapshot.landmarks.map((point, index) =>
-    [0, 11, 12, 23, 24].includes(index) ? { ...point, y: point.y + hipYOffset, x: point.x + hipXOffset } : point);
+    [0, 11, 12, 23, 24].includes(index) ? { ...point, y: point.y + hipYOffset, x: point.x + hipXOffset } : point,
+  );
   return { ...snapshot, landmarks };
 }

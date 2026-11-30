@@ -330,7 +330,10 @@ export default function VisionAsciiPortrait() {
     <div
       className="vision-portrait"
       role="img"
-      aria-label={tr('Retrato em ASCII da Sailor Moon; ela abre e pisca os olhos, dá uma piscadela, e as mechas do cabelo se movem.', 'ASCII portrait of Sailor Moon; she opens and blinks her eyes, winks, and her hair moves.')}
+      aria-label={tr(
+        'Retrato em ASCII da Sailor Moon; ela abre e pisca os olhos, dá uma piscadela, e as mechas do cabelo se movem.',
+        'ASCII portrait of Sailor Moon; she opens and blinks her eyes, winks, and her hair moves.',
+      )}
     >
       <canvas aria-hidden="true" className="vision-portrait-canvas" ref={canvasRef} tabIndex={-1} />
     </div>

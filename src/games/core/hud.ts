@@ -9,7 +9,18 @@ export interface HudFeedback {
 }
 
 /** Which movement a warm-up banner asks for; the UI draws a pictogram for it. */
-export type TutorialCueKind = 'guard' | 'punch' | 'left' | 'right' | 'duck' | 'proof' | 'swing-forehand' | 'swing-backhand' | 'toss' | 'serve' | 'run';
+export type TutorialCueKind =
+  | 'guard'
+  | 'punch'
+  | 'left'
+  | 'right'
+  | 'duck'
+  | 'proof'
+  | 'swing-forehand'
+  | 'swing-backhand'
+  | 'toss'
+  | 'serve'
+  | 'run';
 export type TutorialTone = 'defense' | 'attack' | 'dodge' | 'timing' | 'rhythm' | 'ready';
 
 export interface HudBanner {
@@ -49,10 +60,10 @@ export interface GameHudState {
   /** Secondary, persistent context that must not replace the current instruction. */
   notice?: string;
   tennis?: {
-    points: Readonly<Record<"player" | "opponent", string>>;
-    games: Readonly<Record<"player" | "opponent", number>>;
-    server: "player" | "opponent";
-    winner: "player" | "opponent" | null;
+    points: Readonly<Record<'player' | 'opponent', string>>;
+    games: Readonly<Record<'player' | 'opponent', number>>;
+    server: 'player' | 'opponent';
+    winner: 'player' | 'opponent' | null;
     secondServe: boolean;
     /** The raise-both-hands gesture after the match, 0–1. */
     restart01: number;
@@ -80,7 +91,11 @@ export function hudStatesEqual(a: unknown, b: unknown): boolean {
     for (const key in a) {
       if (!Object.hasOwn(a, key)) continue;
       aKeys += 1;
-      if (!Object.hasOwn(b, key) || !hudStatesEqual((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key])) return false;
+      if (
+        !Object.hasOwn(b, key) ||
+        !hudStatesEqual((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key])
+      )
+        return false;
     }
     return aKeys === Object.keys(b).length;
   }
@@ -137,7 +152,10 @@ interface ThrottledHudPublisher<T> {
  * @param minIntervalMs smallest gap between two delivered states; eager publishes from the game's
  *   own events pass `{ immediate: true }` to deliver immediately without shifting the clock ahead.
  */
-export function createThrottledHudPublisher<T>(onHud: (state: T) => void, minIntervalMs: number): ThrottledHudPublisher<T> {
+export function createThrottledHudPublisher<T>(
+  onHud: (state: T) => void,
+  minIntervalMs: number,
+): ThrottledHudPublisher<T> {
   const publisher = createHudPublisher<T>(onHud);
   let lastAtMs = Number.NEGATIVE_INFINITY;
   return {

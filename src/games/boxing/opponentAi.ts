@@ -25,7 +25,14 @@ export type { Hand };
 
 type OpponentPhase =
   | { readonly kind: 'guard'; readonly untilMs: number }
-  | { readonly kind: 'windup'; readonly hand: Hand; readonly targetZone: Zone; readonly impactAtMs: number; readonly attackKind: Exclude<PunchKind, 'unknown'>; readonly target: Exclude<PunchTargetZone, 'unknown'> }
+  | {
+      readonly kind: 'windup';
+      readonly hand: Hand;
+      readonly targetZone: Zone;
+      readonly impactAtMs: number;
+      readonly attackKind: Exclude<PunchKind, 'unknown'>;
+      readonly target: Exclude<PunchTargetZone, 'unknown'>;
+    }
   | { readonly kind: 'recover'; readonly untilMs: number };
 
 export interface OpponentAiState {
@@ -103,7 +110,13 @@ export interface OpponentObservation {
   readonly habits?: { readonly samples: number; readonly slips: number; readonly ducks: number };
 }
 
-export function stepOpponent(state: OpponentAiState, nowMs: number, playerZone: Zone, rng: () => number, observation?: OpponentObservation): OpponentStep {
+export function stepOpponent(
+  state: OpponentAiState,
+  nowMs: number,
+  playerZone: Zone,
+  rng: () => number,
+  observation?: OpponentObservation,
+): OpponentStep {
   const { phase, skill } = state;
   switch (phase.kind) {
     case 'guard': {
@@ -121,12 +134,17 @@ export function stepOpponent(state: OpponentAiState, nowMs: number, playerZone: 
       const baseStraight = observation?.style === 'technical' ? 0.65 : observation?.style === 'aggressive' ? 0.35 : 0.5;
       const straightThreshold = Math.max(0.1, baseStraight - 0.2 * Math.max(slip, duck));
       const hookShare = Math.min(0.8 - straightThreshold, 0.3 + 0.3 * slip);
-      const attackKind = kindRoll < straightThreshold ? 'straight' : kindRoll < straightThreshold + hookShare ? 'hook' : 'uppercut';
+      const attackKind =
+        kindRoll < straightThreshold ? 'straight' : kindRoll < straightThreshold + hookShare ? 'hook' : 'uppercut';
       // The player's guard protects both heights equally; do not pretend body targets bypass it.
       const headChance = observation?.style === 'aggressive' ? 0.8 : 0.7;
       const target = rng() < headChance ? 'head' : 'body';
       return {
-        state: enter(state, { kind: 'windup', hand, targetZone: playerZone, impactAtMs: nowMs + durationMs, attackKind, target }, nowMs),
+        state: enter(
+          state,
+          { kind: 'windup', hand, targetZone: playerZone, impactAtMs: nowMs + durationMs, attackKind, target },
+          nowMs,
+        ),
       };
     }
     case 'windup': {
@@ -157,10 +175,15 @@ export function isDodged(targetZone: Zone, zonesDuringImpact: readonly Zone[]): 
 }
 
 /** The dodge that answers each attack: a hook sweeps the sides, the others come up the middle. */
-export const defenseFor = (attackKind: OpponentAttack['attackKind']): 'duck' | 'slip' => (attackKind === 'hook' ? 'duck' : 'slip');
+export const defenseFor = (attackKind: OpponentAttack['attackKind']): 'duck' | 'slip' =>
+  attackKind === 'hook' ? 'duck' : 'slip';
 
 /** Whether the defense seen avoids this attack. `lenient` accepts either dodge for any of them. */
-export function avoids(attackKind: OpponentAttack['attackKind'], read: Pick<DefenseRead, 'slipped' | 'ducked'>, lenient: boolean): boolean {
+export function avoids(
+  attackKind: OpponentAttack['attackKind'],
+  read: Pick<DefenseRead, 'slipped' | 'ducked'>,
+  lenient: boolean,
+): boolean {
   if (lenient) return read.slipped || read.ducked;
   return defenseFor(attackKind) === 'duck' ? read.ducked : read.slipped;
 }

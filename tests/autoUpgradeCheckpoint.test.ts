@@ -28,7 +28,9 @@ describe('checkpointKey', () => {
         restart01: 0,
       },
     });
-    expect(checkpointKey(tennis('15', null))).toBe(JSON.stringify([{ player: '15', opponent: '0' }, { player: 0, opponent: 0 }, null]));
+    expect(checkpointKey(tennis('15', null))).toBe(
+      JSON.stringify([{ player: '15', opponent: '0' }, { player: 0, opponent: 0 }, null]),
+    );
     expect(checkpointKey(tennis('15', 'player'))).toContain('"player"');
   });
 

@@ -62,7 +62,13 @@ export function createFooterScenery(width: number, height: number) {
 
   const dummy = new THREE.Object3D();
   const tint = new THREE.Color();
-  const sprinkle = (geometry: THREE.BufferGeometry, count: number, z: number, tones: string[], place: (i: number, x: number) => void) => {
+  const sprinkle = (
+    geometry: THREE.BufferGeometry,
+    count: number,
+    z: number,
+    tones: string[],
+    place: (i: number, x: number) => void,
+  ) => {
     const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshBasicMaterial(), count);
     for (let i = 0; i < count; i++) {
       const x = ((i + scatter(i, z)) / count) * width;
@@ -89,7 +95,12 @@ export function createFooterScenery(width: number, height: number) {
   const white = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#8fa9b8', emissiveIntensity: 0.35 });
   const clouds = [0.17, 0.6, 0.83].map((at, index) => {
     const cloud = new THREE.Group();
-    for (const [x, y, r] of [[-22, 0, 13], [-4, 7, 19], [18, 2, 15], [34, -3, 9]]) {
+    for (const [x, y, r] of [
+      [-22, 0, 13],
+      [-4, 7, 19],
+      [18, 2, 15],
+      [34, -3, 9],
+    ]) {
       const puff = new THREE.Mesh(sphere, white);
       puff.scale.set(r, r * 0.72, r * 0.6);
       puff.position.set(x, y, 0);

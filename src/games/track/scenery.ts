@@ -12,42 +12,57 @@ type Part = readonly [Shape, number, number, number, number, number, number, num
 
 const PROPS: Record<PropKind, readonly Part[]> = {
   house: [
-    ['box', 0xfff1d6, 2, 1.6, 2.4, 0, 0.8, 0], ['roof', 0xe8604c, 2.4, 1, 2.8, 0, 2.1, 0],
-    ['box', 0x8a5a3b, 0.08, 0.9, 0.5, 1.02, 0.45, 0], ['box', 0x7fd0f5, 0.08, 0.45, 0.5, 1.02, 1, 0.75],
+    ['box', 0xfff1d6, 2, 1.6, 2.4, 0, 0.8, 0],
+    ['roof', 0xe8604c, 2.4, 1, 2.8, 0, 2.1, 0],
+    ['box', 0x8a5a3b, 0.08, 0.9, 0.5, 1.02, 0.45, 0],
+    ['box', 0x7fd0f5, 0.08, 0.45, 0.5, 1.02, 1, 0.75],
     ['box', 0x7fd0f5, 0.08, 0.45, 0.5, 1.02, 1, -0.75],
   ],
   tree: [
-    ['cylinder', 0x9a6a43, 0.36, 1.3, 0.36, 0, 0.65, 0], ['ball', 0x4fbf58, 2.1, 1.9, 2.1, 0, 2, 0],
+    ['cylinder', 0x9a6a43, 0.36, 1.3, 0.36, 0, 0.65, 0],
+    ['ball', 0x4fbf58, 2.1, 1.9, 2.1, 0, 2, 0],
     ['ball', 0x6fd46a, 1.4, 1.3, 1.4, 0.2, 2.9, 0.1],
   ],
   fence: [
-    ['box', 0xffffff, 0.1, 0.12, 4, 0, 0.35, 0], ['box', 0xffffff, 0.1, 0.12, 4, 0, 0.7, 0],
-    ['box', 0xffffff, 0.16, 0.9, 0.16, 0, 0.45, -1.8], ['box', 0xffffff, 0.16, 0.9, 0.16, 0, 0.45, 0],
+    ['box', 0xffffff, 0.1, 0.12, 4, 0, 0.35, 0],
+    ['box', 0xffffff, 0.1, 0.12, 4, 0, 0.7, 0],
+    ['box', 0xffffff, 0.16, 0.9, 0.16, 0, 0.45, -1.8],
+    ['box', 0xffffff, 0.16, 0.9, 0.16, 0, 0.45, 0],
     ['box', 0xffffff, 0.16, 0.9, 0.16, 0, 0.45, 1.8],
   ],
   lamp: [
-    ['cylinder', 0x52606d, 0.14, 3.2, 0.14, 0, 1.6, 0], ['box', 0x52606d, 0.8, 0.1, 0.1, 0.35, 3.15, 0],
+    ['cylinder', 0x52606d, 0.14, 3.2, 0.14, 0, 1.6, 0],
+    ['box', 0x52606d, 0.8, 0.1, 0.1, 0.35, 3.15, 0],
     ['ball', 0xfff3a6, 0.38, 0.32, 0.38, 0.75, 3, 0],
   ],
   bench: [
-    ['box', 0xc98a4b, 0.6, 0.12, 1.8, 0, 0.5, 0], ['box', 0xc98a4b, 0.12, 0.55, 1.8, -0.32, 0.82, 0],
-    ['box', 0x52606d, 0.5, 0.45, 0.12, 0, 0.22, -0.7], ['box', 0x52606d, 0.5, 0.45, 0.12, 0, 0.22, 0.7],
+    ['box', 0xc98a4b, 0.6, 0.12, 1.8, 0, 0.5, 0],
+    ['box', 0xc98a4b, 0.12, 0.55, 1.8, -0.32, 0.82, 0],
+    ['box', 0x52606d, 0.5, 0.45, 0.12, 0, 0.22, -0.7],
+    ['box', 0x52606d, 0.5, 0.45, 0.12, 0, 0.22, 0.7],
   ],
   palm: [
-    ['cylinder', 0xb98552, 0.32, 3, 0.32, 0, 1.5, 0], ['ball', 0x3fbd63, 2.3, 0.3, 0.6, 0, 3.05, 0],
-    ['ball', 0x55cf6c, 0.6, 0.3, 2.3, 0, 3.12, 0], ['ball', 0x8a5a3b, 0.45, 0.4, 0.45, 0.1, 2.85, 0.1],
+    ['cylinder', 0xb98552, 0.32, 3, 0.32, 0, 1.5, 0],
+    ['ball', 0x3fbd63, 2.3, 0.3, 0.6, 0, 3.05, 0],
+    ['ball', 0x55cf6c, 0.6, 0.3, 2.3, 0, 3.12, 0],
+    ['ball', 0x8a5a3b, 0.45, 0.4, 0.45, 0.1, 2.85, 0.1],
   ],
   umbrella: [
-    ['cylinder', 0xf4f7f2, 0.1, 1.9, 0.1, 0, 0.95, 0], ['cone', 0xff6b5e, 2.2, 0.6, 2.2, 0, 2.05, 0],
-    ['ball', 0xffde59, 0.2, 0.2, 0.2, 0, 2.4, 0], ['box', 0x4fc3ff, 0.9, 0.05, 1.6, 0.4, 0.025, 0.6],
+    ['cylinder', 0xf4f7f2, 0.1, 1.9, 0.1, 0, 0.95, 0],
+    ['cone', 0xff6b5e, 2.2, 0.6, 2.2, 0, 2.05, 0],
+    ['ball', 0xffde59, 0.2, 0.2, 0.2, 0, 2.4, 0],
+    ['box', 0x4fc3ff, 0.9, 0.05, 1.6, 0.4, 0.025, 0.6],
   ],
   pillar: [
-    ['box', 0xaeb8c2, 1.2, 0.4, 1.2, 0, 0.2, 0], ['box', 0xe8604c, 0.6, 4.6, 0.6, 0, 2.7, 0],
+    ['box', 0xaeb8c2, 1.2, 0.4, 1.2, 0, 0.2, 0],
+    ['box', 0xe8604c, 0.6, 4.6, 0.6, 0, 2.7, 0],
     ['box', 0xf4f7f2, 0.85, 0.3, 0.85, 0, 5.15, 0],
   ],
   building: [
-    ['box', 0xc9dcea, 2.2, 4.8, 2.6, 0, 2.4, 0], ['box', 0xf4f7f2, 2.4, 0.25, 2.8, 0, 4.9, 0],
-    ['box', 0x5fa8de, 0.08, 0.55, 2, 1.12, 1.2, 0], ['box', 0x5fa8de, 0.08, 0.55, 2, 1.12, 2.4, 0],
+    ['box', 0xc9dcea, 2.2, 4.8, 2.6, 0, 2.4, 0],
+    ['box', 0xf4f7f2, 2.4, 0.25, 2.8, 0, 4.9, 0],
+    ['box', 0x5fa8de, 0.08, 0.55, 2, 1.12, 1.2, 0],
+    ['box', 0x5fa8de, 0.08, 0.55, 2, 1.12, 2.4, 0],
     ['box', 0x5fa8de, 0.08, 0.55, 2, 1.12, 3.6, 0],
   ],
 };
@@ -72,7 +87,11 @@ export class SceneryPool {
     for (let i = 0; i < SLOT_COUNT; i += 1) {
       const side = i % 2 ? 1 : -1;
       const group = new THREE.Group();
-      group.position.set(side * (6.3 + (i % 3) * 0.4), 0, SCENERY_MIN_Z + i * ((SCENERY_MAX_Z - SCENERY_MIN_Z) / SLOT_COUNT));
+      group.position.set(
+        side * (6.3 + (i % 3) * 0.4),
+        0,
+        SCENERY_MIN_Z + i * ((SCENERY_MAX_Z - SCENERY_MIN_Z) / SLOT_COUNT),
+      );
       group.rotation.y = side > 0 ? Math.PI : 0;
       const variants = {} as Record<PropKind, THREE.Group>;
       for (const kind of Object.keys(PROPS) as PropKind[]) {
@@ -137,7 +156,11 @@ const DUST_LIFE_S = 0.45;
 const _dummy = new THREE.Object3D();
 
 export class DustPool {
-  readonly mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.14, 0), new THREE.MeshBasicMaterial({ color: 0xf3ead2 }), DUST_COUNT);
+  readonly mesh = new THREE.InstancedMesh(
+    new THREE.IcosahedronGeometry(0.14, 0),
+    new THREE.MeshBasicMaterial({ color: 0xf3ead2 }),
+    DUST_COUNT,
+  );
   private readonly x = new Float32Array(DUST_COUNT);
   private readonly z = new Float32Array(DUST_COUNT);
   private readonly drift = new Float32Array(DUST_COUNT);

@@ -33,7 +33,23 @@ describe('shouldFallbackForLatency', () => {
   });
 
   it('respects the budget boundary exactly', () => {
-    expect(shouldFallbackForLatency([50, GPU_PROBE_BUDGET_MS, GPU_PROBE_BUDGET_MS, GPU_PROBE_BUDGET_MS, GPU_PROBE_BUDGET_MS])).toBe(false);
-    expect(shouldFallbackForLatency([50, GPU_PROBE_BUDGET_MS + 1, GPU_PROBE_BUDGET_MS + 1, GPU_PROBE_BUDGET_MS + 1, GPU_PROBE_BUDGET_MS + 1])).toBe(true);
+    expect(
+      shouldFallbackForLatency([
+        50,
+        GPU_PROBE_BUDGET_MS,
+        GPU_PROBE_BUDGET_MS,
+        GPU_PROBE_BUDGET_MS,
+        GPU_PROBE_BUDGET_MS,
+      ]),
+    ).toBe(false);
+    expect(
+      shouldFallbackForLatency([
+        50,
+        GPU_PROBE_BUDGET_MS + 1,
+        GPU_PROBE_BUDGET_MS + 1,
+        GPU_PROBE_BUDGET_MS + 1,
+        GPU_PROBE_BUDGET_MS + 1,
+      ]),
+    ).toBe(true);
   });
 });

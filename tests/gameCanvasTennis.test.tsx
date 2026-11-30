@@ -23,7 +23,12 @@ beforeEach(() => localStorage.setItem('nevergear-lang', 'pt'));
 
 vi.mock('../src/games/tennis/TennisGame', () => ({
   TennisGame: class {
-    constructor(_canvas: HTMLCanvasElement, updateHud: (state: GameHudState) => void, _audio: unknown, options?: TennisOptions) {
+    constructor(
+      _canvas: HTMLCanvasElement,
+      updateHud: (state: GameHudState) => void,
+      _audio: unknown,
+      options?: TennisOptions,
+    ) {
       tennisInstances.push({ options, updateHud });
     }
 
@@ -39,16 +44,21 @@ it('keeps the serve cue animation running when the toss changes the guide hand',
 
   try {
     await act(async () => {
-      root.render(<LangProvider><GameCanvas sport="tennis" onEngine={() => {}} tracking="TRACKING" /></LangProvider>);
+      root.render(
+        <LangProvider>
+          <GameCanvas sport="tennis" onEngine={() => {}} tracking="TRACKING" />
+        </LangProvider>,
+      );
     });
 
-    const publish = (mirror: boolean) => tennisInstances[0]!.updateHud({
-      score: 0,
-      label: '',
-      speed01: 0,
-      status: '',
-      banner: { title: 'Saque: lance e bata', cue: 'serve', mirror, tone: 'timing' },
-    });
+    const publish = (mirror: boolean) =>
+      tennisInstances[0]!.updateHud({
+        score: 0,
+        label: '',
+        speed01: 0,
+        status: '',
+        banner: { title: 'Saque: lance e bata', cue: 'serve', mirror, tone: 'timing' },
+      });
     await act(async () => publish(false));
     const cue = container.querySelector('.tutorial-cue.serve');
     const strike = cue?.querySelector('.move-serve-hit');
@@ -77,7 +87,17 @@ it('polls the crossed-arms pose on the result screen until it exits play', async
 
   try {
     await act(async () => {
-      root.render(<LangProvider><GameCanvas sport="tennis" onEngine={() => {}} tracking="TRACKING" crossedPose={crossedPose} onExit={onExit} /></LangProvider>);
+      root.render(
+        <LangProvider>
+          <GameCanvas
+            sport="tennis"
+            onEngine={() => {}}
+            tracking="TRACKING"
+            crossedPose={crossedPose}
+            onExit={onExit}
+          />
+        </LangProvider>,
+      );
     });
     await act(async () => {
       tennisInstances[0]!.updateHud({
@@ -99,7 +119,9 @@ it('polls the crossed-arms pose on the result screen until it exits play', async
     const advance = (ms: number, active: boolean) => {
       for (let elapsed = 0; elapsed < ms; elapsed += 100) {
         crossedPose.current = { active, atMs: performance.now() };
-        act(() => { vi.advanceTimersByTime(100); });
+        act(() => {
+          vi.advanceTimersByTime(100);
+        });
       }
     };
     advance(2100, false);
@@ -125,7 +147,17 @@ it('carries the racket hand learned in one tennis match into the rematch engine'
 
   try {
     await act(async () => {
-      root.render(<LangProvider><GameCanvas sport="tennis" onEngine={onEngine} tracking="TRACKING" crossedPose={createRef()} onRunRestart={onRematch} /></LangProvider>);
+      root.render(
+        <LangProvider>
+          <GameCanvas
+            sport="tennis"
+            onEngine={onEngine}
+            tracking="TRACKING"
+            crossedPose={createRef()}
+            onRunRestart={onRematch}
+          />
+        </LangProvider>,
+      );
     });
     expect(tennisInstances).toHaveLength(1);
     expect(tennisInstances[0]!.options?.tutorial).toBe(true);
@@ -147,7 +179,9 @@ it('carries the racket hand learned in one tennis match into the rematch engine'
         },
       });
     });
-    const playAgain = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Jogar de novo');
+    const playAgain = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Jogar de novo',
+    );
     expect(playAgain).toBeDefined();
     await act(async () => {
       playAgain!.click();
@@ -160,8 +194,18 @@ it('carries the racket hand learned in one tennis match into the rematch engine'
     // Both hands held up restarts through the same path.
     await act(async () => {
       tennisInstances[1]!.updateHud({
-        score: 0, label: '', speed01: 0, status: 'Fim',
-        tennis: { points: { player: '0', opponent: '0' }, games: { player: 2, opponent: 0 }, server: 'player', winner: 'player', secondServe: false, restart01: 1 },
+        score: 0,
+        label: '',
+        speed01: 0,
+        status: 'Fim',
+        tennis: {
+          points: { player: '0', opponent: '0' },
+          games: { player: 2, opponent: 0 },
+          server: 'player',
+          winner: 'player',
+          secondServe: false,
+          restart01: 1,
+        },
       });
     });
     expect(onRematch).toHaveBeenCalledTimes(2);
@@ -174,7 +218,6 @@ it('carries the racket hand learned in one tennis match into the rematch engine'
   }
 });
 
-
 it('shows the Iron Man result for ten seconds and advances once even after a loss', async () => {
   vi.useFakeTimers();
   const container = document.createElement('div');
@@ -183,11 +226,29 @@ it('shows the Iron Man result for ten seconds and advances once even after a los
   const onComplete = vi.fn();
   tennisInstances.length = 0;
   try {
-    await act(async () => root.render(<LangProvider><GameCanvas sport="tennis" onEngine={() => {}} tracking="TRACKING" ironMan={{ onComplete }} /></LangProvider>));
-    await act(async () => tennisInstances[0]!.updateHud({
-      score: 0, label: '', speed01: 0, status: 'Fim',
-      tennis: { points: { player: '0', opponent: '0' }, games: { player: 0, opponent: 2 }, server: 'player', winner: 'opponent', secondServe: false, restart01: 1 },
-    }));
+    await act(async () =>
+      root.render(
+        <LangProvider>
+          <GameCanvas sport="tennis" onEngine={() => {}} tracking="TRACKING" ironMan={{ onComplete }} />
+        </LangProvider>,
+      ),
+    );
+    await act(async () =>
+      tennisInstances[0]!.updateHud({
+        score: 0,
+        label: '',
+        speed01: 0,
+        status: 'Fim',
+        tennis: {
+          points: { player: '0', opponent: '0' },
+          games: { player: 0, opponent: 2 },
+          server: 'player',
+          winner: 'opponent',
+          secondServe: false,
+          restart01: 1,
+        },
+      }),
+    );
     expect(container.textContent).toContain('Próxima modalidade em 10 s');
     expect(container.textContent).not.toContain('Jogar de novo');
     act(() => vi.advanceTimersByTime(9999));
@@ -203,7 +264,6 @@ it('shows the Iron Man result for ten seconds and advances once even after a los
   }
 });
 
-
 it('cancels the Iron Man transition when the game unmounts', async () => {
   vi.useFakeTimers();
   const container = document.createElement('div');
@@ -211,11 +271,29 @@ it('cancels the Iron Man transition when the game unmounts', async () => {
   const onComplete = vi.fn();
   tennisInstances.length = 0;
   try {
-    await act(async () => root.render(<LangProvider><GameCanvas sport="tennis" onEngine={() => {}} tracking="TRACKING" ironMan={{ onComplete }} /></LangProvider>));
-    await act(async () => tennisInstances[0]!.updateHud({
-      score: 0, label: '', speed01: 0, status: 'Fim',
-      tennis: { points: { player: '0', opponent: '0' }, games: { player: 2, opponent: 0 }, server: 'player', winner: 'player', secondServe: false, restart01: 0 },
-    }));
+    await act(async () =>
+      root.render(
+        <LangProvider>
+          <GameCanvas sport="tennis" onEngine={() => {}} tracking="TRACKING" ironMan={{ onComplete }} />
+        </LangProvider>,
+      ),
+    );
+    await act(async () =>
+      tennisInstances[0]!.updateHud({
+        score: 0,
+        label: '',
+        speed01: 0,
+        status: 'Fim',
+        tennis: {
+          points: { player: '0', opponent: '0' },
+          games: { player: 2, opponent: 0 },
+          server: 'player',
+          winner: 'player',
+          secondServe: false,
+          restart01: 0,
+        },
+      }),
+    );
     act(() => vi.advanceTimersByTime(5000));
     await act(async () => root.unmount());
     act(() => vi.advanceTimersByTime(10000));

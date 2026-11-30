@@ -6,7 +6,15 @@ const GLYPHS = ' .:+=xX#%@';
 const LEVELS = 5;
 
 /** Signed cross-section of one leaning, pointed crystal in normalized coordinates. */
-function crystalSection(x: number, y: number, center: number, tip: number, bottom: number, halfWidth: number, lean: number): number {
+function crystalSection(
+  x: number,
+  y: number,
+  center: number,
+  tip: number,
+  bottom: number,
+  halfWidth: number,
+  lean: number,
+): number {
   if (y < tip || y > bottom) return -1;
   const length = bottom - tip;
   const along = (y - tip) / length;
@@ -69,13 +77,26 @@ export default function CrystalAsciiField() {
           // A slow sweep of light and fine strata give the solid a living surface.
           const glint = Math.max(0, 1 - Math.abs(nx * 0.8 + ny * 0.55 - Math.sin(time * 0.2) * 0.7) * 5);
           const strata = Math.abs(Math.sin(ny * 32 + nx * 12 - time * 0.45));
-          const shade = Math.max(0, Math.min(0.999, facet + z * 0.09 - dx * 0.6 - dy * 0.35 + glint * 0.15 + (strata > 0.96 ? 0.12 : 0)));
+          const shade = Math.max(
+            0,
+            Math.min(0.999, facet + z * 0.09 - dx * 0.6 - dy * 0.35 + glint * 0.15 + (strata > 0.96 ? 0.12 : 0)),
+          );
           const isEdge = edge < 0.025;
           const glyph = isEdge ? 6 : Math.max(1, Math.floor(shade * GLYPHS.length));
           const energy = Math.abs(displacement) + Math.abs(velocities[i]) * 0.12;
           const accent = isEdge || glint > 0.68 || energy > 0.1 ? 1 : 0;
           const level = isEdge ? 3 : Math.min(LEVELS - 1, Math.floor((0.34 + shade * 0.66) * LEVELS));
-          ctx.drawImage(atlas, glyph * spriteW, (accent * LEVELS + level) * spriteH, spriteW, spriteH, x * cellW, y * cellH - displacement * cellH * 1.8, spriteW / dpr, spriteH / dpr);
+          ctx.drawImage(
+            atlas,
+            glyph * spriteW,
+            (accent * LEVELS + level) * spriteH,
+            spriteW,
+            spriteH,
+            x * cellW,
+            y * cellH - displacement * cellH * 1.8,
+            spriteW / dpr,
+            spriteH / dpr,
+          );
         }
       }
     };
@@ -122,16 +143,24 @@ export default function CrystalAsciiField() {
       crystalEdge = new Float32Array(cols * rows);
       for (let y = 0; y < rows; y++) {
         for (let x = 0; x < cols; x++) {
-          const nx = (x / (cols - 1) * 2 - 1) * 0.82;
-          const ny = y / (rows - 1) * 2 - 1;
+          const nx = ((x / (cols - 1)) * 2 - 1) * 0.82;
+          const ny = (y / (rows - 1)) * 2 - 1;
           let section = crystalSection(nx, ny, -0.08, -0.92, 0.84, 0.31, -0.13);
           let axis = -0.08 + (0.5 - (ny + 0.92) / 1.76) * -0.13;
           let face = 0.36;
           // Foreground shards cover the main pillar and each other.
           const left = crystalSection(nx, ny, -0.41, -0.52, 0.78, 0.24, -0.13);
-          if (left >= 0) { section = left; axis = -0.41 + (0.5 - (ny + 0.52) / 1.3) * -0.13; face = 0.30; }
+          if (left >= 0) {
+            section = left;
+            axis = -0.41 + (0.5 - (ny + 0.52) / 1.3) * -0.13;
+            face = 0.3;
+          }
           const right = crystalSection(nx, ny, 0.34, -0.67, 0.76, 0.24, 0.16);
-          if (right >= 0) { section = right; axis = 0.34 + (0.5 - (ny + 0.67) / 1.43) * 0.16; face = 0.39; }
+          if (right >= 0) {
+            section = right;
+            axis = 0.34 + (0.5 - (ny + 0.67) / 1.43) * 0.16;
+            face = 0.39;
+          }
           if (section < 0) continue;
           const i = y * cols + x;
           crystalMask[i] = 1;
@@ -150,8 +179,8 @@ export default function CrystalAsciiField() {
       atlasCtx.textBaseline = 'middle';
       for (let accent = 0; accent < 2; accent++) {
         for (let level = 0; level < LEVELS; level++) {
-          atlasCtx.fillStyle = accent ? ('#167e9a') : ('#26343b');
-          atlasCtx.globalAlpha = (0.30 + level * 0.14) * (accent ? 0.9 : 1);
+          atlasCtx.fillStyle = accent ? '#167e9a' : '#26343b';
+          atlasCtx.globalAlpha = (0.3 + level * 0.14) * (accent ? 0.9 : 1);
           for (let glyph = 1; glyph < GLYPHS.length; glyph++) {
             atlasCtx.fillText(GLYPHS[glyph], glyph * spriteW, (accent * LEVELS + level + 0.5) * spriteH);
           }
@@ -162,14 +191,22 @@ export default function CrystalAsciiField() {
     };
     const position = (event: PointerEvent) => {
       const rect = surface.getBoundingClientRect();
-      pointerX = (event.clientX - rect.left) / rect.width * (field.cols - 1);
-      pointerY = (event.clientY - rect.top) / rect.height * (field.rows - 1);
-      if (pointerX < 0 || pointerX >= field.cols || pointerY < 0 || pointerY >= field.rows) { pointerX = -1; pointerY = -1; }
+      pointerX = ((event.clientX - rect.left) / rect.width) * (field.cols - 1);
+      pointerY = ((event.clientY - rect.top) / rect.height) * (field.rows - 1);
+      if (pointerX < 0 || pointerX >= field.cols || pointerY < 0 || pointerY >= field.rows) {
+        pointerX = -1;
+        pointerY = -1;
+      }
     };
-    const isControl = (target: EventTarget | null) => target instanceof Element && !!target.closest('button, a, input, select, textarea');
+    const isControl = (target: EventTarget | null) =>
+      target instanceof Element && !!target.closest('button, a, input, select, textarea');
     const onMove = (event: PointerEvent) => {
       if (motion.matches || (event.pointerType === 'touch' && !pointerDown)) return;
-      if (isControl(event.target)) { pointerX = -1; pointerY = -1; return; }
+      if (isControl(event.target)) {
+        pointerX = -1;
+        pointerY = -1;
+        return;
+      }
       position(event);
       if (pointerX >= 0) impulseCrystal(field, pointerX, pointerY, -0.12, 4);
     };
@@ -181,12 +218,23 @@ export default function CrystalAsciiField() {
       impulseCrystal(field, pointerX, pointerY, -1.5, 4.5);
       lastPulse = performance.now();
     };
-    const onLeave = () => { pointerX = -1; pointerY = -1; };
-    const onUp = () => { pointerDown = false; };
-    const onVisibilityChange = () => { if (document.hidden) onUp(); sync(); };
+    const onLeave = () => {
+      pointerX = -1;
+      pointerY = -1;
+    };
+    const onUp = () => {
+      pointerDown = false;
+    };
+    const onVisibilityChange = () => {
+      if (document.hidden) onUp();
+      sync();
+    };
     const resize = new ResizeObserver(layout);
     resize.observe(surface);
-    const intersection = new IntersectionObserver((entries) => { visible = entries[0]?.isIntersecting ?? false; sync(); });
+    const intersection = new IntersectionObserver((entries) => {
+      visible = entries[0]?.isIntersecting ?? false;
+      sync();
+    });
     intersection.observe(surface);
     host.addEventListener('pointermove', onMove);
     host.addEventListener('pointerleave', onLeave);
@@ -197,7 +245,9 @@ export default function CrystalAsciiField() {
     document.addEventListener('visibilitychange', onVisibilityChange);
     motion.addEventListener('change', sync);
     layout();
-    void document.fonts.ready.then(() => { if (!disposed) layout(); });
+    void document.fonts.ready.then(() => {
+      if (!disposed) layout();
+    });
     return () => {
       disposed = true;
       if (frame) cancelAnimationFrame(frame);
@@ -214,5 +264,9 @@ export default function CrystalAsciiField() {
     };
   }, []);
 
-  return <div className="papers-ascii-bg" aria-hidden="true"><canvas ref={canvasRef} className="crystal-ascii-canvas" /></div>;
+  return (
+    <div className="papers-ascii-bg" aria-hidden="true">
+      <canvas ref={canvasRef} className="crystal-ascii-canvas" />
+    </div>
+  );
 }

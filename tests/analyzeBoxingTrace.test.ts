@@ -21,8 +21,28 @@ describe('boxing trace analyzer', () => {
       schemaVersion: 2,
       sport: 'boxing',
       events: [
-        { stream: 'pipeline', type: 'punch', observedAtMs: 28, captureAtMs: 0, actionId: 1, hand: 'left', onsetAtMs: 0, peakAtMs: 0, power01: 0.5 },
-        { stream: 'pipeline', type: 'punch', observedAtMs: 150, captureAtMs: 0, actionId: 2, hand: 'right', onsetAtMs: 0, peakAtMs: 0, power01: 0.5 },
+        {
+          stream: 'pipeline',
+          type: 'punch',
+          observedAtMs: 28,
+          captureAtMs: 0,
+          actionId: 1,
+          hand: 'left',
+          onsetAtMs: 0,
+          peakAtMs: 0,
+          power01: 0.5,
+        },
+        {
+          stream: 'pipeline',
+          type: 'punch',
+          observedAtMs: 150,
+          captureAtMs: 0,
+          actionId: 2,
+          hand: 'right',
+          onsetAtMs: 0,
+          peakAtMs: 0,
+          power01: 0.5,
+        },
       ],
     });
 
@@ -56,15 +76,17 @@ describe('boxing trace analyzer', () => {
     const result = analyze({
       schemaVersion: 3,
       sport: 'boxing',
-      events: [{
-        stream: 'detector',
-        type: 'counters',
-        observedAtMs: 100,
-        captureAtMs: null,
-        hand: 'right',
-        epoch: 0,
-        counters: { resets: 1, resetsWithPendingPunch: 1 },
-      }],
+      events: [
+        {
+          stream: 'detector',
+          type: 'counters',
+          observedAtMs: 100,
+          captureAtMs: null,
+          hand: 'right',
+          epoch: 0,
+          counters: { resets: 1, resetsWithPendingPunch: 1 },
+        },
+      ],
     });
 
     expect(result.status).toBe(0);

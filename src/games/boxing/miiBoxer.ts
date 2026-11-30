@@ -39,7 +39,18 @@ const POSE_KEYS = [
 type PoseKey = (typeof POSE_KEYS)[number];
 type BoxerPose = Record<PoseKey, number>;
 
-export type MiiBoxerState = 'idle' | 'ready' | 'guard' | 'windup' | 'punch' | 'recover' | 'hit' | 'bodyHit' | 'dizzy' | 'knockdown' | 'getup';
+export type MiiBoxerState =
+  | 'idle'
+  | 'ready'
+  | 'guard'
+  | 'windup'
+  | 'punch'
+  | 'recover'
+  | 'hit'
+  | 'bodyHit'
+  | 'dizzy'
+  | 'knockdown'
+  | 'getup';
 type MiiBoxerHand = 'left' | 'right';
 
 export interface MiiBoxerOptions {
@@ -493,12 +504,44 @@ function punchExtensionAmount(ageS: number): number {
  */
 const SHAPED_POSES: Record<'hook' | 'uppercut', { windup: BoxerPose; extended: BoxerPose }> = {
   hook: {
-    windup: { ...WINDUP_POSE, bodyRotY: -0.62, rightShoulderX: 1.15, rightShoulderY: -0.2, rightShoulderZ: 1.35, rightElbowX: 1.35, rightElbowZ: 0 },
-    extended: { ...PUNCH_EXTENDED_POSE, bodyRotY: 0.62, rightShoulderX: 1.4, rightShoulderY: 0.5, rightShoulderZ: 0.55, rightElbowX: 1.15 },
+    windup: {
+      ...WINDUP_POSE,
+      bodyRotY: -0.62,
+      rightShoulderX: 1.15,
+      rightShoulderY: -0.2,
+      rightShoulderZ: 1.35,
+      rightElbowX: 1.35,
+      rightElbowZ: 0,
+    },
+    extended: {
+      ...PUNCH_EXTENDED_POSE,
+      bodyRotY: 0.62,
+      rightShoulderX: 1.4,
+      rightShoulderY: 0.5,
+      rightShoulderZ: 0.55,
+      rightElbowX: 1.15,
+    },
   },
   uppercut: {
-    windup: { ...WINDUP_POSE, bodyY: -0.2, bodyRotX: -0.3, leftKneeX: -0.7, rightKneeX: -0.65, rightShoulderX: -0.35, rightShoulderY: -0.1, rightShoulderZ: 0.25, rightElbowX: 1.0 },
-    extended: { ...PUNCH_EXTENDED_POSE, bodyY: 0.05, bodyRotX: 0.04, rightShoulderX: 2.05, rightShoulderY: 0, rightElbowX: 1.05 },
+    windup: {
+      ...WINDUP_POSE,
+      bodyY: -0.2,
+      bodyRotX: -0.3,
+      leftKneeX: -0.7,
+      rightKneeX: -0.65,
+      rightShoulderX: -0.35,
+      rightShoulderY: -0.1,
+      rightShoulderZ: 0.25,
+      rightElbowX: 1.0,
+    },
+    extended: {
+      ...PUNCH_EXTENDED_POSE,
+      bodyY: 0.05,
+      bodyRotX: 0.04,
+      rightShoulderX: 2.05,
+      rightShoulderY: 0,
+      rightElbowX: 1.05,
+    },
   },
 };
 
@@ -780,7 +823,8 @@ export function createMiiBoxer(options: MiiBoxerOptions = {}): MiiBoxer {
     const flashLeft = ageS < FLASH_S ? 1 - ageS / FLASH_S : 0;
     const flashPeak = FLASH_MIN_INTENSITY + FLASH_RANGE_INTENSITY * strength01;
     material.emissiveIntensity = (motionReduced ? Math.min(0.35, flashPeak * 0.45) : flashPeak) * flashLeft * flashLeft;
-    const squash = !motionReduced && ageS < SQUASH_S ? (SQUASH_MIN + SQUASH_RANGE * strength01) * (1 - ageS / SQUASH_S) ** 2 : 0;
+    const squash =
+      !motionReduced && ageS < SQUASH_S ? (SQUASH_MIN + SQUASH_RANGE * strength01) * (1 - ageS / SQUASH_S) ** 2 : 0;
     body.scale.set(BODY_SCALE * (1 + squash), BODY_SCALE * (1 - squash), BODY_SCALE * (1 + squash));
   };
 
@@ -831,8 +875,15 @@ export function createMiiBoxer(options: MiiBoxerOptions = {}): MiiBoxer {
       // A faster punch is the same curve and spring on a compressed clock.
       const rate = state === 'punch' ? punchSpeed : 1;
       // Holding stops the punch clock at the crest, so the release continues without a jump.
-      if (punchHeld && state === 'punch') stateStartedAt = Math.max(stateStartedAt, timeSeconds - PUNCH_ATTACK_S / rate);
-      const target = poseForState(state, Math.max(0, timeSeconds - stateStartedAt) * rate, stateHand, stateEntryPose, stateShape);
+      if (punchHeld && state === 'punch')
+        stateStartedAt = Math.max(stateStartedAt, timeSeconds - PUNCH_ATTACK_S / rate);
+      const target = poseForState(
+        state,
+        Math.max(0, timeSeconds - stateStartedAt) * rate,
+        stateHand,
+        stateEntryPose,
+        stateShape,
+      );
       if (liveArms && (state === 'ready' || state === 'guard' || state === 'punch')) {
         for (const hand of ['left', 'right'] as const) {
           const arm = liveArms[hand];

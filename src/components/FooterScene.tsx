@@ -43,7 +43,13 @@ export default function FooterScene({ active, meadow = true }: { active: boolean
       const model = createMiiModel(siteMiiFromProfile(profile));
       model.root.scale.multiplyScalar(SCALE);
       scene.add(model.root);
-      const stroller: Stroller = { x: 0, direction: index % 2 ? -1 : 1, trickFor: TRICK_SECONDS, trick: 'spin', cooldown: 0 };
+      const stroller: Stroller = {
+        x: 0,
+        direction: index % 2 ? -1 : 1,
+        trickFor: TRICK_SECONDS,
+        trick: 'spin',
+        cooldown: 0,
+      };
       return { model, stroller, phase: index, index };
     });
 
@@ -62,7 +68,8 @@ export default function FooterScene({ active, meadow = true }: { active: boolean
     const feet = (x: number) => height - (ground(x) + SCALE);
     const draw = (dt: number) => {
       time += dt;
-      for (const [i, cloud] of (scenery?.clouds ?? []).entries()) cloud.position.x += Math.sin(time * 0.12 + i * 2) * dt * 3;
+      for (const [i, cloud] of (scenery?.clouds ?? []).entries())
+        cloud.position.x += Math.sin(time * 0.12 + i * 2) * dt * 3;
       for (const actor of actors) {
         const { model, stroller } = actor;
         const distance = Math.hypot(pointer.x - stroller.x, pointer.y - feet(stroller.x));
@@ -125,7 +132,10 @@ export default function FooterScene({ active, meadow = true }: { active: boolean
       const box = host.getBoundingClientRect();
       const x = event.clientX - box.left;
       const y = event.clientY - box.top;
-      return actors.find((actor) => actor.model.root.visible && Math.hypot(x - actor.stroller.x, y - feet(actor.stroller.x)) < HIT_RADIUS);
+      return actors.find(
+        (actor) =>
+          actor.model.root.visible && Math.hypot(x - actor.stroller.x, y - feet(actor.stroller.x)) < HIT_RADIUS,
+      );
     };
     const hover = (event: PointerEvent) => {
       host.style.cursor = under(event) ? 'pointer' : '';

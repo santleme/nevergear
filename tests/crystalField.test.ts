@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createCrystalField, crystalHeight, impulseCrystal, stepCrystal, updateCrystalBase } from '../src/components/crystalField';
+import {
+  createCrystalField,
+  crystalHeight,
+  impulseCrystal,
+  stepCrystal,
+  updateCrystalBase,
+} from '../src/components/crystalField';
 
 describe('crystal field', () => {
   it('generates a deterministic, varying surface', () => {
@@ -23,7 +29,10 @@ describe('crystal field', () => {
   it('clamps long frames and bounds repeated impulses', () => {
     const a = createCrystalField(8, 8);
     const b = createCrystalField(8, 8);
-    for (let i = 0; i < 100; i++) { impulseCrystal(a, 4, 4, -10, 2); impulseCrystal(b, 4, 4, -10, 2); }
+    for (let i = 0; i < 100; i++) {
+      impulseCrystal(a, 4, 4, -10, 2);
+      impulseCrystal(b, 4, 4, -10, 2);
+    }
     stepCrystal(a, 3);
     stepCrystal(b, 0.033);
     expect(a.heights).toEqual(b.heights);

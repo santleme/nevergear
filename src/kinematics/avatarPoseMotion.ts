@@ -4,13 +4,7 @@ type AvatarPose = NonNullable<ContinuousControls['avatar']>;
 type ArmPose = NonNullable<AvatarPose['left']>;
 type ArmHand = 'left' | 'right';
 type ArmChannel = 'raise' | 'side';
-type PoseChannel =
-  | 'lean'
-  | 'drop01'
-  | 'left.raise'
-  | 'left.side'
-  | 'right.raise'
-  | 'right.side';
+type PoseChannel = 'lean' | 'drop01' | 'left.raise' | 'left.side' | 'right.raise' | 'right.side';
 
 interface TimedPose {
   atMs: number;

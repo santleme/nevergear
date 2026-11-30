@@ -30,7 +30,11 @@ const VERTICAL_WINDOW_MS = 1000;
 type Point = { t: number; x: number };
 
 /** `spm` is the pace of the latest weight shifts, in steps per minute; 0 while not walking. */
-export interface Walk { walking: boolean; step: boolean; spm: number }
+export interface Walk {
+  walking: boolean;
+  step: boolean;
+  spm: number;
+}
 
 export class WalkDetector {
   private high?: Point;
@@ -47,7 +51,8 @@ export class WalkDetector {
   update(t: number, x: number, y: number, width: number): Walk {
     this.vertical = [...this.vertical.filter((sample) => t - sample.t <= VERTICAL_WINDOW_MS), { t, y }];
     const mean = this.vertical.reduce((sum, sample) => sum + sample.y, 0) / this.vertical.length;
-    const spread = Math.sqrt(this.vertical.reduce((sum, sample) => sum + (sample.y - mean) ** 2, 0) / this.vertical.length) / width;
+    const spread =
+      Math.sqrt(this.vertical.reduce((sum, sample) => sum + (sample.y - mean) ** 2, 0) / this.vertical.length) / width;
 
     const alpha = this.smooth ? 1 - Math.exp(-(t - this.smooth.t) / SMOOTHING_MS) : 1;
     x = (this.smooth?.x ?? x) + (x - (this.smooth?.x ?? x)) * alpha;
@@ -56,8 +61,13 @@ export class WalkDetector {
     if (!this.high || x > this.high.x) this.high = here;
     if (!this.low || x < this.low.x) this.low = here;
     let turn: Point | undefined;
-    if (this.direction >= 0 && (this.high.x - x) / width >= TURN_SW) { turn = this.high; this.direction = -1; }
-    else if (this.direction <= 0 && (x - this.low.x) / width >= TURN_SW) { turn = this.low; this.direction = 1; }
+    if (this.direction >= 0 && (this.high.x - x) / width >= TURN_SW) {
+      turn = this.high;
+      this.direction = -1;
+    } else if (this.direction <= 0 && (x - this.low.x) / width >= TURN_SW) {
+      turn = this.low;
+      this.direction = 1;
+    }
     let step = false;
     if (turn) {
       this.high = this.low = here;
@@ -71,8 +81,11 @@ export class WalkDetector {
       this.gaps = regular ? [...this.gaps, gap].slice(-PACE_STEPS) : [];
       this.lastTurn = turn;
     }
-    const walking = this.intervals >= MIN_INTERVALS && this.lastTurn !== undefined
-      && t - this.lastTurn.t <= MAX_TURN_GAP_MS && spread < MAX_VERTICAL_SW;
+    const walking =
+      this.intervals >= MIN_INTERVALS &&
+      this.lastTurn !== undefined &&
+      t - this.lastTurn.t <= MAX_TURN_GAP_MS &&
+      spread < MAX_VERTICAL_SW;
     return { walking, step: step && walking, spm: walking && this.gaps.length ? 60_000 / median(this.gaps) : 0 };
   }
 

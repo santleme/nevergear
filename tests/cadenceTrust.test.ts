@@ -68,7 +68,10 @@ describe('effort-gate trust in the cadence tracker', () => {
     for (let i = 0; i < 140; i++) {
       const t = i * 50;
       const y = 0.016 * Math.sin((2 * Math.PI * (1000 / 480) * t) / 1000);
-      if (feed(poseWithHipBounce(t, y)).running) { firstOpen = t; break; }
+      if (feed(poseWithHipBounce(t, y)).running) {
+        firstOpen = t;
+        break;
+      }
     }
     // The five-second warm-up needs 1.5 s of usable effort: opening must leave that plus slack,
     // so anything under three seconds passes the race, where the extended five-stride wait used to
@@ -126,7 +129,10 @@ describe('effort-gate trust in the cadence tracker', () => {
         const y = 0.016 * Math.sin((2 * Math.PI * (1000 / 524) * (t + phase)) / 1000);
         return feed(poseWithHipBounce(t, y)).running;
       });
-      expect(verdicts.every((running) => !running), `phase ${phase} opened the gate`).toBe(true);
+      expect(
+        verdicts.every((running) => !running),
+        `phase ${phase} opened the gate`,
+      ).toBe(true);
     }
   });
 
@@ -134,7 +140,11 @@ describe('effort-gate trust in the cadence tracker', () => {
     // 511 ms is slower than the 500 ms cutoff, but rises stamped on these frames read 500, 490, 500.
     const jitter = [5, 14, 14, 6, 5, 9];
     const uneven = Array.from({ length: 180 }, (_, i) => 55 * i + jitter[i % jitter.length]!);
-    const results = drive(uneven, (t) => 0.025 * Math.sin((2 * Math.PI * (t + 228)) / 511), () => 0);
+    const results = drive(
+      uneven,
+      (t) => 0.025 * Math.sin((2 * Math.PI * (t + 228)) / 511),
+      () => 0,
+    );
     expect(results.every((r) => !r.running)).toBe(true);
   });
 
@@ -226,7 +236,13 @@ describe('effort-gate trust in the cadence tracker', () => {
       if (!sample) throw new Error('the synthetic pose should always produce a torso sample');
       return {
         result: feed(snapshot),
-        bounce: witnessBounce.update(sample.timestampMs, sample.shoulders.left, sample.shoulders.right, sample.shoulders.width, sample.shoulders.head),
+        bounce: witnessBounce.update(
+          sample.timestampMs,
+          sample.shoulders.left,
+          sample.shoulders.right,
+          sample.shoulders.width,
+          sample.shoulders.head,
+        ),
       };
     };
     const runResults = times.map((t) => feedWithWitness(poseWithHipBounce(t, bounce(t), undefined, sway(t))).result);
@@ -244,9 +260,8 @@ describe('effort-gate trust in the cadence tracker', () => {
       const baseline = amplitude * (halfWidthMs / 990);
       const envelope = Math.min(1, elapsed / 300);
       const distance = Math.abs(elapsed - centerMs);
-      const shape = distance < halfWidthMs
-        ? baseline - (amplitude + baseline) * (1 - distance / halfWidthMs)
-        : baseline;
+      const shape =
+        distance < halfWidthMs ? baseline - (amplitude + baseline) * (1 - distance / halfWidthMs) : baseline;
       return envelope * shape;
     };
     const jolt = [];
@@ -273,7 +288,8 @@ describe('effort-gate trust in the cadence tracker', () => {
     const { feed } = cadenceHarness();
     for (const t of times) feed(poseWithHipBounce(t, bounce(t), undefined, sway(t)));
     const still = [];
-    for (let t = times.at(-1)! + 33; t <= times.at(-1)! + 4800; t += 33) still.push(feed(poseWithHipBounce(t, 0, undefined, 0)));
+    for (let t = times.at(-1)! + 33; t <= times.at(-1)! + 4800; t += 33)
+      still.push(feed(poseWithHipBounce(t, 0, undefined, 0)));
     expect(still.at(-1)!.running).toBe(false);
   });
 });

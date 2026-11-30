@@ -200,7 +200,10 @@ export class AdaptiveCalibrator {
     const worldLeftHip = world[23];
     const worldRightHip = world[24];
     const aspect = snapshot.frameHeight / snapshot.frameWidth;
-    const imageShoulderWidth = Math.hypot(leftShoulder.x - rightShoulder.x, (leftShoulder.y - rightShoulder.y) * aspect);
+    const imageShoulderWidth = Math.hypot(
+      leftShoulder.x - rightShoulder.x,
+      (leftShoulder.y - rightShoulder.y) * aspect,
+    );
     const shoulderWidth = distance3(worldLeftShoulder, worldRightShoulder);
     if (imageShoulderWidth < 0.03 || shoulderWidth < 0.03) return undefined;
     if (confident(leftHip) && confident(rightHip)) {
@@ -225,7 +228,8 @@ export class AdaptiveCalibrator {
   }
 
   private observeWrists(snapshot: PoseSnapshot): void {
-    const scale = this.published?.world.shoulderWidth ?? median(this.coreObservations.map((sample) => sample.shoulderWidth));
+    const scale =
+      this.published?.world.shoulderWidth ?? median(this.coreObservations.map((sample) => sample.shoulderWidth));
     for (const hand of ['left', 'right'] as const) {
       const index = WRIST_INDEX[hand];
       const wrist = snapshot.worldLandmarks[index];
@@ -235,15 +239,17 @@ export class AdaptiveCalibrator {
         continue;
       }
       const shoulder = snapshot.worldLandmarks[hand === 'left' ? 11 : 12];
-      const local = shoulder && bodyLocalPoint(
-        wrist,
-        shoulder,
-        snapshot.worldLandmarks[11]!,
-        snapshot.worldLandmarks[12]!,
-        snapshot.worldLandmarks[23]!,
-        snapshot.worldLandmarks[24]!,
-        scale,
-      );
+      const local =
+        shoulder &&
+        bodyLocalPoint(
+          wrist,
+          shoulder,
+          snapshot.worldLandmarks[11]!,
+          snapshot.worldLandmarks[12]!,
+          snapshot.worldLandmarks[23]!,
+          snapshot.worldLandmarks[24]!,
+          scale,
+        );
       if (!local) continue;
       const filters = this.wrists[hand].filters;
       // Evidence must match the swing detector's reference frame: body-relative shoulder-width
@@ -255,14 +261,17 @@ export class AdaptiveCalibrator {
       };
       const previous = this.wrists[hand].previous;
       const gapMs = previous ? snapshot.timestampMs - previous.timestampMs : 0;
-      const speed = previous && gapMs > 0 && gapMs <= 150
-        ? distance3(filtered, previous.point) / (gapMs / 1000)
-        : undefined;
+      const speed =
+        previous && gapMs > 0 && gapMs <= 150 ? distance3(filtered, previous.point) / (gapMs / 1000) : undefined;
       this.wrists[hand].previous = { timestampMs: snapshot.timestampMs, point: filtered };
       if (speed === undefined || speed >= WRIST_LOW_SPEED_BODY_WIDTHS_PER_SEC) continue;
       const observations = this.wrists[hand].observations;
       const lastObservation = observations.at(-1);
-      if (lastObservation !== undefined && snapshot.timestampMs - lastObservation.timestampMs < WRIST_OBSERVATION_INTERVAL_MS) continue;
+      if (
+        lastObservation !== undefined &&
+        snapshot.timestampMs - lastObservation.timestampMs < WRIST_OBSERVATION_INTERVAL_MS
+      )
+        continue;
       observations.push({
         timestampMs: snapshot.timestampMs,
         confidence: landmarkConfidence(wrist, imageWrist),
@@ -290,9 +299,11 @@ export class AdaptiveCalibrator {
   private hasEnoughCore(): boolean {
     if (this.coreObservations.length < MIN_CORE_SAMPLES) return false;
     const coverage = this.coreCoverage();
-    return coverage.spanMs >= MIN_PUBLISH_SPAN_MS
-      && coverage.coveredMs >= MIN_CORE_COVERED_MS
-      && coverage.ratio >= CORE_COVERAGE_RATIO;
+    return (
+      coverage.spanMs >= MIN_PUBLISH_SPAN_MS &&
+      coverage.coveredMs >= MIN_CORE_COVERED_MS &&
+      coverage.ratio >= CORE_COVERAGE_RATIO
+    );
   }
 
   private estimate(now: number): CalibrationProfile | undefined {
@@ -305,7 +316,8 @@ export class AdaptiveCalibrator {
     // and the return to center would read as the opposite lane.
     const deviations = this.coreObservations.map((sample) => ({
       sample,
-      deviationSw: priorCenterX === undefined ? 0 : Math.abs(sample.shoulderCenterX - priorCenterX) / sample.imageShoulderWidth,
+      deviationSw:
+        priorCenterX === undefined ? 0 : Math.abs(sample.shoulderCenterX - priorCenterX) / sample.imageShoulderWidth,
     }));
     // The lane zone is the discriminator the bare distance cannot be: inside the hysteresis
     // band (between EXIT and ENTER) a displacement is control input when a lane is active, but
@@ -348,11 +360,13 @@ export class AdaptiveCalibrator {
     const scaleDispersion01 = clamp(1 - widthMad / (shoulderWidth * 0.12));
     const localDispersion01 = neutralMode ? clamp(1 - neutralMode.dispersion / 0.02) : 0;
     const freshNeutral01 = neutralMode
-      ? clamp(coverage.coveredMs / 2500) * clamp(coverage.ratio / CORE_COVERAGE_RATIO)
-        * (0.15 + 0.7 * neutralMode.strength01 + 0.15 * localDispersion01)
+      ? clamp(coverage.coveredMs / 2500) *
+        clamp(coverage.ratio / CORE_COVERAGE_RATIO) *
+        (0.15 + 0.7 * neutralMode.strength01 + 0.15 * localDispersion01)
       : (this.published?.readiness?.neutral01 ?? 0);
     const readiness = {
-      scale01: clamp(coverage.spanMs / MIN_PUBLISH_SPAN_MS) * clamp(coverage.ratio / CORE_COVERAGE_RATIO) * scaleDispersion01,
+      scale01:
+        clamp(coverage.spanMs / MIN_PUBLISH_SPAN_MS) * clamp(coverage.ratio / CORE_COVERAGE_RATIO) * scaleDispersion01,
       neutral01: freshNeutral01,
     };
     return {
@@ -362,7 +376,10 @@ export class AdaptiveCalibrator {
         shoulderWidth,
         readyWristLocal: Object.keys(readyWristLocal).length ? readyWristLocal : undefined,
       },
-      image: { shoulderCenterX0, shoulderWidth0: median(this.coreObservations.map((sample) => sample.imageShoulderWidth)) },
+      image: {
+        shoulderCenterX0,
+        shoulderWidth0: median(this.coreObservations.map((sample) => sample.imageShoulderWidth)),
+      },
       quality: {
         validFrameRatio: clamp(coverage.ratio),
         medianConfidence: median(this.coreObservations.map((sample) => sample.confidence)),
@@ -409,8 +426,10 @@ export class AdaptiveCalibrator {
     else this.scaleDisagreementSince = undefined;
     if (centerDelta > 0.015) this.poseDisagreementSince ??= now;
     else this.poseDisagreementSince = undefined;
-    const scaleSustained = this.scaleDisagreementSince !== undefined && now - this.scaleDisagreementSince >= CHANGE_POINT_EVIDENCE_MS;
-    const poseSustained = this.poseDisagreementSince !== undefined && now - this.poseDisagreementSince >= CHANGE_POINT_EVIDENCE_MS;
+    const scaleSustained =
+      this.scaleDisagreementSince !== undefined && now - this.scaleDisagreementSince >= CHANGE_POINT_EVIDENCE_MS;
+    const poseSustained =
+      this.poseDisagreementSince !== undefined && now - this.poseDisagreementSince >= CHANGE_POINT_EVIDENCE_MS;
     const scaleAlpha = scaleSustained ? CHANGE_POINT_SCALE_ALPHA : SCALE_ALPHA;
     const poseAlpha = poseSustained ? CHANGE_POINT_POSE_ALPHA : POSE_ALPHA;
     const shoulderWidth = blend(current.world.shoulderWidth, target.world.shoulderWidth, scaleAlpha);

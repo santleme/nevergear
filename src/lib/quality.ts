@@ -25,11 +25,11 @@ export const TIERS: Record<Tier, { dpr: number; octaves: number; taps: number; w
 
 /** Quality steps from lightest to heaviest: resolution changes first, then the profile. */
 export const LADDER: ReadonlyArray<{ tier: Tier; scale: number }> = [
-  { tier: 'lite', scale: .6 },
-  { tier: 'lite', scale: .85 },
-  { tier: 'medium', scale: .8 },
+  { tier: 'lite', scale: 0.6 },
+  { tier: 'lite', scale: 0.85 },
+  { tier: 'medium', scale: 0.8 },
   { tier: 'medium', scale: 1 },
-  { tier: 'ultra', scale: .85 },
+  { tier: 'ultra', scale: 0.85 },
   { tier: 'ultra', scale: 1 },
 ];
 
@@ -50,7 +50,8 @@ export const isSoftware = (renderer: string) => /swiftshader|llvmpipe|softpipe|s
  */
 export function classify(frameMs: number, hardware: Hardware): number {
   if (isSoftware(hardware.renderer)) return levelOf('lite');
-  const measured = frameMs <= 5 ? levelOf('ultra') : frameMs <= 11 ? levelOf('medium') : frameMs <= 18 ? 2 : frameMs <= 28 ? 1 : 0;
+  const measured =
+    frameMs <= 5 ? levelOf('ultra') : frameMs <= 11 ? levelOf('medium') : frameMs <= 18 ? 2 : frameMs <= 28 ? 1 : 0;
   const weak = (hardware.cores ?? 8) <= 2 || (hardware.memory ?? 8) <= 2;
   return weak ? Math.min(measured, levelOf('medium')) : measured;
 }
@@ -78,15 +79,22 @@ export function createGovernor(start: number) {
   let settle = 1000; // Ignore startup and the stall caused by each switch.
   let fps = 0;
   return {
-    get level() { return level; },
-    get fps() { return fps; },
+    get level() {
+      return level;
+    },
+    get fps() {
+      return fps;
+    },
     sample(ms: number): number {
       if (ms > 250) return level; // A hidden tab or pause is not a performance sample.
-      if (settle > 0) { settle -= ms; return level; }
+      if (settle > 0) {
+        settle -= ms;
+        return level;
+      }
       samples.push(ms);
       elapsed += ms;
       if (elapsed < WINDOW_MS) return level;
-      const p75 = percentile(samples, .75);
+      const p75 = percentile(samples, 0.75);
       fps = Math.round((samples.length * 1000) / elapsed);
       samples = [];
       elapsed = 0;
@@ -118,7 +126,8 @@ export interface Saved {
 
 const KEY = 'nevergear-quality';
 const MAX_AGE = 7 * 24 * 3600 * 1000;
-const isMode = (value: unknown): value is Mode => value === 'auto' || value === 'lite' || value === 'medium' || value === 'ultra';
+const isMode = (value: unknown): value is Mode =>
+  value === 'auto' || value === 'lite' || value === 'medium' || value === 'ultra';
 
 export function parseSaved(raw: string | null): Saved {
   try {

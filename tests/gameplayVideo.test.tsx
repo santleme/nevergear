@@ -61,11 +61,7 @@ async function renderVideo(sport: 'athletics' | 'tennis' | 'boxing' = 'tennis') 
   const root = createRoot(container);
   await act(async () => {
     root.render(
-      createElement(
-        LangProvider,
-        null,
-        createElement(GameplayVideo, { sport, name: { pt: 'Tênis', en: 'Tennis' } }),
-      ),
+      createElement(LangProvider, null, createElement(GameplayVideo, { sport, name: { pt: 'Tênis', en: 'Tennis' } })),
     );
   });
   return { container, root };

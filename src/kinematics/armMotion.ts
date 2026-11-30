@@ -55,5 +55,8 @@ export class ArmMotionDetector {
     return farthest >= MOTION_TRAVEL ? { hand: this.hand, sideways } : undefined;
   }
 
-  reset(): void { this.samples = []; this.width = 0; }
+  reset(): void {
+    this.samples = [];
+    this.width = 0;
+  }
 }

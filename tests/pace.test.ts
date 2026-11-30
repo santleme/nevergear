@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { adjudicationDt, applySprint, applyStep, CAMERA_INPUT_STALE_MS, easeSpeed, gaitFor, type Gait, inputFreshness, KEYBOARD_RUN_SPEED, KEYBOARD_WALK_SPEED, nextPace, type Pace, stumble } from '../src/games/track/gait';
+import {
+  adjudicationDt,
+  applySprint,
+  applyStep,
+  CAMERA_INPUT_STALE_MS,
+  easeSpeed,
+  gaitFor,
+  type Gait,
+  inputFreshness,
+  KEYBOARD_RUN_SPEED,
+  KEYBOARD_WALK_SPEED,
+  nextPace,
+  type Pace,
+  stumble,
+} from '../src/games/track/gait';
 import type { CadenceResult } from '../src/kinematics/cadenceTracker';
 import { poseWithHipBounce } from './fixtures/syntheticPose';
 import { cadenceHarness } from './fixtures/torsoHarness';
@@ -25,7 +39,12 @@ function bounce(spm: number, amplitude = 0.04): (CadenceResult & { time: number 
 }
 
 /** Feeds scheduled bounce segments: each { from, until, spm } bounces at that rate; gaps stand still. */
-function drive(feed: (snapshot: ReturnType<typeof poseWithHipBounce>) => CadenceResult, schedule: { from: number; until: number; spm: number }[], endMs: number, startMs = 0) {
+function drive(
+  feed: (snapshot: ReturnType<typeof poseWithHipBounce>) => CadenceResult,
+  schedule: { from: number; until: number; spm: number }[],
+  endMs: number,
+  startMs = 0,
+) {
   const results: (CadenceResult & { time: number })[] = [];
   for (let time = startMs; time <= endMs; time += 33) {
     const segment = schedule.find((s) => time >= s.from && time <= s.until);
@@ -49,7 +68,11 @@ describe('pace from torso vertical oscillation', () => {
   });
 
   it.each([60, 110, 180])('stops soon after the player stops at %i steps per minute', (spm) => {
-    expect(bounce(spm).filter((r) => r.time > STOP + 1700).every((r) => r.speed01 === 0)).toBe(true);
+    expect(
+      bounce(spm)
+        .filter((r) => r.time > STOP + 1700)
+        .every((r) => r.speed01 === 0),
+    ).toBe(true);
   });
 
   it('stops and stays stopped when post-exercise sway and jitter follow the bounce', () => {
@@ -140,7 +163,14 @@ describe('pace from torso vertical oscillation', () => {
 
   it('keeps moving through a direct run-to-walk transition', () => {
     const { feed } = cadenceHarness();
-    const results = drive(feed, [{ from: 500, until: 3000, spm: 182 }, { from: 3100, until: 12000, spm: 91 }], 12000);
+    const results = drive(
+      feed,
+      [
+        { from: 500, until: 3000, spm: 182 },
+        { from: 3100, until: 12000, spm: 91 },
+      ],
+      12000,
+    );
     const settled = results.filter((r) => r.time > 5000);
     expect(settled.filter((r) => r.speed01 === 0).length).toBeLessThan(settled.length * 0.15);
     const cadence = results.at(-1)!.cadenceSpm;
@@ -148,7 +178,13 @@ describe('pace from torso vertical oscillation', () => {
     expect(cadence).toBeLessThan(120);
   });
 
-  it.each([[0, 'idle'], [90, 'walk'], [120, 'walk'], [160, 'run'], [190, 'run']] as const)('reads %i steps per minute as %s', (spm, gait) => {
+  it.each([
+    [0, 'idle'],
+    [90, 'walk'],
+    [120, 'walk'],
+    [160, 'run'],
+    [190, 'run'],
+  ] as const)('reads %i steps per minute as %s', (spm, gait) => {
     const speed = spm === 0 ? 0 : bounce(spm).find((r) => r.time > 6000)!.speed01;
     expect(gaitFor(speed, 'idle')).toBe(gait);
   });
@@ -192,7 +228,11 @@ describe('pace ownership between camera and keyboard', () => {
   it('hands the pace to the camera on a measured step, then follows its cadence', () => {
     const pace = applyStep({ owner: 'keyboard', speed01: 0.8, cadenceSpm: 0 });
     expect(pace.owner).toBe('camera');
-    expect(applySprint(pace, { speed01: 0.6, cadenceSpm: 150 })).toEqual({ owner: 'camera', speed01: 0.6, cadenceSpm: 150 });
+    expect(applySprint(pace, { speed01: 0.6, cadenceSpm: 150 })).toEqual({
+      owner: 'camera',
+      speed01: 0.6,
+      cadenceSpm: 150,
+    });
   });
 
   it('keeps the keyboard pick while the cadence decays without new steps', () => {
@@ -241,7 +281,12 @@ describe('pace ownership between camera and keyboard', () => {
   });
 
   it('gives one freshness verdict per source combination', () => {
-    const camera = (cameraTracking?: Pace['cameraTracking']): Pace => ({ owner: 'camera', speed01: 0.8, cadenceSpm: 150, cameraTracking });
+    const camera = (cameraTracking?: Pace['cameraTracking']): Pace => ({
+      owner: 'camera',
+      speed01: 0.8,
+      cadenceSpm: 150,
+      cameraTracking,
+    });
     const within = CAMERA_INPUT_STALE_MS;
     const beyond = CAMERA_INPUT_STALE_MS + 1;
     // Measured input inside the budget is fresh, from either tracking source.

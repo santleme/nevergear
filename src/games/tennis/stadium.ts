@@ -11,7 +11,11 @@ const SKIN = [0xf2c29a, 0xd99f73, 0x9c6a45, 0xf7d5b5];
 const SHIRTS = [0xe8483f, 0x2f9be8, 0xffd23f, 0x7ac74f, 0xf79432, 0xb96ad9, 0xffffff];
 
 /** A texture drawn on a 2D canvas; undefined where there is no canvas (tests). */
-function drawn(width: number, height: number, draw: (c: CanvasRenderingContext2D) => void): THREE.CanvasTexture | undefined {
+function drawn(
+  width: number,
+  height: number,
+  draw: (c: CanvasRenderingContext2D) => void,
+): THREE.CanvasTexture | undefined {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -43,7 +47,16 @@ function grass(width: number, depth: number, y: number, light: string, dark: str
   return mesh;
 }
 
-function box(scene: THREE.Scene, material: THREE.Material, w: number, h: number, d: number, x: number, y: number, z: number): THREE.Mesh {
+function box(
+  scene: THREE.Scene,
+  material: THREE.Material,
+  w: number,
+  h: number,
+  d: number,
+  x: number,
+  y: number,
+  z: number,
+): THREE.Mesh {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
   mesh.position.set(x, y, z);
   scene.add(mesh);
@@ -69,7 +82,9 @@ function addCourt(scene: THREE.Scene): THREE.Group {
   const net = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(strands, 3));
   const netGroup = new THREE.Group();
   netGroup.name = 'tennis-net';
-  netGroup.add(new THREE.LineSegments(net, new THREE.LineBasicMaterial({ color: 0xdfe8e2, transparent: true, opacity: 0.55 })));
+  netGroup.add(
+    new THREE.LineSegments(net, new THREE.LineBasicMaterial({ color: 0xdfe8e2, transparent: true, opacity: 0.55 })),
+  );
   netGroup.add(box(scene, white, NET_HALF_WIDTH * 2, 0.07, 0.06, 0, NET_HEIGHT, 0));
   scene.add(netGroup);
   const post = new THREE.MeshStandardMaterial({ color: WALL_DARK });
@@ -96,7 +111,10 @@ function addWalls(scene: THREE.Scene): void {
   if (sign) {
     // Off to both sides, so neither hides the opponent.
     for (const x of [-5, 5]) {
-      const board = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.9), new THREE.MeshBasicMaterial({ map: sign, transparent: true }));
+      const board = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.6, 0.9),
+        new THREE.MeshBasicMaterial({ map: sign, transparent: true }),
+      );
       board.position.set(x, 0.95, -13.38);
       scene.add(board);
     }
@@ -120,8 +138,16 @@ function addStands(scene: THREE.Scene): THREE.Object3D[] {
     box(scene, roof, 4.2, 0.22, 25, side * 11.2, 5.9, -2);
     for (let z = -13; z <= 9; z += 5.5) box(scene, roof, 0.14, 3.2, 0.14, side * 12.8, 4.3, z);
   }
-  const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.27, 10, 8), new THREE.MeshStandardMaterial(), seats.length);
-  const bodies = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14, 0.26, 0.45, 8), new THREE.MeshStandardMaterial(), seats.length);
+  const heads = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.27, 10, 8),
+    new THREE.MeshStandardMaterial(),
+    seats.length,
+  );
+  const bodies = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.14, 0.26, 0.45, 8),
+    new THREE.MeshStandardMaterial(),
+    seats.length,
+  );
   const matrix = new THREE.Matrix4();
   const color = new THREE.Color();
   seats.forEach((seat, i) => {
@@ -136,7 +162,9 @@ function addStands(scene: THREE.Scene): THREE.Object3D[] {
 
 /** A dense row of round, two-tone trees behind the back wall. */
 function addTrees(scene: THREE.Scene): void {
-  const greens = [0x3f7f35, 0x569a3e, 0x6fb24a].map((color) => new THREE.MeshStandardMaterial({ color, roughness: 1, flatShading: true }));
+  const greens = [0x3f7f35, 0x569a3e, 0x6fb24a].map(
+    (color) => new THREE.MeshStandardMaterial({ color, roughness: 1, flatShading: true }),
+  );
   const crown = new THREE.IcosahedronGeometry(1, 1);
   for (let i = 0; i < 54; i += 1) {
     const clump = new THREE.Mesh(crown, greens[i % 3]!);
@@ -152,7 +180,8 @@ function addTrees(scene: THREE.Scene): void {
 function mergeStatic(scene: THREE.Scene): void {
   const byMaterial = new Map<THREE.Material, THREE.Mesh[]>();
   for (const child of scene.children) {
-    if (!(child instanceof THREE.Mesh) || child instanceof THREE.InstancedMesh || Array.isArray(child.material)) continue;
+    if (!(child instanceof THREE.Mesh) || child instanceof THREE.InstancedMesh || Array.isArray(child.material))
+      continue;
     byMaterial.set(child.material, [...(byMaterial.get(child.material) ?? []), child]);
   }
   for (const [material, meshes] of byMaterial) {

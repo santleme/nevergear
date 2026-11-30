@@ -5,10 +5,27 @@ import { FaceVisibilityController } from '../../mii/faceVisibility';
 import { generateMiiFromSeed, loadPlayerMii } from '../../mii/miiSpec';
 import type { ProceduralAudio } from '../audio';
 import { GameLoop } from '../core/GameLoop';
-import { HUD_MIN_INTERVAL_MS, createThrottledHudPublisher, type HudBanner, type HudFeedback, type HudLearn } from '../core/hud';
+import {
+  HUD_MIN_INTERVAL_MS,
+  createThrottledHudPublisher,
+  type HudBanner,
+  type HudFeedback,
+  type HudLearn,
+} from '../core/hud';
 import { PoseTrackingClock } from '../core/poseTrackingClock';
 import { createMiiRunner, type MiiRunner } from './miiRunner';
-import { COUNTDOWN_S, formatTime, type Goal, NO_BODY_ADVICE, parseRecords, Race, recordTime, type Split, TOP_SPEED, WARMUP_S } from './race';
+import {
+  COUNTDOWN_S,
+  formatTime,
+  type Goal,
+  NO_BODY_ADVICE,
+  parseRecords,
+  Race,
+  recordTime,
+  type Split,
+  TOP_SPEED,
+  WARMUP_S,
+} from './race';
 import { buildStadium, type Stadium } from './stadiumScene';
 import { RaceEffects } from './raceEffects';
 import { LANE_WIDTH, R_RUN, sampleTrack, type TrackSample } from './trackCurve';
@@ -25,7 +42,13 @@ export interface AthleticsHudState {
   /** Warm-up progress. */
   learn?: HudLearn;
   feedback?: HudFeedback;
-  finished?: { title: string; detail: string; standings: { name: string; time: string; you: boolean; status: 'confirmed' | 'estimated'; place: number }[]; standingsFinal: boolean; restart01: number };
+  finished?: {
+    title: string;
+    detail: string;
+    standings: { name: string; time: string; you: boolean; status: 'confirmed' | 'estimated'; place: number }[];
+    standingsFinal: boolean;
+    restart01: number;
+  };
   energy?: { value01: number; label: string; coaching?: string };
   /** Where everyone is in the race, 0–1. */
   runners?: { name: string; progress01: number; you: boolean }[];
@@ -56,7 +79,7 @@ interface Athlete {
   strideRate: number;
 }
 
-const strideStep = (dt: number, speedMps: number) => (dt * Math.PI * (1.4 + speedMps * 0.28));
+const strideStep = (dt: number, speedMps: number) => dt * Math.PI * (1.4 + speedMps * 0.28);
 
 /** The player's visible stride follows the measured body phase when present; speed remains the fallback. */
 export function playerStridePhase(previous: number, dt: number, speedMps: number, measuredPhase?: number): number {
@@ -65,12 +88,19 @@ export function playerStridePhase(previous: number, dt: number, speedMps: number
 }
 
 /** Form and phase are mirror inputs, not persistent state: after the input coasting window they fall back to speed-driven animation. */
-export function freshLocomotion<T extends { measuredAtMs: number }>(reading: T | undefined, wallTimeMs: number, freshnessMs = 600): T | undefined {
+export function freshLocomotion<T extends { measuredAtMs: number }>(
+  reading: T | undefined,
+  wallTimeMs: number,
+  freshnessMs = 600,
+): T | undefined {
   return reading && wallTimeMs - reading.measuredAtMs <= freshnessMs ? reading : undefined;
 }
 
 /** Camera frames arrive at their own rate; between them the runner continues at the measured step rate. */
-export function measuredPhaseAt(reading: Pick<LocomotionReading, 'stepPhaseRad' | 'phaseUpdatedAtMs' | 'phaseRateSpm'>, wallTimeMs: number): number {
+export function measuredPhaseAt(
+  reading: Pick<LocomotionReading, 'stepPhaseRad' | 'phaseUpdatedAtMs' | 'phaseRateSpm'>,
+  wallTimeMs: number,
+): number {
   const ageS = Math.max(0, wallTimeMs - reading.phaseUpdatedAtMs) / 1000;
   return reading.stepPhaseRad + Math.PI * (reading.phaseRateSpm / 60) * ageS;
 }
@@ -85,7 +115,13 @@ export class AthleticsGame {
   private readonly camera = new THREE.PerspectiveCamera(54, 1, 0.1, 350);
   private readonly faceCache = new FaceCache();
   private readonly faceVisibility: FaceVisibilityController;
-  private readonly player: Athlete = { mii: createMiiRunner(0x2f9be8, loadPlayerMii()), lane: 0, stridePhase: 0, lean: 0, strideRate: 1 };
+  private readonly player: Athlete = {
+    mii: createMiiRunner(0x2f9be8, loadPlayerMii()),
+    lane: 0,
+    stridePhase: 0,
+    lean: 0,
+    strideRate: 1,
+  };
   private readonly rivals: Athlete[];
   private readonly loop: GameLoop;
   /** Absent only under a renderer-less loop (tests); the scene itself does not need one. */
@@ -104,7 +140,10 @@ export class AthleticsGame {
   private record?: { best: number; isNew: boolean };
   private feedback?: HudFeedback;
   private cue = '';
-  private readonly hudPublisher = createThrottledHudPublisher<AthleticsHudState>((state) => this.onHud(state), HUD_MIN_INTERVAL_MS);
+  private readonly hudPublisher = createThrottledHudPublisher<AthleticsHudState>(
+    (state) => this.onHud(state),
+    HUD_MIN_INTERVAL_MS,
+  );
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -115,7 +154,9 @@ export class AthleticsGame {
   ) {
     this.language = language;
     this.race = new Race(goal, Math.random, language);
-    this.loop = new GameLoop(canvas, this.scene, this.camera, (dt, _simulationTimeMs, wallTimeMs) => this.update(dt, wallTimeMs));
+    this.loop = new GameLoop(canvas, this.scene, this.camera, (dt, _simulationTimeMs, wallTimeMs) =>
+      this.update(dt, wallTimeMs),
+    );
     // Tests swap the loop for one without a renderer; the scene itself does not need it.
     const { renderer } = this.loop;
     this.stadium = renderer ? buildStadium(this.scene, renderer) : undefined;
@@ -138,7 +179,10 @@ export class AthleticsGame {
     // Once per rendered frame, after the fixed steps have posed the runners and the camera.
     this.loop.onBeforeRender = (wallTimeMs) => this.faceVisibility.update(this.camera, wallTimeMs);
     // Points at the player's own runner.
-    const marker = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.28, 4), new THREE.MeshBasicMaterial({ color: 0xff8a2a }));
+    const marker = new THREE.Mesh(
+      new THREE.ConeGeometry(0.16, 0.28, 4),
+      new THREE.MeshBasicMaterial({ color: 0xff8a2a }),
+    );
     marker.rotation.x = Math.PI;
     marker.position.y = 1.85;
     this.player.mii.root.add(marker);
@@ -174,9 +218,13 @@ export class AthleticsGame {
     });
   }
 
-  setFraming(advice: string | undefined, handsHidden?: boolean): void { this.race.setFraming(advice, handsHidden); }
+  setFraming(advice: string | undefined, handsHidden?: boolean): void {
+    this.race.setFraming(advice, handsHidden);
+  }
 
-  setHandsRaised(raised: boolean, atMs: number | null): void { this.race.setHandsRaised(raised, atMs); }
+  setHandsRaised(raised: boolean, atMs: number | null): void {
+    this.race.setHandsRaised(raised, atMs);
+  }
 
   setTracking(tracking: string): void {
     this.applyTracking(tracking);
@@ -198,7 +246,14 @@ export class AthleticsGame {
    * Places and animates one athlete. Distance is offset by the goal, so every lane finishes on the
    * painted line and outer lanes get the staggered start of a real track.
    */
-  private draw(athlete: Athlete, distance: number, speedMps: number, dt: number, finishS?: number, measuredForm?: RunnerForm): TrackSample {
+  private draw(
+    athlete: Athlete,
+    distance: number,
+    speedMps: number,
+    dt: number,
+    finishS?: number,
+    measuredForm?: RunnerForm,
+  ): TrackSample {
     const at = sampleTrack(distance - this.race.goal, athlete.lane);
     const { root } = athlete.mii;
     root.position.set(at.x, 0, at.z);
@@ -207,13 +262,21 @@ export class AthleticsGame {
     const lean = Math.abs(at.tangentZ) > 1e-3 ? Math.atan((speedMps * speedMps) / (9.81 * radius)) : 0;
     athlete.lean = THREE.MathUtils.damp(athlete.lean, lean, 6, dt);
     const celebration = finishS === undefined ? 0 : THREE.MathUtils.smoothstep(this.race.elapsedS - finishS, 0.5, 1.5);
-    athlete.mii.animate(athlete.stridePhase, Math.min(1, speedMps / TOP_SPEED), athlete.lean, celebration, measuredForm);
+    athlete.mii.animate(
+      athlete.stridePhase,
+      Math.min(1, speedMps / TOP_SPEED),
+      athlete.lean,
+      celebration,
+      measuredForm,
+    );
     return at;
   }
 
   private drawAll(dt: number, wallTimeMs = 0): void {
     const { race } = this;
-    race.rivals.forEach((rival, i) => { this.draw(this.rivals[i]!, rival.distance, this.rivalSpeeds[i]!, dt, rival.finishS); });
+    race.rivals.forEach((rival, i) => {
+      this.draw(this.rivals[i]!, rival.distance, this.rivalSpeeds[i]!, dt, rival.finishS);
+    });
     // While warming up the Mii runs on the spot, at the speed the player shows.
     const shown = race.phase === 'warmup' ? race.effort01 * WARMUP_STRIDE_SPEED : race.speed;
     const locomotion = freshLocomotion(this.latestLocomotion, wallTimeMs);
@@ -235,14 +298,36 @@ export class AthleticsGame {
     }
     const shown = race.phase === 'warmup' ? race.effort01 * WARMUP_STRIDE_SPEED : race.speed;
     const locomotion = freshLocomotion(this.latestLocomotion, wallTimeMs);
-    this.player.stridePhase = playerStridePhase(this.player.stridePhase, dt, shown, locomotion && locomotion.gait !== 'still' ? measuredPhaseAt(locomotion, wallTimeMs) : undefined);
-    this.rivals.forEach((rival, i) => { if (this.rivalSpeeds[i]! > 0.2) rival.stridePhase += strideStep(dt, this.rivalSpeeds[i]!) * rival.strideRate; });
+    this.player.stridePhase = playerStridePhase(
+      this.player.stridePhase,
+      dt,
+      shown,
+      locomotion && locomotion.gait !== 'still' ? measuredPhaseAt(locomotion, wallTimeMs) : undefined,
+    );
+    this.rivals.forEach((rival, i) => {
+      if (this.rivalSpeeds[i]! > 0.2) rival.stridePhase += strideStep(dt, this.rivalSpeeds[i]!) * rival.strideRate;
+    });
     this.playCues();
     this.drawAll(dt, wallTimeMs);
-    this.effects.update(dt, race.phase === 'racing', [
-      { x: this.player.mii.root.position.x, z: this.player.mii.root.position.z, phase: this.player.stridePhase, speed: race.speed },
-      ...this.rivals.map((rival, i) => ({ x: rival.mii.root.position.x, z: rival.mii.root.position.z, phase: rival.stridePhase, speed: this.rivalSpeeds[i]! })),
-    ], race.finishS !== undefined);
+    this.effects.update(
+      dt,
+      race.phase === 'racing',
+      [
+        {
+          x: this.player.mii.root.position.x,
+          z: this.player.mii.root.position.z,
+          phase: this.player.stridePhase,
+          speed: race.speed,
+        },
+        ...this.rivals.map((rival, i) => ({
+          x: rival.mii.root.position.x,
+          z: rival.mii.root.position.z,
+          phase: rival.stridePhase,
+          speed: this.rivalSpeeds[i]!,
+        })),
+      ],
+      race.finishS !== undefined,
+    );
     // The HUD only needs a state built when one of its own triggers moved; the publisher drops
     // unchanged states and rate-limits the rest, so this costs a few comparisons per step.
     this.publishHud();
@@ -273,7 +358,11 @@ export class AthleticsGame {
   private announce(split: Split): void {
     if (split.metres === this.race.goal) this.saveRecord();
     else this.audio?.milestone();
-    this.feedback = { id: (this.feedback?.id ?? 0) + 1, kind: 'clear', text: `${split.metres} m · ${formatTime(split.seconds)}` };
+    this.feedback = {
+      id: (this.feedback?.id ?? 0) + 1,
+      kind: 'clear',
+      text: `${split.metres} m · ${formatTime(split.seconds)}`,
+    };
     this.publishHud(true);
   }
 
@@ -294,15 +383,32 @@ export class AthleticsGame {
       const framing = { cue: 'run', tone: 'defense', lost: true } as const;
       return race.advice === undefined
         ? { ...framing, title: text('Boa posição', 'Good position'), detail: text('Fique aí', 'Stay there') }
-        : { ...framing, title: text('Ajuste a câmera', 'Adjust the camera'), detail: race.displayAdvice ?? text('Ligue a câmera para correr', 'Turn on the camera to race') };
+        : {
+            ...framing,
+            title: text('Ajuste a câmera', 'Adjust the camera'),
+            detail: race.displayAdvice ?? text('Ligue a câmera para correr', 'Turn on the camera to race'),
+          };
     }
     if (race.phase === 'warmup') {
       // The race's clock keeps going while the player is out of view: only the guide stops.
-      const reframe = race.advice === NO_BODY_ADVICE ? race.displayAdvice! : race.handsOutOfView ? text('Mostre as mãos na câmera', 'Keep your hands in view') : undefined;
-      return { ...guide, title: text('Corra no lugar!', 'Run in place!'), detail: reframe ?? text('Repita o movimento.', 'Copy the movement.'), lost: reframe !== undefined };
+      const reframe =
+        race.advice === NO_BODY_ADVICE
+          ? race.displayAdvice!
+          : race.handsOutOfView
+            ? text('Mostre as mãos na câmera', 'Keep your hands in view')
+            : undefined;
+      return {
+        ...guide,
+        title: text('Corra no lugar!', 'Run in place!'),
+        detail: reframe ?? text('Repita o movimento.', 'Copy the movement.'),
+        lost: reframe !== undefined,
+      };
     }
     if (this.introTime < INTRO_S || race.phase !== 'countdown') return undefined;
-    const count = { title: String(Math.ceil(race.countdown)), detail: text('Pare. Corra quando zerar', 'Stop. Run when the countdown ends') };
+    const count = {
+      title: String(Math.ceil(race.countdown)),
+      detail: text('Pare. Corra quando zerar', 'Stop. Run when the countdown ends'),
+    };
     return race.calibrated && race.countdown > COUNTDOWN_S - PRAISE_S
       ? { cue: 'run', tone: 'ready', title: text('Muito bem!', 'Great!'), detail: count.detail, done: true }
       : count;
@@ -315,29 +421,73 @@ export class AthleticsGame {
     const banner = this.banner();
     const record = this.record?.isNew
       ? gameText(this.language, 'Novo recorde pessoal!', 'New personal record!')
-      : this.record ? `${gameText(this.language, 'Recorde pessoal', 'Personal record')}: ${formatTime(this.record.best)}` : '';
-    const finished = race.finishS !== undefined
-      ? {
-        title: !race.standingsFinal ? gameText(this.language, 'PROVA EM ANDAMENTO', 'RACE IN PROGRESS') : race.place === 1 ? gameText(this.language, 'VOCÊ VENCEU!', 'YOU WIN!') : placeLabel(race.place, this.language),
-        detail: [`${formatTime(race.finishS)} ${gameText(this.language, 'nos', 'in the')} ${race.goal} m`, record].filter(Boolean).join(' · '),
-        standings: race.standings.map((runner) => ({ name: runner.name, time: formatTime(runner.timeS), you: runner.you, status: runner.status, place: runner.place })),
-        standingsFinal: race.standingsFinal,
-        restart01: Math.floor(race.restart01 * 20) / 20,
-      }
-      : undefined;
+      : this.record
+        ? `${gameText(this.language, 'Recorde pessoal', 'Personal record')}: ${formatTime(this.record.best)}`
+        : '';
+    const finished =
+      race.finishS !== undefined
+        ? {
+            title: !race.standingsFinal
+              ? gameText(this.language, 'PROVA EM ANDAMENTO', 'RACE IN PROGRESS')
+              : race.place === 1
+                ? gameText(this.language, 'VOCÊ VENCEU!', 'YOU WIN!')
+                : placeLabel(race.place, this.language),
+            detail: [`${formatTime(race.finishS)} ${gameText(this.language, 'nos', 'in the')} ${race.goal} m`, record]
+              .filter(Boolean)
+              .join(' · '),
+            standings: race.standings.map((runner) => ({
+              name: runner.name,
+              time: formatTime(runner.timeS),
+              you: runner.you,
+              status: runner.status,
+              place: runner.place,
+            })),
+            standingsFinal: race.standingsFinal,
+            restart01: Math.floor(race.restart01 * 20) / 20,
+          }
+        : undefined;
     const state: AthleticsHudState = {
       score: metres,
       label: formatTime(race.elapsedS),
       speed01: Math.round(race.effort01 * 100) / 100,
       // Coarse steps, so a steady run does not republish the HUD every tick.
-      energy: finished ? undefined : { value01: Math.round(race.energy01 * 20) / 20, label: race.phase === 'warmup' || race.phase === 'framing' ? gameText(this.language, 'SINAL DA CORRIDA', 'RUN SIGNAL') : gameText(this.language, 'SUA ENERGIA', 'YOUR ENERGY'), coaching: race.coaching },
-      runners: race.phase === 'racing' ? [
-        { name: gameText(this.language, 'Você', 'You'), progress01: metres / race.goal, you: true },
-        ...race.rivals.map((rival) => ({ name: rival.name, progress01: Math.min(1, Math.floor(rival.distance) / race.goal), you: false })),
-      ] : undefined,
-      status: race.phase === 'racing' ? `${placeLabel(race.place, this.language)} · ${metres} / ${race.goal} m` : race.phase === 'finished' ? gameText(this.language, 'Chegada!', 'Finish!') : gameText(this.language, 'Corra no lugar, mexendo os braços', 'Run in place and swing your arms'),
+      energy: finished
+        ? undefined
+        : {
+            value01: Math.round(race.energy01 * 20) / 20,
+            label:
+              race.phase === 'warmup' || race.phase === 'framing'
+                ? gameText(this.language, 'SINAL DA CORRIDA', 'RUN SIGNAL')
+                : gameText(this.language, 'SUA ENERGIA', 'YOUR ENERGY'),
+            coaching: race.coaching,
+          },
+      runners:
+        race.phase === 'racing'
+          ? [
+              { name: gameText(this.language, 'Você', 'You'), progress01: metres / race.goal, you: true },
+              ...race.rivals.map((rival) => ({
+                name: rival.name,
+                progress01: Math.min(1, Math.floor(rival.distance) / race.goal),
+                you: false,
+              })),
+            ]
+          : undefined,
+      status:
+        race.phase === 'racing'
+          ? `${placeLabel(race.place, this.language)} · ${metres} / ${race.goal} m`
+          : race.phase === 'finished'
+            ? gameText(this.language, 'Chegada!', 'Finish!')
+            : gameText(this.language, 'Corra no lugar, mexendo os braços', 'Run in place and swing your arms'),
       banner,
-      learn: race.phase === 'warmup' ? { progress01: Math.round(Math.max(0, Math.min(1, 1 - race.warmupLeft / WARMUP_S)) * 50) / 50, step: 1, steps: 1, matching: race.energy01 >= 1 } : undefined,
+      learn:
+        race.phase === 'warmup'
+          ? {
+              progress01: Math.round(Math.max(0, Math.min(1, 1 - race.warmupLeft / WARMUP_S)) * 50) / 50,
+              step: 1,
+              steps: 1,
+              matching: race.energy01 >= 1,
+            }
+          : undefined,
       feedback: this.feedback,
       finished,
       framing: race.phase === 'framing' || race.phase === 'warmup',

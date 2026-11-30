@@ -25,7 +25,14 @@ function replay(frames: readonly PoseSnapshot[]): SegmentReport[] {
     if (!at) return undefined;
     const existing = reports.get(at.index);
     if (existing) return existing;
-    const created: SegmentReport = { kind: at.segment.kind, index: at.index, punches: [], slips: 0, duckFrames: 0, frames: 0 };
+    const created: SegmentReport = {
+      kind: at.segment.kind,
+      index: at.index,
+      punches: [],
+      slips: 0,
+      duckFrames: 0,
+      frames: 0,
+    };
     reports.set(at.index, created);
     return created;
   };
@@ -55,10 +62,13 @@ it('reports nothing but empty segments for a neutral pose', () => {
   expect(rows).toEqual([]);
 });
 
-const recordings = Object.entries(import.meta.glob<string>([
-  './recordings/boxe-*.json',
-  './recordings/errors/boxe-erro-*.json',
-], { query: '?raw', import: 'default', eager: true }));
+const recordings = Object.entries(
+  import.meta.glob<string>(['./recordings/boxe-*.json', './recordings/errors/boxe-erro-*.json'], {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  }),
+);
 
 describe.skipIf(recordings.length === 0)('scoreboard for real boxing recordings', () => {
   for (const [path, raw] of recordings) {
@@ -68,7 +78,13 @@ describe.skipIf(recordings.length === 0)('scoreboard for real boxing recordings'
       // confirm its punch with the requested type, and the negative controls must stay clean.
       const punchSegments = rows.filter((row) => ['jab', 'cross', 'hook', 'uppercut', 'bodyshot'].includes(row.kind));
       const negatives = rows.filter((row) => row.kind === 'prepare' || row.kind === 'occlusion');
-      console.log(JSON.stringify(rows.map(({ kind, punches, slips, duckFrames, frames }) => ({ kind, punches, slips, duckFrames, frames })), null, 1));
+      console.log(
+        JSON.stringify(
+          rows.map(({ kind, punches, slips, duckFrames, frames }) => ({ kind, punches, slips, duckFrames, frames })),
+          null,
+          1,
+        ),
+      );
       expect(punchSegments.length).toBeGreaterThan(0);
       for (const negative of negatives) expect(negative.punches, negative.kind).toEqual([]);
       // Hard floors from the first real recording (11 fps, CPU delegate):

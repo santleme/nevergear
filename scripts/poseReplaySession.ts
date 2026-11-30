@@ -18,7 +18,10 @@ export class PoseWorkerSession {
   /** Delegates that actually produced collected samples; worker messages arrive in emission order. */
   private readonly sampledDelegates = new Set<Delegate>();
 
-  constructor(private readonly worker: Worker, preferredDelegate: Delegate) {
+  constructor(
+    private readonly worker: Worker,
+    preferredDelegate: Delegate,
+  ) {
     this.effectiveDelegate = preferredDelegate;
     this.readyPromise = new Promise((resolve, reject) => {
       this.readyResolve = resolve;
@@ -43,7 +46,9 @@ export class PoseWorkerSession {
 
   assertSingleConfigurationRun(): void {
     if (!this.hasMixedConfigurationSamples) return;
-    throw new Error('Pose samples span both GPU and CPU; this mixed-configuration replay cannot be used as a single-configuration reference. Rerun with a healthy GPU or choose CPU from the start.');
+    throw new Error(
+      'Pose samples span both GPU and CPU; this mixed-configuration replay cannot be used as a single-configuration reference. Rerun with a healthy GPU or choose CPU from the start.',
+    );
   }
 
   async initialize(wasmBaseUrl: string, modelUrl: string, cpuModelUrl?: string): Promise<Delegate> {
@@ -81,7 +86,10 @@ export class PoseWorkerSession {
       }, 15_000);
       this.pending.set(requestId, { resolve, reject, timeout });
       try {
-        this.worker.postMessage({ type: 'FRAME', requestId, captureEpoch, timestampMs, bitmap } satisfies WorkerRequest, [bitmap]);
+        this.worker.postMessage(
+          { type: 'FRAME', requestId, captureEpoch, timestampMs, bitmap } satisfies WorkerRequest,
+          [bitmap],
+        );
       } catch (error) {
         window.clearTimeout(timeout);
         this.pending.delete(requestId);

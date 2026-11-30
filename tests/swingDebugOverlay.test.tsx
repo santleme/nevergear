@@ -24,19 +24,39 @@ const adjudications = {
 };
 
 const diagnostics: SwingDiagnostics = {
-  confirmed: 2, emitted: 2, suppressedByRefractory: 0, suppressedByArbitration: 0,
-  droppedByTrackingLoss: 0, droppedByCalibration: 0, pendingAbortedByTrackingLoss: 0, pendingAbortedByCalibration: 0,
+  confirmed: 2,
+  emitted: 2,
+  suppressedByRefractory: 0,
+  suppressedByArbitration: 0,
+  droppedByTrackingLoss: 0,
+  droppedByCalibration: 0,
+  pendingAbortedByTrackingLoss: 0,
+  pendingAbortedByCalibration: 0,
   recent: (['left', 'right'] as const).map((hand, id) => ({
-    id, hand, side: 'forehand', peakTimestampMs: 0, power01: 0.5, disposition: 'emitted',
+    id,
+    hand,
+    side: 'forehand',
+    peakTimestampMs: 0,
+    power01: 0.5,
+    disposition: 'emitted',
     measurement: { direction: { x: 0, y: 0, z: 0 }, directionConfidence: 1, sampleCount: 3, durationMs: 90 },
   })),
 };
 
-it.each([['pt', 'mão esquerda', 'mão direita'], ['en', 'left hand', 'right hand']] as const)('names the hands in %s', async (lang, left, right) => {
+it.each([
+  ['pt', 'mão esquerda', 'mão direita'],
+  ['en', 'left hand', 'right hand'],
+] as const)('names the hands in %s', async (lang, left, right) => {
   localStorage.setItem('nevergear-lang', lang);
   const container = document.createElement('div');
   const root = createRoot(container);
-  await act(async () => root.render(<LangProvider><SwingDebugOverlay active={false} readDiagnostics={() => diagnostics} readAdjudications={() => adjudications} /></LangProvider>));
+  await act(async () =>
+    root.render(
+      <LangProvider>
+        <SwingDebugOverlay active={false} readDiagnostics={() => diagnostics} readAdjudications={() => adjudications} />
+      </LangProvider>,
+    ),
+  );
   expect(container.textContent).toContain(left);
   expect(container.textContent).toContain(right);
   await act(async () => root.unmount());
@@ -55,26 +75,34 @@ it('shows the actual serve target instead of the unused rally aim', async () => 
     armAssistWhiffs: 0,
     armAssistIgnored: 2,
     tutorials: 1,
-    recent: [{
-      id: 1,
-      eventId: 7,
-      source: 'pose-event',
-      peakTimestampMs: 100,
-      phase: 'player-serve',
-      side: 'forehand',
-      power01: 0.8,
-      result: 'contact',
-      timingErrorMs: 0,
-      direction: 'serve',
-      serveTarget: { x: -1.6, z: -4 },
-      quality01: 1,
-      powerBand: 'strong',
-      spin: 0,
-    }],
+    recent: [
+      {
+        id: 1,
+        eventId: 7,
+        source: 'pose-event',
+        peakTimestampMs: 100,
+        phase: 'player-serve',
+        side: 'forehand',
+        power01: 0.8,
+        result: 'contact',
+        timingErrorMs: 0,
+        direction: 'serve',
+        serveTarget: { x: -1.6, z: -4 },
+        quality01: 1,
+        powerBand: 'strong',
+        spin: 0,
+      },
+    ],
   };
   const container = document.createElement('div');
   const root = createRoot(container);
-  await act(async () => root.render(<LangProvider><SwingDebugOverlay active={false} readDiagnostics={() => diagnostics} readAdjudications={() => serveReport} /></LangProvider>));
+  await act(async () =>
+    root.render(
+      <LangProvider>
+        <SwingDebugOverlay active={false} readDiagnostics={() => diagnostics} readAdjudications={() => serveReport} />
+      </LangProvider>,
+    ),
+  );
   expect(container.textContent).toContain('contato · saque · forte');
   expect(container.textContent).toContain('alvo do saque x/z -1.60 / -4.00');
   expect(container.textContent).toContain('enviados ao jogo2');

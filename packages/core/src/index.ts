@@ -35,9 +35,7 @@ export {
   parsePoseRecording,
   serializePoseRecording,
 } from './providers/poseReplayProvider';
-export type {
-  PoseRecording,
-} from './providers/poseReplayProvider';
+export type { PoseRecording } from './providers/poseReplayProvider';
 export * from './providers/poseProtocol';
 export { SpatialInputBus } from './runtime/spatialInputBus';
 export { SpatialRuntime } from './runtime/spatialRuntime';

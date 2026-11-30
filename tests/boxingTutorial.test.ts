@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BoxingTutorial, DODGE_HOLD_S, PROOF_WARN_S, PUNCHES_NEEDED, SETTLE_S, type TutorialFrame,
+  BoxingTutorial,
+  DODGE_HOLD_S,
+  PROOF_WARN_S,
+  PUNCHES_NEEDED,
+  SETTLE_S,
+  type TutorialFrame,
 } from '../src/games/boxing/boxingTutorial';
 
 const STILL: TutorialFrame = { dtS: 0.05, seen: true, guard: false, zone: 0, ducked: false };
@@ -82,7 +87,11 @@ describe('BoxingTutorial alternation', () => {
     const tutorial = new BoxingTutorial();
     run(tutorial, SETTLE_S + 1, { guard: true });
     expect(tutorial.punch('left')).toBe('counted');
-    expect([tutorial.punch('left'), tutorial.punch('left'), tutorial.punch('left')]).toEqual(['wrong-hand', 'wrong-hand', 'counted']);
+    expect([tutorial.punch('left'), tutorial.punch('left'), tutorial.punch('left')]).toEqual([
+      'wrong-hand',
+      'wrong-hand',
+      'counted',
+    ]);
   });
 });
 

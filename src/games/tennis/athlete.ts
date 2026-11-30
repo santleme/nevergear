@@ -8,8 +8,8 @@ export function expDamp(current: number, target: number, lambda: number, dtS: nu
 
 const SPEED_RATE = 12;
 const SETTLE_RATE = 14;
-const handSide = (hand: Hand): -1 | 1 => hand === 'left' ? -1 : 1;
-const oppositeHand = (hand: Hand): Hand => hand === 'left' ? 'right' : 'left';
+const handSide = (hand: Hand): -1 | 1 => (hand === 'left' ? -1 : 1);
+const oppositeHand = (hand: Hand): Hand => (hand === 'left' ? 'right' : 'left');
 
 /** A Nevergear-style player: big head, tapered shirt, short legs and floating hands. */
 export function createAthlete(shirt: number, facing: number) {
@@ -24,7 +24,14 @@ export function createAthlete(shirt: number, facing: number) {
   const trousers = material(0xe9edf0);
   const shoe = material(0xfbfbf4);
   const dark = material(0x222831);
-  const add = (parent: THREE.Object3D, geometry: THREE.BufferGeometry, paint: THREE.Material, x: number, y: number, z = 0) => {
+  const add = (
+    parent: THREE.Object3D,
+    geometry: THREE.BufferGeometry,
+    paint: THREE.Material,
+    x: number,
+    y: number,
+    z = 0,
+  ) => {
     const mesh = new THREE.Mesh(geometry, paint);
     mesh.position.set(x, y, z);
     parent.add(mesh);
@@ -37,15 +44,36 @@ export function createAthlete(shirt: number, facing: number) {
     return node;
   };
 
-  const shadow = add(root, new THREE.CircleGeometry(0.46, 20), new THREE.MeshBasicMaterial({ color: 0x10301c, transparent: true, opacity: 0.35, depthWrite: false }), 0, 0.022);
+  const shadow = add(
+    root,
+    new THREE.CircleGeometry(0.46, 20),
+    new THREE.MeshBasicMaterial({ color: 0x10301c, transparent: true, opacity: 0.35, depthWrite: false }),
+    0,
+    0.022,
+  );
   shadow.rotation.x = -Math.PI / 2;
 
   const torso = group(root, 0, 0.6);
-  const profile = [[0, -0.04], [0.2, 0], [0.24, 0.2], [0.29, 0.46], [0.24, 0.62], [0.1, 0.7], [0, 0.72]].map(([x, y]) => new THREE.Vector2(x, y));
+  const profile = [
+    [0, -0.04],
+    [0.2, 0],
+    [0.24, 0.2],
+    [0.29, 0.46],
+    [0.24, 0.62],
+    [0.1, 0.7],
+    [0, 0.72],
+  ].map(([x, y]) => new THREE.Vector2(x, y));
   add(torso, new THREE.LatheGeometry(profile, 20), fabric, 0, 0);
   add(torso, new THREE.SphereGeometry(0.43, 24, 18), skin, 0, 1.1);
   // Hair wraps the back of the head, which is what the player's camera sees.
-  add(torso, new THREE.SphereGeometry(0.445, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), hair, 0, 1.12, 0.03).rotation.x = 0.35;
+  add(
+    torso,
+    new THREE.SphereGeometry(0.445, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.55),
+    hair,
+    0,
+    1.12,
+    0.03,
+  ).rotation.x = 0.35;
   add(torso, new THREE.CylinderGeometry(0.437, 0.437, 0.08, 24, 1, true), band, 0, 1.24);
   for (const x of [-0.15, 0.15]) add(torso, new THREE.SphereGeometry(0.04, 8, 6), dark, x, 1.12, -0.41);
 
@@ -70,7 +98,19 @@ export function createAthlete(shirt: number, facing: number) {
   grips.left.visible = false;
 
   // The streak the racket head leaves behind during a stroke.
-  const swoosh = add(root, new THREE.RingGeometry(0.75, 1.25, 32, 1, 0, Math.PI * 1.1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }), 0, 0.95);
+  const swoosh = add(
+    root,
+    new THREE.RingGeometry(0.75, 1.25, 32, 1, 0, Math.PI * 1.1),
+    new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }),
+    0,
+    0.95,
+  );
   swoosh.rotation.x = -Math.PI / 2;
   swoosh.visible = false;
   const swooshPaint = swoosh.material as THREE.MeshBasicMaterial;
@@ -91,7 +131,18 @@ export function createAthlete(shirt: number, facing: number) {
      * `direction` is the side of the body the stroke starts from (1 right, -1 left); `ready` draws the
      * racket back to a side before the ball arrives; `serve` is the toss and the overhead strike.
      */
-    animate(stride: number, speed: number, swing: number, direction: number, ready: -1 | 0 | 1 = 0, serve?: 'hold' | 'toss' | 'strike', lift: -1 | 0 | 1 = 0, dtS = 1 / 60, power01 = 0.6, handedness: Hand = 'right') {
+    animate(
+      stride: number,
+      speed: number,
+      swing: number,
+      direction: number,
+      ready: -1 | 0 | 1 = 0,
+      serve?: 'hold' | 'toss' | 'strike',
+      lift: -1 | 0 | 1 = 0,
+      dtS = 1 / 60,
+      power01 = 0.6,
+      handedness: Hand = 'right',
+    ) {
       const racketHand = hands[handedness];
       const freeHand = hands[oppositeHand(handedness)];
       const grip = grips[handedness];
@@ -134,7 +185,11 @@ export function createAthlete(shirt: number, facing: number) {
         racketHand.position.set(Math.sin(angle) * 0.62, from + (to - from) * eased, -Math.cos(angle) * 0.62);
         // The streak sits at the height of the stroke and tilts with it.
         swoosh.position.set(0, 0.6 + from + (to - from) * eased, 0);
-        swoosh.rotation.set(-Math.PI / 2 + (lift > 0 ? 0.5 : 0), 0, Math.PI / 2 - angle - (direction > 0 ? 0 : Math.PI * 1.1));
+        swoosh.rotation.set(
+          -Math.PI / 2 + (lift > 0 ? 0.5 : 0),
+          0,
+          Math.PI / 2 - angle - (direction > 0 ? 0 : Math.PI * 1.1),
+        );
         // Lay the racket out radially, pointing away from the body.
         racketHand.rotation.set(0, -angle, 0);
         grip.rotation.set(-Math.PI / 2, 0, 0);
@@ -148,8 +203,16 @@ export function createAthlete(shirt: number, facing: number) {
         const settle = (current: number, target: number) => expDamp(current, target, SETTLE_RATE, dtS);
         torso.rotation.set(lean, settle(torso.rotation.y, -ready * 0.55), bank);
         racketHand.position.lerp(handTarget, 1 - Math.exp(-SETTLE_RATE * dtS));
-        racketHand.rotation.set(settle(racketHand.rotation.x, 0), settle(racketHand.rotation.y, -back), settle(racketHand.rotation.z, 0));
-        grip.rotation.set(settle(grip.rotation.x, ready !== 0 ? -Math.PI / 4 : 0), settle(grip.rotation.y, 0), settle(grip.rotation.z, ready !== 0 ? 0 : -1.1));
+        racketHand.rotation.set(
+          settle(racketHand.rotation.x, 0),
+          settle(racketHand.rotation.y, -back),
+          settle(racketHand.rotation.z, 0),
+        );
+        grip.rotation.set(
+          settle(grip.rotation.x, ready !== 0 ? -Math.PI / 4 : 0),
+          settle(grip.rotation.y, 0),
+          settle(grip.rotation.z, ready !== 0 ? 0 : -1.1),
+        );
       }
       // Ball held out to the side; the arm follows it up while the racket is cocked behind the head.
       if (serve === 'hold') freeHand.position.set(freeSide * 0.85, 0.42, -0.2);
@@ -171,9 +234,15 @@ export function createAthlete(shirt: number, facing: number) {
 /** Oversized oval head with strings, so the stroke reads from across the court. */
 export function createRacket(frame: number): THREE.Group {
   const group = new THREE.Group();
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.36, 8), new THREE.MeshStandardMaterial({ color: 0x24282e }));
+  const handle = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.035, 0.045, 0.36, 8),
+    new THREE.MeshStandardMaterial({ color: 0x24282e }),
+  );
   handle.position.y = 0.12;
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.028, 8, 28), new THREE.MeshStandardMaterial({ color: frame, roughness: 0.35 }));
+  const rim = new THREE.Mesh(
+    new THREE.TorusGeometry(0.25, 0.028, 8, 28),
+    new THREE.MeshStandardMaterial({ color: frame, roughness: 0.35 }),
+  );
   rim.position.y = 0.6;
   rim.scale.y = 1.25;
   const strings: number[] = [];

@@ -7,7 +7,9 @@ import { pose, poseWithWorldShoulderWidth } from './fixtures/syntheticPose';
 function hideWorld(snapshot: ReturnType<typeof pose>, indices: readonly number[]) {
   return {
     ...snapshot,
-    worldLandmarks: snapshot.worldLandmarks.map((point, index) => indices.includes(index) ? { ...point, visibility: 0, presence: 0 } : point),
+    worldLandmarks: snapshot.worldLandmarks.map((point, index) =>
+      indices.includes(index) ? { ...point, visibility: 0, presence: 0 } : point,
+    ),
   };
 }
 
@@ -54,10 +56,13 @@ describe('adaptive calibration', () => {
     ['NaN confidence', () => pose(0, { confidence: Number.NaN })],
   ] as const)('never publishes from %s', (_name, makeFrame) => {
     const calibrator = new AdaptiveCalibrator();
-    const profile = feed(calibrator, Array.from({ length: 40 }, (_, index) => {
-      const frame = makeFrame();
-      return { ...frame, timestampMs: index * 35 };
-    }));
+    const profile = feed(
+      calibrator,
+      Array.from({ length: 40 }, (_, index) => {
+        const frame = makeFrame();
+        return { ...frame, timestampMs: index * 35 };
+      }),
+    );
 
     expect(profile).toBeUndefined();
   });
@@ -103,9 +108,9 @@ describe('adaptive calibration', () => {
 
   it('still converges when isolated rejected frames leave most of the stream valid', () => {
     const calibrator = new AdaptiveCalibrator();
-    const frames = Array.from({ length: 160 }, (_, index) => (
-      index % 4 === 3 ? pose(index * 35, { confidence: 0.1 }) : pose(index * 35)
-    ));
+    const frames = Array.from({ length: 160 }, (_, index) =>
+      index % 4 === 3 ? pose(index * 35, { confidence: 0.1 }) : pose(index * 35),
+    );
 
     expect(feed(calibrator, frames)).toBeDefined();
   });
@@ -152,7 +157,8 @@ describe('adaptive calibration', () => {
     const calibrator = new AdaptiveCalibrator();
     let profile: CalibrationProfile | undefined;
     for (let time = 0; time <= 2500; time += 35) profile = calibrator.update(pose(time), 0) ?? profile;
-    for (let time = 2535; time <= 4300; time += 35) profile = calibrator.update(pose(time, { shiftUserRightSw: 0.3 }), 1) ?? profile;
+    for (let time = 2535; time <= 4300; time += 35)
+      profile = calibrator.update(pose(time, { shiftUserRightSw: 0.3 }), 1) ?? profile;
     for (let time = 4335; time <= 7000; time += 35) profile = calibrator.update(pose(time), 0) ?? profile;
 
     expect(Math.abs(profile!.image.shoulderCenterX0 - 0.5)).toBeLessThan(0.005);

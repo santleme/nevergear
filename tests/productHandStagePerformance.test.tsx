@@ -34,7 +34,9 @@ vi.mock('../src/components/handAsciiPass', () => ({
   createAsciiPass: () => ({
     setSize: vi.fn(),
     setLight: vi.fn(),
-    render: () => { harness.renders += 1; },
+    render: () => {
+      harness.renders += 1;
+    },
     dispose: vi.fn(),
   }),
 }));
@@ -68,7 +70,9 @@ vi.mock('three', async (importOriginal) => {
       constructor({ canvas }: { canvas: HTMLCanvasElement }) {
         this.domElement = canvas;
       }
-      setPixelRatio(ratio: number) { harness.pixelRatio = ratio; }
+      setPixelRatio(ratio: number) {
+        harness.pixelRatio = ratio;
+      }
       setSize() {}
       dispose() {}
     },
@@ -109,10 +113,13 @@ beforeEach(() => {
   Object.defineProperty(HTMLCanvasElement.prototype, 'clientWidth', { configurable: true, get: () => 640 });
   Object.defineProperty(HTMLCanvasElement.prototype, 'clientHeight', { configurable: true, get: () => 420 });
   Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: 2 });
-  vi.stubGlobal('ResizeObserver', class {
-    observe() {}
-    disconnect() {}
-  });
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
 });
 
 afterEach(async () => {

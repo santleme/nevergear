@@ -36,7 +36,14 @@ afterEach(() => vi.restoreAllMocks());
 /** With rng 0 the default opponent guards 675 ms, then winds up for 790 ms and resolves 150 ms later. */
 function start(options: BoxingGameOptions = {}) {
   let hud: BoxingHudState | undefined;
-  const game = new BoxingGame(document.createElement('canvas'), (state) => { hud = state; }, undefined, () => 0, options,
+  const game = new BoxingGame(
+    document.createElement('canvas'),
+    (state) => {
+      hud = state;
+    },
+    undefined,
+    () => 0,
+    options,
   );
   const run = (seconds: number) => {
     for (let step = 0; step < Math.round(seconds / STEP_S); step += 1) {
@@ -61,8 +68,16 @@ function start(options: BoxingGameOptions = {}) {
 
 function punch(peakTimestampMs: number): Extract<SportActionEvent, { type: 'punch' }> {
   return {
-    id: 1, timestampMs: peakTimestampMs, confidence: 1, trackingState: 'tracked', source: 'cv',
-    type: 'punch', hand: 'right', power01: 1, peakTimestampMs, onsetTimestampMs: peakTimestampMs - 100,
+    id: 1,
+    timestampMs: peakTimestampMs,
+    confidence: 1,
+    trackingState: 'tracked',
+    source: 'cv',
+    type: 'punch',
+    hand: 'right',
+    power01: 1,
+    peakTimestampMs,
+    onsetTimestampMs: peakTimestampMs - 100,
   };
 }
 
@@ -138,7 +153,13 @@ describe('BoxingGame', () => {
     const { game, run, read } = start();
     run(1);
     game.onAction({
-      id: 1, timestampMs: wallMs, confidence: 1, trackingState: 'tracked', source: 'cv', type: 'punch-start', hand: 'left',
+      id: 1,
+      timestampMs: wallMs,
+      confidence: 1,
+      trackingState: 'tracked',
+      source: 'cv',
+      type: 'punch-start',
+      hand: 'left',
     });
     expect(read().label).toBe('100 × 100');
   });
@@ -291,11 +312,16 @@ describe('BoxingGame counter window', () => {
     game.onAction(event(2, 'right', 1, wallMs - 20));
 
     const verdicts = diagnostics.filter((entry) => entry.type === 'verdict');
-    expect(verdicts.map((entry) => entry.type === 'verdict' && {
-      hand: entry.hand,
-      damage: entry.damage,
-      counter: entry.counter,
-    })).toEqual([
+    expect(
+      verdicts.map(
+        (entry) =>
+          entry.type === 'verdict' && {
+            hand: entry.hand,
+            damage: entry.damage,
+            counter: entry.counter,
+          },
+      ),
+    ).toEqual([
       { hand: 'left', damage: 14, counter: true },
       { hand: 'right', damage: 12, counter: false },
     ]);
@@ -316,7 +342,6 @@ describe('BoxingGame counter window', () => {
 });
 
 describe('BoxingGame guard', () => {
-
   it('takes the camera guard and forgets it when the camera has no opinion', () => {
     const { game, run, read } = start();
     game.setGuard(true);
@@ -338,7 +363,15 @@ describe('BoxingGame guard', () => {
   it('publishes the scoreboard', () => {
     const { run, read } = start();
     run(1.95);
-    expect(read().boxing).toEqual({ streak: 0, playerHp: 90, opponentHp: 100, maxHp: 100, round: 1, rounds: 3, secondsLeft: 59, segmentRound: 1,
+    expect(read().boxing).toEqual({
+      streak: 0,
+      playerHp: 90,
+      opponentHp: 100,
+      maxHp: 100,
+      round: 1,
+      rounds: 3,
+      secondsLeft: 59,
+      segmentRound: 1,
     });
   });
 });
@@ -346,7 +379,14 @@ describe('BoxingGame guard', () => {
 describe('BoxingGame before tracking starts', () => {
   it('waits for the player instead of letting the opponent hit an undefended boxer', () => {
     let state: BoxingHudState | undefined;
-    const game = new BoxingGame(document.createElement('canvas'), (next) => { state = next; }, undefined, () => 0);
+    const game = new BoxingGame(
+      document.createElement('canvas'),
+      (next) => {
+        state = next;
+      },
+      undefined,
+      () => 0,
+    );
     const run = (seconds: number) => {
       for (let step = 0; step < Math.round(seconds / STEP_S); step += 1) {
         wallMs += STEP_S * 1000;
@@ -393,7 +433,12 @@ describe('BoxingGame footwork', () => {
 
   it('stays inside the ropes and off the opponent', () => {
     const fight = start();
-    for (const [depth, lean] of [[-1, 0], [0, -1], [0, 1], [1, 0]] as const) {
+    for (const [depth, lean] of [
+      [-1, 0],
+      [0, -1],
+      [0, 1],
+      [1, 0],
+    ] as const) {
       fight.game.setDodgeZone(lean);
       walk(fight, depth, 8);
       const { playerPos, opponentPos } = spots(fight.game);
@@ -554,7 +599,10 @@ describe('BoxingGame body controls and animation', () => {
     expect(internals(game).opponentMotion.clockS).toBeGreaterThan(0);
     run(2.89); // stop right as the break ends
     for (let step = 0; step < 20 && internals(game).opponentMotion.clockS > 0; step += 1) run(STEP_S);
-    expect(internals(game).opponentMotion).toMatchObject({ position: { x: 0, z: -0.85 }, velocity: { x: 0, z: 0 }, clockS: 0,
+    expect(internals(game).opponentMotion).toMatchObject({
+      position: { x: 0, z: -0.85 },
+      velocity: { x: 0, z: 0 },
+      clockS: 0,
     });
   });
 
@@ -710,10 +758,17 @@ describe('BoxingGame review fixes', () => {
   };
   const attacks = (punching: boolean) => {
     let hud: BoxingHudState | undefined;
-    const game = new BoxingGame(document.createElement('canvas'), (state) => { hud = state; }, undefined, seeded(7), {
-      opponent: 'technical',
-      motionRng: () => 0.999, // always rolls a dash when one is eligible
-    },
+    const game = new BoxingGame(
+      document.createElement('canvas'),
+      (state) => {
+        hud = state;
+      },
+      undefined,
+      seeded(7),
+      {
+        opponent: 'technical',
+        motionRng: () => 0.999, // always rolls a dash when one is eligible
+      },
     );
     game.setTracking('TRACKING');
     const internals = game as unknown as { ai: { phase: { kind: string; hand?: string } } };
@@ -721,7 +776,14 @@ describe('BoxingGame review fixes', () => {
     for (let step = 0; step < 60 * 20; step += 1) {
       wallMs += STEP_S * 1000;
       if (punching && step % 40 === 0) {
-        game.onAction({ id: step, timestampMs: wallMs, confidence: 1, trackingState: 'tracked', source: 'cv', type: 'punch-start', hand: 'left',
+        game.onAction({
+          id: step,
+          timestampMs: wallMs,
+          confidence: 1,
+          trackingState: 'tracked',
+          source: 'cv',
+          type: 'punch-start',
+          hand: 'left',
         });
       }
       loopState.update!(STEP_S);
@@ -753,7 +815,9 @@ describe('BoxingGame tutorial mode', () => {
     const fight = start({
       mode: 'tutorial',
       onPunchTravel: (travel) => travels.push(travel),
-      onTutorialDone: () => { finished += 1; },
+      onTutorialDone: () => {
+        finished += 1;
+      },
     });
     return { ...fight, travels, finished: () => finished };
   };
@@ -786,7 +850,11 @@ describe('BoxingGame tutorial mode', () => {
     game.setHipsHidden(true, 0);
     game.setHipsHidden(true, 5000);
     run(0.5);
-    expect(read().banner).toMatchObject({ title: 'DEFENDA!', detail: 'Afaste-se um pouco: mostre os quadris', lost: true });
+    expect(read().banner).toMatchObject({
+      title: 'DEFENDA!',
+      detail: 'Afaste-se um pouco: mostre os quadris',
+      lost: true,
+    });
   });
 
   it('pauses the guide, keeping the step, when the camera loses the player', () => {
@@ -832,25 +900,47 @@ describe('opponent evasion and perception', () => {
       fight.run(1);
       const state = fight.game as unknown as { fightMs: number; zoneHistory: unknown[] };
       const entry = (atMs: number, x: number) => ({
-        atMs, zone: 0, guarded: false, ducked: false, inRange: true,
-        playerPos: { x: 0, z: 2 }, opponentPos: { x, z: -0.5 }, playerPunching: false,
-        guardKnown: true, zoneKnown: true, duckKnown: true,
+        atMs,
+        zone: 0,
+        guarded: false,
+        ducked: false,
+        inRange: true,
+        playerPos: { x: 0, z: 2 },
+        opponentPos: { x, z: -0.5 },
+        playerPunching: false,
+        guardKnown: true,
+        zoneKnown: true,
+        duckKnown: true,
       });
       state.zoneHistory = [entry(state.fightMs - 100, 0), entry(state.fightMs, lateral)];
       fight.game.onAction(punch(wallMs));
       return fight.read();
     };
     expect(result(0)).toMatchObject({ label: '100 × 88' });
-    expect(result(0.3)).toMatchObject({ label: '100 × 100', feedback: { text: 'ADVERSÁRIO ESQUIVOU', kind: 'evaded' },
+    expect(result(0.3)).toMatchObject({
+      label: '100 × 100',
+      feedback: { text: 'ADVERSÁRIO ESQUIVOU', kind: 'evaded' },
     });
   });
 
   it('does not react to a punch until the observation delay has elapsed', () => {
     let rolls = 0;
-    const fight = start({ opponent: 'technical', motionRng: () => { rolls += 1; return 0.999; },
+    const fight = start({
+      opponent: 'technical',
+      motionRng: () => {
+        rolls += 1;
+        return 0.999;
+      },
     });
     fight.run(0.3);
-    fight.game.onAction({ id: 1, timestampMs: wallMs, confidence: 1, trackingState: 'tracked', source: 'cv', type: 'punch-start', hand: 'left',
+    fight.game.onAction({
+      id: 1,
+      timestampMs: wallMs,
+      confidence: 1,
+      trackingState: 'tracked',
+      source: 'cv',
+      type: 'punch-start',
+      hand: 'left',
     });
     fight.run(0.15);
     expect(rolls).toBe(0);
@@ -876,7 +966,9 @@ it('does not accept a pose sample from before tracking was lost after reacquisit
   expect(state.cameraZone).toBe(-1);
 });
 
-it.each([[30, 'player'], [70, 'opponent'],
+it.each([
+  [30, 'player'],
+  [70, 'opponent'],
 ] as const)(
   'orders pre-bell knockouts by their impact timestamps when confirmation is late (%i ms)',
   (playerPeakMs, winner) => {
@@ -887,7 +979,13 @@ it.each([[30, 'player'], [70, 'opponent'],
     internal.ai = {
       ...internal.ai,
       phaseStartedMs: begin,
-      phase: { kind: 'windup', hand: 'right', targetZone: 0, impactAtMs: begin + 50, attackKind: 'straight', target: 'head',
+      phase: {
+        kind: 'windup',
+        hand: 'right',
+        targetZone: 0,
+        impactAtMs: begin + 50,
+        attackKind: 'straight',
+        target: 'head',
       },
     };
     fight.setMatch({ round: 3, roundMsLeft: 100, playerHp: 10, opponentHp: 10 });
@@ -907,7 +1005,14 @@ it('rejects an old punch onset delivered after a tracking pause', () => {
   fight.game.setTracking('TRACKING');
   const state = fight.game as unknown as { punchVisual: { age(hand: 'left'): number } };
   const before = state.punchVisual.age('left');
-  fight.game.onAction({ id: 99, timestampMs: oldAt, confidence: 1, trackingState: 'tracked', source: 'cv', type: 'punch-start', hand: 'left',
+  fight.game.onAction({
+    id: 99,
+    timestampMs: oldAt,
+    confidence: 1,
+    trackingState: 'tracked',
+    source: 'cv',
+    type: 'punch-start',
+    hand: 'left',
   });
   expect(state.punchVisual.age('left')).toBe(before);
 });
@@ -931,7 +1036,14 @@ it('does not restore depth movement from a pose captured before loss', () => {
 it('does not restart the animation from a duplicate punch onset', () => {
   const fight = start();
   fight.run(0.1);
-  const event = { id: 42, timestampMs: wallMs, confidence: 1, trackingState: 'tracked' as const, source: 'cv' as const, type: 'punch-start' as const, hand: 'left' as const,
+  const event = {
+    id: 42,
+    timestampMs: wallMs,
+    confidence: 1,
+    trackingState: 'tracked' as const,
+    source: 'cv' as const,
+    type: 'punch-start' as const,
+    hand: 'left' as const,
   };
   fight.game.onAction(event);
   fight.run(0.1);
@@ -946,7 +1058,16 @@ it('resolves a mid-round knockout after an earlier opponent impact in physical o
   const internal = fight.game as unknown as { fightMs: number; ai: { phase: unknown; phaseStartedMs: number } };
   const begin = internal.fightMs;
   const beginWall = wallMs;
-  internal.ai = { ...internal.ai, phaseStartedMs: begin, phase: { kind: 'windup', hand: 'right', targetZone: 0, impactAtMs: begin + 50, attackKind: 'straight', target: 'head',
+  internal.ai = {
+    ...internal.ai,
+    phaseStartedMs: begin,
+    phase: {
+      kind: 'windup',
+      hand: 'right',
+      targetZone: 0,
+      impactAtMs: begin + 50,
+      attackKind: 'straight',
+      target: 'head',
     },
   };
   fight.setMatch({ playerHp: 10, opponentHp: 10 });
@@ -968,7 +1089,8 @@ it('asks the player to step back when the hips stay out of view, and stops once 
 
 describe('BoxingGame counter signal and trail', () => {
   const trailShown = (game: object) =>
-    (game as unknown as { punchTrail: { root: { children: { visible: boolean }[] } } }).punchTrail.root.children.some((dot) => dot.visible,
+    (game as unknown as { punchTrail: { root: { children: { visible: boolean }[] } } }).punchTrail.root.children.some(
+      (dot) => dot.visible,
     );
 
   it('flags the counter window until the counter lands', () => {
@@ -1035,7 +1157,9 @@ describe('BoxingGame final polish', () => {
     expect(whoosh).toHaveBeenCalledWith(0.45);
   });
 
-  it.each([['heavy', true], ['counter', false],
+  it.each([
+    ['heavy', true],
+    ['counter', false],
   ] as const)('keeps a %s trail after the glove arrives: %s', (tone, shown) => {
     const { game, run } = start();
     run(1);
@@ -1063,9 +1187,16 @@ describe('BoxingGame final polish', () => {
 
 describe('BoxingGame two-phase punch', () => {
   const onset = (): SportActionEvent => ({
-    id: 7, timestampMs: wallMs, confidence: 1, trackingState: 'tracked', source: 'cv', type: 'punch-start', hand: 'right',
+    id: 7,
+    timestampMs: wallMs,
+    confidence: 1,
+    trackingState: 'tracked',
+    source: 'cv',
+    type: 'punch-start',
+    hand: 'right',
   });
-  const glove = (game: object) => (game as unknown as { punchVisual: { age(hand: 'right'): number; held(hand: 'right'): boolean } }).punchVisual;
+  const glove = (game: object) =>
+    (game as unknown as { punchVisual: { age(hand: 'right'): number; held(hand: 'right'): boolean } }).punchVisual;
 
   it('keeps the glove out until a late confirmation lands on it', () => {
     const { game, run } = start();
@@ -1136,11 +1267,26 @@ describe('BoxingGame defense by attack', () => {
 });
 
 describe('BoxingGame rejected punches in a fight', () => {
-  const onset = (id: number): SportActionEvent => ({ id, timestampMs: wallMs, confidence: 1, trackingState: 'tracked', source: 'cv', type: 'punch-start', hand: 'right',
+  const onset = (id: number): SportActionEvent => ({
+    id,
+    timestampMs: wallMs,
+    confidence: 1,
+    trackingState: 'tracked',
+    source: 'cv',
+    type: 'punch-start',
+    hand: 'right',
   });
   const rejected = (reason: 'reach' | 'extension' | 'torso-motion' = 'reach'): SportActionEvent => ({
-    id: 90, timestampMs: wallMs, confidence: 1, trackingState: 'tracked', source: 'cv', type: 'punch-rejected',
-    hand: 'right', reason, onsetTimestampMs: wallMs, measurement: {} as never,
+    id: 90,
+    timestampMs: wallMs,
+    confidence: 1,
+    trackingState: 'tracked',
+    source: 'cv',
+    type: 'punch-rejected',
+    hand: 'right',
+    reason,
+    onsetTimestampMs: wallMs,
+    measurement: {} as never,
   });
 
   it('explains the first rejected attempt and drops its waiting glove', () => {
@@ -1199,5 +1345,4 @@ describe('BoxingGame punch feedback', () => {
     expect(internals.punchVisual.held('right')).toBe(true);
     game.dispose();
   });
-
 });

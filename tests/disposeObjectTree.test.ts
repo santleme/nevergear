@@ -13,9 +13,15 @@ describe('disposeObjectTree', () => {
     let instancedDisposals = 0;
     let batchedDisposals = 0;
     let textureDisposals = 0;
-    instanced.addEventListener('dispose', () => { instancedDisposals += 1; });
-    batched.addEventListener('dispose', () => { batchedDisposals += 1; });
-    texture.addEventListener('dispose', () => { textureDisposals += 1; });
+    instanced.addEventListener('dispose', () => {
+      instancedDisposals += 1;
+    });
+    batched.addEventListener('dispose', () => {
+      batchedDisposals += 1;
+    });
+    texture.addEventListener('dispose', () => {
+      textureDisposals += 1;
+    });
     disposeObjectTree(root);
     expect(instancedDisposals).toBe(1);
     expect(batchedDisposals).toBe(1);

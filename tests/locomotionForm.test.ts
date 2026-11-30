@@ -85,6 +85,7 @@ describe('locomotion form measurement', () => {
     });
     const last = twisted.at(-1)!;
     expect(Math.abs(last.form.torsoTwist)).toBeGreaterThan(0.4);
-    for (const [key, value] of Object.entries(last.form)) if (key !== 'visibility') expect(Number.isFinite(value)).toBe(true);
+    for (const [key, value] of Object.entries(last.form))
+      if (key !== 'visibility') expect(Number.isFinite(value)).toBe(true);
   });
 });

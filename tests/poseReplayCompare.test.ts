@@ -17,15 +17,19 @@ const snapshot = (timestampMs: number): PoseSnapshot => ({
 });
 
 function recording(delegate: Delegate, modelSha256 = MODEL_SHA): PoseRecording {
-  return createPoseRecording([snapshot(0), snapshot(33)], {
-    kind: 'mediapipe',
-    tasksVisionVersion: '0.10.0',
-    modelSha256,
-    delegate,
-    runningMode: 'VIDEO',
-    runtime: { userAgent: 'agent', platform: 'platform' },
-    input: { width: 640, height: 360, rotationDegrees: 0, mirrored: false, sha256: 'c'.repeat(64) },
-  }, 'media-time');
+  return createPoseRecording(
+    [snapshot(0), snapshot(33)],
+    {
+      kind: 'mediapipe',
+      tasksVisionVersion: '0.10.0',
+      modelSha256,
+      delegate,
+      runningMode: 'VIDEO',
+      runtime: { userAgent: 'agent', platform: 'platform' },
+      input: { width: 640, height: 360, rotationDegrees: 0, mirrored: false, sha256: 'c'.repeat(64) },
+    },
+    'media-time',
+  );
 }
 
 describe('pose replay compatibility', () => {
@@ -34,7 +38,9 @@ describe('pose replay compatibility', () => {
   });
 
   it('still blocks comparisons across different model checksums', () => {
-    expect(incompatibleReasons(recording('GPU', MODEL_SHA), recording('GPU', OTHER_MODEL_SHA))).toEqual(['pose model checksum differs']);
+    expect(incompatibleReasons(recording('GPU', MODEL_SHA), recording('GPU', OTHER_MODEL_SHA))).toEqual([
+      'pose model checksum differs',
+    ]);
   });
 
   it('accepts identical configurations', () => {
@@ -44,6 +50,10 @@ describe('pose replay compatibility', () => {
 
 describe('pose replay report', () => {
   it('names the requested, sampled and reference delegates after a GPU run fell back to CPU', () => {
-    expect(delegateContext('GPU', recording('CPU'), recording('GPU'))).toEqual({ requested: 'GPU', sampled: 'CPU', reference: 'GPU' });
+    expect(delegateContext('GPU', recording('CPU'), recording('GPU'))).toEqual({
+      requested: 'GPU',
+      sampled: 'CPU',
+      reference: 'GPU',
+    });
   });
 });

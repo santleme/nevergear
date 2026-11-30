@@ -13,7 +13,11 @@ export function isPerfectJump(jumpRemaining: number): boolean {
   return jumpRemaining > 0 && Math.abs(jumpRemaining - JUMP_DURATION_S / 2) <= PERFECT_WINDOW_S;
 }
 
-export interface Award { points: number; multiplier: number; perfect: boolean }
+export interface Award {
+  points: number;
+  multiplier: number;
+  perfect: boolean;
+}
 
 export class TrackScore {
   private value = 0;

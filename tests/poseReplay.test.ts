@@ -31,7 +31,9 @@ describe('pose recording and replay', () => {
     expect(decoded.firstTimestampMs).toBe(10);
     expect(decoded.lastTimestampMs).toBe(310);
     expect(decoded.frames.map(({ sequence, snapshot }) => [sequence, snapshot.timestampMs])).toEqual([
-      [0, 10], [1, 43], [2, 310],
+      [0, 10],
+      [1, 43],
+      [2, 310],
     ]);
     expect(decoded.frames[1]!.snapshot.worldLandmarks[16]).toEqual(snapshots[1]!.worldLandmarks[16]);
     expect(decoded.frames[2]!.snapshot.landmarks).toEqual([]);
@@ -168,10 +170,14 @@ describe('pose recording and replay', () => {
   });
 
   it('produces the same downstream controls and events when the same recording is replayed twice', () => {
-    const recording = createPoseRecording(Array.from({ length: 20 }, (_, index) => pose(index * 33, {
-      hipRise: index % 6 < 3 ? 0.02 : 0.08,
-      wristLateral: index * 0.002,
-    })));
+    const recording = createPoseRecording(
+      Array.from({ length: 20 }, (_, index) =>
+        pose(index * 33, {
+          hipRise: index % 6 < 3 ? 0.02 : 0.08,
+          wristLateral: index * 0.002,
+        }),
+      ),
+    );
     const playThrough = () => {
       const pipeline = new ActionPipeline();
       const replay = new PoseReplayProvider(recording);
@@ -228,7 +234,9 @@ describe('pose recording and replay', () => {
     expect(() => parsePoseRecording({ ...valid, schemaVersion: 3 })).toThrow(/Unsupported pose recording schema/);
     expect(() => parsePoseRecording({ ...valid, frameCount: 3 })).toThrow(/frameCount/);
     expect(() => parsePoseRecording({ ...valid, lastTimestampMs: 100 })).toThrow(/time bounds/);
-    expect(() => parsePoseRecording({ ...valid, frames: [{ ...valid.frames[0]!, sequence: 1 }, valid.frames[1]] })).toThrow(/sequence/);
+    expect(() =>
+      parsePoseRecording({ ...valid, frames: [{ ...valid.frames[0]!, sequence: 1 }, valid.frames[1]] }),
+    ).toThrow(/sequence/);
   });
 
   it('rejects nonmonotonic timestamps, malformed topology, nonfinite points, and invalid confidence', () => {

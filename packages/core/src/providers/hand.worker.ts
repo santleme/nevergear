@@ -178,7 +178,9 @@ async function processFrame({ bitmap, timestampMs, requestId }: HandWorkerFrame)
       stage: 'detect',
       fatal: !transitioningDelegate,
       requestId,
-      message: transitioningDelegate ? 'Reinicializando em CPU; frame descartado.' : 'HandLandmarker is not initialized',
+      message: transitioningDelegate
+        ? 'Reinicializando em CPU; frame descartado.'
+        : 'HandLandmarker is not initialized',
     } satisfies HandWorkerReply);
     return;
   }
@@ -194,7 +196,13 @@ async function processFrame({ bitmap, timestampMs, requestId }: HandWorkerFrame)
     self.postMessage(
       verdict.ok
         ? ({ type: 'HAND', requestId, timestampMs, hands } satisfies HandWorkerReply)
-        : ({ type: 'ERROR', stage: 'detect', fatal: true, requestId, message: verdict.message } satisfies HandWorkerReply),
+        : ({
+            type: 'ERROR',
+            stage: 'detect',
+            fatal: true,
+            requestId,
+            message: verdict.message,
+          } satisfies HandWorkerReply),
     );
   } catch (error) {
     if (disposed || epoch !== initEpoch) return;

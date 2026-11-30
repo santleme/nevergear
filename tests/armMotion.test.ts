@@ -9,11 +9,21 @@ describe('arm motion', () => {
     const resting = new ArmMotionDetector('right');
     const seen = Array.from({ length: 14 }, (_, i) => moving.update(pose(i * 33, { wristVertical: i * 0.04 })));
     expect(seen.some(Boolean)).toBe(true);
-    expect(Array.from({ length: 30 }, (_, i) => resting.update(pose(i * 33, { wristLateral: i % 2 ? 0.005 : 0 }))).some(Boolean)).toBe(false);
+    expect(
+      Array.from({ length: 30 }, (_, i) => resting.update(pose(i * 33, { wristLateral: i % 2 ? 0.005 : 0 }))).some(
+        Boolean,
+      ),
+    ).toBe(false);
   });
 });
 
-const novice = Object.values(import.meta.glob<string>('./recordings/tenis-CPU-1795795114940.json', { query: '?raw', import: 'default', eager: true }))[0];
+const novice = Object.values(
+  import.meta.glob<string>('./recordings/tenis-CPU-1795795114940.json', {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  }),
+)[0];
 
 describe.skipIf(!novice)('first-time player recording', () => {
   it('sees many of the attempts the stroke detector reads only once', () => {

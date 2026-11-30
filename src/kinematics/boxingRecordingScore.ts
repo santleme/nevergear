@@ -114,9 +114,9 @@ export function scorePunchCueAgreement<T extends PunchConfirmationTime & { kind:
   }
 
   const expectedPunches = punches.filter(({ sequenceResult }) => sequenceResult === 'expected');
-  const matchingConfirmations = expectedPunches.filter((punch) => criterion === 'punch-kind'
-    ? punch.kind === expected
-    : punch.target === expected).length;
+  const matchingConfirmations = expectedPunches.filter((punch) =>
+    criterion === 'punch-kind' ? punch.kind === expected : punch.target === expected,
+  ).length;
   const mismatchedConfirmations = expectedPunches.length - matchingConfirmations;
   const missedConfirmations = Math.max(0, expectedReps - expectedPunches.length);
   return {

@@ -87,7 +87,10 @@ function validatePoint(value: unknown, description: string): asserts value is Po
   assertFinite(value.z, `${description}.z`);
   for (const key of ['visibility', 'presence'] as const) {
     const confidence = value[key];
-    if (confidence !== undefined && (typeof confidence !== 'number' || !Number.isFinite(confidence) || confidence < 0 || confidence > 1)) {
+    if (
+      confidence !== undefined &&
+      (typeof confidence !== 'number' || !Number.isFinite(confidence) || confidence < 0 || confidence > 1)
+    ) {
       throw new RangeError(`${description}.${key} must be between 0 and 1.`);
     }
   }
@@ -103,7 +106,11 @@ function validateLandmarks(value: unknown, description: string): asserts value i
   });
 }
 
-function validateSnapshot(value: unknown, index: number, requireFrameDimensions: boolean): asserts value is PoseSnapshot {
+function validateSnapshot(
+  value: unknown,
+  index: number,
+  requireFrameDimensions: boolean,
+): asserts value is PoseSnapshot {
   const description = `Replay frame ${index} snapshot`;
   if (!isRecord(value)) throw new TypeError(`${description} must be an object.`);
   assertFinite(value.timestampMs, `${description}.timestampMs`);
@@ -147,21 +154,42 @@ function validateSource(value: unknown): asserts value is PoseRecordingSource {
       throw new TypeError('MediaPipe replay source requires a VIDEO or LIVE_STREAM runningMode.');
     }
   }
-  if (value.samplingFps !== undefined && (typeof value.samplingFps !== 'number' || !Number.isFinite(value.samplingFps) || value.samplingFps <= 0)) {
+  if (
+    value.samplingFps !== undefined &&
+    (typeof value.samplingFps !== 'number' || !Number.isFinite(value.samplingFps) || value.samplingFps <= 0)
+  ) {
     throw new RangeError('Replay source samplingFps must be a positive finite number.');
   }
-  if (value.droppedFrameCount !== undefined && (!Number.isInteger(value.droppedFrameCount) || Number(value.droppedFrameCount) < 0)) {
+  if (
+    value.droppedFrameCount !== undefined &&
+    (!Number.isInteger(value.droppedFrameCount) || Number(value.droppedFrameCount) < 0)
+  ) {
     throw new RangeError('Replay source droppedFrameCount must be a non-negative integer.');
   }
-  if (value.runtime !== undefined && (!isRecord(value.runtime) || typeof value.runtime.userAgent !== 'string' || typeof value.runtime.platform !== 'string')) {
+  if (
+    value.runtime !== undefined &&
+    (!isRecord(value.runtime) ||
+      typeof value.runtime.userAgent !== 'string' ||
+      typeof value.runtime.platform !== 'string')
+  ) {
     throw new TypeError('Replay source runtime must include userAgent and platform strings.');
   }
   if (value.input !== undefined) {
     const input = value.input;
-    if (!isRecord(input) || !Number.isInteger(input.width) || Number(input.width) <= 0 || !Number.isInteger(input.height) || Number(input.height) <= 0) {
+    if (
+      !isRecord(input) ||
+      !Number.isInteger(input.width) ||
+      Number(input.width) <= 0 ||
+      !Number.isInteger(input.height) ||
+      Number(input.height) <= 0
+    ) {
       throw new TypeError('Replay source input dimensions must be positive integers.');
     }
-    if (typeof input.rotationDegrees !== 'number' || ![0, 90, 180, 270].includes(input.rotationDegrees) || typeof input.mirrored !== 'boolean') {
+    if (
+      typeof input.rotationDegrees !== 'number' ||
+      ![0, 90, 180, 270].includes(input.rotationDegrees) ||
+      typeof input.mirrored !== 'boolean'
+    ) {
       throw new TypeError('Replay source input rotation or mirrored flag is invalid.');
     }
     if (input.sha256 !== undefined && (typeof input.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(input.sha256))) {
@@ -207,7 +235,10 @@ export function parsePoseRecording(input: unknown): PoseRecording {
     throw new RangeError(`Unsupported pose recording schema version: ${String(value.schemaVersion)}.`);
   }
   const legacyWithoutDimensions = value.schemaVersion === 1;
-  if (value.timestampUnit !== 'ms' || !['performance', 'media-time', 'synthetic'].includes(String(value.timestampClock))) {
+  if (
+    value.timestampUnit !== 'ms' ||
+    !['performance', 'media-time', 'synthetic'].includes(String(value.timestampClock))
+  ) {
     throw new TypeError('Pose recording timestamps require milliseconds and a supported clock domain.');
   }
   if (value.landmarkSchema !== POSE_LANDMARK_SCHEMA) throw new TypeError('Unsupported pose landmark schema.');
@@ -218,7 +249,9 @@ export function parsePoseRecording(input: unknown): PoseRecording {
   // anything else cannot be recovered and the player must re-record.
   const legacyInput = isRecord(value.source) && isRecord(value.source.input) ? value.source.input : undefined;
   if (legacyWithoutDimensions && (!Number.isInteger(legacyInput?.width) || !Number.isInteger(legacyInput?.height))) {
-    throw new RangeError('Pose recording schema version 1 lacks frame dimensions and trusted input geometry; please re-record it.');
+    throw new RangeError(
+      'Pose recording schema version 1 lacks frame dimensions and trusted input geometry; please re-record it.',
+    );
   }
   if (!Array.isArray(value.frames)) throw new TypeError('Pose recording frames must be an array.');
   const rawFrames: unknown[] = value.frames;
@@ -233,14 +266,14 @@ export function parsePoseRecording(input: unknown): PoseRecording {
     const snapshot = frame.snapshot;
     validateSnapshot(snapshot, index, !legacyWithoutDimensions);
     const ownedSnapshot = legacyWithoutDimensions
-      // Every version 1 recording came from the pose-replay harness, which resizes frames to
-      // 640px wide before inference — so the landmarks are normalized against the resized
-      // bitmap, not the source video dimensions stored in the metadata. Reconstructing the
-      // bitmap size with the same proportional rule keeps the aspect correction honest; the
-      // integer rounding is approximate by at most half a pixel. Never write into the caller's
-      // object: the input may be frozen, and a later validation failure must not leave it
-      // partially migrated.
-      ? {
+      ? // Every version 1 recording came from the pose-replay harness, which resizes frames to
+        // 640px wide before inference — so the landmarks are normalized against the resized
+        // bitmap, not the source video dimensions stored in the metadata. Reconstructing the
+        // bitmap size with the same proportional rule keeps the aspect correction honest; the
+        // integer rounding is approximate by at most half a pixel. Never write into the caller's
+        // object: the input may be frozen, and a later validation failure must not leave it
+        // partially migrated.
+        {
           ...snapshot,
           frameWidth: 640,
           frameHeight: Math.round(((legacyInput!.height as number) * 640) / (legacyInput!.width as number)),
@@ -305,4 +338,3 @@ export class PoseReplayProvider {
     this.cursor = 0;
   }
 }
-

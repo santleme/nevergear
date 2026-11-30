@@ -12,9 +12,13 @@ describe('ConstructionSign', () => {
     const root = createRoot(container);
     await act(async () => root.render(<ConstructionSign />));
 
-    expect(container.querySelector('source[media="(prefers-reduced-motion: reduce)"]')?.getAttribute('srcset')).toBe('/images/under-construction-still.png');
+    expect(container.querySelector('source[media="(prefers-reduced-motion: reduce)"]')?.getAttribute('srcset')).toBe(
+      '/images/under-construction-still.png',
+    );
 
-    await act(async () => { container.querySelector('img')?.dispatchEvent(new Event('error')); });
+    await act(async () => {
+      container.querySelector('img')?.dispatchEvent(new Event('error'));
+    });
     expect(container.querySelector('img')).toBeNull();
     expect(container.querySelector('svg')).not.toBeNull();
 

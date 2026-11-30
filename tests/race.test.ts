@@ -1,10 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { COUNTDOWN_S, EFFORT_EXPIRES_S, FRAMED_S, HEADROOM, FRAMING_PATIENCE_S, NO_BODY_ADVICE, Race, RESTART_AFTER_S, RESTART_HOLD_S, WARMUP_RETRIES, WARMUP_S } from '../src/games/athletics/race';
+import {
+  COUNTDOWN_S,
+  EFFORT_EXPIRES_S,
+  FRAMED_S,
+  HEADROOM,
+  FRAMING_PATIENCE_S,
+  NO_BODY_ADVICE,
+  Race,
+  RESTART_AFTER_S,
+  RESTART_HOLD_S,
+  WARMUP_RETRIES,
+  WARMUP_S,
+} from '../src/games/athletics/race';
 
 const RACE_METRES = 100;
 /** The camera sends a reading every frame; `feed` sets the one it keeps sending. */
 const camera = new WeakMap<Race, number>();
-const feed = (race: Race, effort: number) => { camera.set(race, effort); race.setEffort(effort); };
+const feed = (race: Race, effort: number) => {
+  camera.set(race, effort);
+  race.setEffort(effort);
+};
 
 const run = (race: Race, seconds: number, each?: () => void) => {
   for (let i = 0; i < Math.round(seconds * 60); i += 1) {
@@ -25,7 +40,11 @@ const warmedUp = (best: number) => {
   feed(race, 0);
   return race;
 };
-const started = (best = 0.9) => { const race = warmedUp(best); run(race, COUNTDOWN_S); return race; };
+const started = (best = 0.9) => {
+  const race = warmedUp(best);
+  run(race, COUNTDOWN_S);
+  return race;
+};
 const finish = (effort: number) => {
   const race = started();
   feed(race, effort);
@@ -72,7 +91,9 @@ describe('athletics race', () => {
       run(race, FRAMED_S);
       feed(race, 0.8);
       while (race.phase !== 'finished') run(race, 1);
-      expect(race.splits.map((split) => split.metres)).toEqual(Array.from({ length: goal / 100 }, (_, i) => (i + 1) * 100));
+      expect(race.splits.map((split) => split.metres)).toEqual(
+        Array.from({ length: goal / 100 }, (_, i) => (i + 1) * 100),
+      );
       expect(race.finishS).toBe(race.splits.at(-1)!.seconds);
       expect(race.splits.every((split, i, all) => i === 0 || split.seconds > all[i - 1]!.seconds)).toBe(true);
     }
@@ -218,7 +239,9 @@ describe('athletics race', () => {
     const names = race.standings.map((runner) => runner.name);
     expect(names[0]).toBe('Você');
     expect(names).toHaveLength(4);
-    expect(race.standings.map((runner) => runner.timeS)).toEqual([...race.standings.map((runner) => runner.timeS)].sort((a, b) => a - b));
+    expect(race.standings.map((runner) => runner.timeS)).toEqual(
+      [...race.standings.map((runner) => runner.timeS)].sort((a, b) => a - b),
+    );
   });
 
   it('keeps a rival ahead when both cross in the same step and the rival crossed first', () => {
@@ -246,10 +269,11 @@ describe('athletics race', () => {
   it('runs again only when hands are lowered and then held up after the result', () => {
     const race = started();
     let atMs = 0;
-    const hold = (raised: boolean, seconds: number) => run(race, seconds, () => {
-      atMs += 1000 / 60;
-      race.setHandsRaised(raised, atMs);
-    });
+    const hold = (raised: boolean, seconds: number) =>
+      run(race, seconds, () => {
+        atMs += 1000 / 60;
+        race.setHandsRaised(raised, atMs);
+      });
     feed(race, 0.9);
     hold(true, 90); // still pumping across the line
     expect(race.restart01).toBe(0);
@@ -283,7 +307,6 @@ describe('athletics race', () => {
     run(race, 0.4);
     expect(race.speed).toBeGreaterThan(speed * 0.7);
   });
-
 });
 
 it('gives rivals distinct starts and slows them gradually late in a long race', () => {
@@ -332,18 +355,23 @@ describe('rival race results', () => {
 
   it('uses an injected RNG once per runner and reproduces their results', () => {
     let draws = 0;
-    const rng = () => { draws += 1; return 0.25; };
+    const rng = () => {
+      draws += 1;
+      return 0.25;
+    };
     const first = new Race(200, rng);
     const second = new Race(200, rng);
     expect(draws).toBe(6);
     const other = new Race(200, () => 0.75);
-    for (const race of [first, second, other]) { race.phase = 'racing'; run(race, 50); }
+    for (const race of [first, second, other]) {
+      race.phase = 'racing';
+      run(race, 50);
+    }
     expect(draws).toBe(6); // Stepping must not consume new randomness.
     expect(first.rivals.map((r) => r.finishS)).toEqual(second.rivals.map((r) => r.finishS));
     expect(first.rivals.map((r) => r.finishS)).not.toEqual(other.rivals.map((r) => r.finishS));
   });
 });
-
 
 describe('rival profiles', () => {
   it.each([100, 200, 400] as const)('stays finite, monotone and stable across time steps in %i m', (goal) => {
@@ -365,7 +393,9 @@ describe('rival profiles', () => {
       return race.rivals.map((rival) => rival.finishS!);
     });
     for (let index = 0; index < 3; index += 1) {
-      expect(Math.max(...finishTimes.map((times) => times[index]!)) - Math.min(...finishTimes.map((times) => times[index]!))).toBeLessThan(0.02);
+      expect(
+        Math.max(...finishTimes.map((times) => times[index]!)) - Math.min(...finishTimes.map((times) => times[index]!)),
+      ).toBeLessThan(0.02);
     }
   });
 
@@ -389,7 +419,7 @@ describe('race timing boundaries', () => {
     expect(rival.distance).toBeCloseTo(0, 12);
     race.step(0.01);
     // Integral of pace * (t - reaction) / acceleration over 10 ms.
-    const expected = rival.pace * 0.01 ** 2 / (2 * rival.accelerationS);
+    const expected = (rival.pace * 0.01 ** 2) / (2 * rival.accelerationS);
     expect(rival.distance).toBeCloseTo(expected, 10);
     const straddled = new Race();
     straddled.phase = 'racing';

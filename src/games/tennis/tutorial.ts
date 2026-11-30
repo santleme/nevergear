@@ -10,13 +10,41 @@ const DEFAULT_TRAVEL = 1.9;
 
 type Side = 'forehand' | 'backhand';
 type StepKind = 'swings' | 'other-side' | 'toss' | 'serve';
-const oppositeHand = (hand: Hand): Hand => hand === 'left' ? 'right' : 'left';
+const oppositeHand = (hand: Hand): Hand => (hand === 'left' ? 'right' : 'left');
 
-const STEPS: readonly { kind: StepKind; needed: number; title: { pt: string; en: string }; hint: { pt: string; en: string } }[] = [
-  { kind: 'swings', needed: 3, title: { pt: 'Dê 3 raquetadas', en: 'Swing the racket 3 times' }, hint: { pt: 'Mostre o braço inteiro e bata de um lado ao outro', en: 'Show your whole arm and swing from side to side' } },
-  { kind: 'other-side', needed: 2, title: { pt: 'Agora do outro lado', en: 'Now from the other side' }, hint: { pt: 'Comece com o braço do lado contrário', en: 'Start with the arm on the opposite side' } },
-  { kind: 'toss', needed: 2, title: { pt: 'Lance a bola com uma mão', en: 'Toss the ball with one hand' }, hint: { pt: 'Suba uma das mãos até a altura do rosto', en: 'Raise either hand to face height' } },
-  { kind: 'serve', needed: 2, title: { pt: 'Saque: lance e bata', en: 'Serve: toss and hit' }, hint: { pt: 'Uma mão lança, a outra bate', en: 'Toss with one hand and hit with the other' } },
+const STEPS: readonly {
+  kind: StepKind;
+  needed: number;
+  title: { pt: string; en: string };
+  hint: { pt: string; en: string };
+}[] = [
+  {
+    kind: 'swings',
+    needed: 3,
+    title: { pt: 'Dê 3 raquetadas', en: 'Swing the racket 3 times' },
+    hint: {
+      pt: 'Mostre o braço inteiro e bata de um lado ao outro',
+      en: 'Show your whole arm and swing from side to side',
+    },
+  },
+  {
+    kind: 'other-side',
+    needed: 2,
+    title: { pt: 'Agora do outro lado', en: 'Now from the other side' },
+    hint: { pt: 'Comece com o braço do lado contrário', en: 'Start with the arm on the opposite side' },
+  },
+  {
+    kind: 'toss',
+    needed: 2,
+    title: { pt: 'Lance a bola com uma mão', en: 'Toss the ball with one hand' },
+    hint: { pt: 'Suba uma das mãos até a altura do rosto', en: 'Raise either hand to face height' },
+  },
+  {
+    kind: 'serve',
+    needed: 2,
+    title: { pt: 'Saque: lance e bata', en: 'Serve: toss and hit' },
+    hint: { pt: 'Uma mão lança, a outra bate', en: 'Toss with one hand and hit with the other' },
+  },
 ];
 
 /**
@@ -34,12 +62,20 @@ export class TennisTutorial {
   private readonly serveHands: Hand[] = [];
   private readonly sides: Side[] = [];
 
-  constructor(language: Lang = 'pt') { this.language = language; }
+  constructor(language: Lang = 'pt') {
+    this.language = language;
+  }
 
-  setLanguage(language: Lang): void { this.language = language; }
+  setLanguage(language: Lang): void {
+    this.language = language;
+  }
 
-  get done(): boolean { return this.index >= STEPS.length; }
-  get step(): StepKind | undefined { return STEPS[this.index]?.kind; }
+  get done(): boolean {
+    return this.index >= STEPS.length;
+  }
+  get step(): StepKind | undefined {
+    return STEPS[this.index]?.kind;
+  }
   get racketHand(): Hand {
     const fromServes = this.majorityHand(this.serveHands);
     return fromServes ?? this.majorityHand(this.hands) ?? 'right';
@@ -56,22 +92,36 @@ export class TennisTutorial {
     return Math.min(DEFAULT_TRAVEL, Math.max(LEARNING_TRAVEL, sorted[sorted.length >> 1]! * 0.75));
   }
 
-  get stepCount(): number { return STEPS.length; }
-  get stepIndex(): number { return Math.min(this.index, STEPS.length - 1); }
+  get stepCount(): number {
+    return STEPS.length;
+  }
+  get stepIndex(): number {
+    return Math.min(this.index, STEPS.length - 1);
+  }
   get progress01(): number {
     const step = STEPS[this.index];
     return step ? this.count / step.needed : 1;
   }
 
   /** The serve step has a ball in the air, waiting for the stroke. */
-  get tossed(): boolean { return this.tossedWith !== undefined; }
+  get tossed(): boolean {
+    return this.tossedWith !== undefined;
+  }
 
   get text(): HudBanner & { detail: string } {
     const step = STEPS[this.index];
-    if (!step) return this.language === 'en' ? { title: 'Ready!', detail: "Let's play", tone: 'ready' } : { title: 'Pronto!', detail: 'Vamos jogar', tone: 'ready' };
-    const cue = step.kind === 'swings' ? 'swing-forehand'
-      : step.kind === 'other-side' ? (this.usualSide === 'forehand' ? 'swing-backhand' : 'swing-forehand')
-      : step.kind;
+    if (!step)
+      return this.language === 'en'
+        ? { title: 'Ready!', detail: "Let's play", tone: 'ready' }
+        : { title: 'Pronto!', detail: 'Vamos jogar', tone: 'ready' };
+    const cue =
+      step.kind === 'swings'
+        ? 'swing-forehand'
+        : step.kind === 'other-side'
+          ? this.usualSide === 'forehand'
+            ? 'swing-backhand'
+            : 'swing-forehand'
+          : step.kind;
     const guideHand = step.kind === 'serve' ? this.serveRacketHand : this.racketHand;
     return {
       title: step.title[this.language],
@@ -123,7 +173,9 @@ export class TennisTutorial {
     this.idleS += dt;
   }
 
-  skip(): void { this.index = STEPS.length; }
+  skip(): void {
+    this.index = STEPS.length;
+  }
 
   private advance(): boolean {
     this.count += 1;

@@ -166,7 +166,12 @@ describe('MediaPipe worker GPU-to-CPU fallback', () => {
     const dispatch = async (data: WorkerRequest) => {
       await worker.onmessage!({ data } as MessageEvent<WorkerRequest>);
     };
-    await dispatch({ type: 'INIT', delegate: 'CPU', wasmBaseUrl: '/mediapipe/wasm-1.2.3', modelUrl: '/mediapipe/pose.task' });
+    await dispatch({
+      type: 'INIT',
+      delegate: 'CPU',
+      wasmBaseUrl: '/mediapipe/wasm-1.2.3',
+      modelUrl: '/mediapipe/pose.task',
+    });
     const bitmap = { width: 640, height: 480, close: vi.fn() } as unknown as ImageBitmap;
     await dispatch({ type: 'FRAME', bitmap, requestId: 1, captureEpoch: 1, timestampMs: 0 });
 
@@ -176,21 +181,19 @@ describe('MediaPipe worker GPU-to-CPU fallback', () => {
   it('warms up the CPU pose fallback graph only once when GPU initialization fails', async () => {
     const detectCalls: number[] = [];
     let lastTimestamp = Number.NEGATIVE_INFINITY;
-    mediaPipe.createFromOptions
-      .mockRejectedValueOnce(new Error('GPU init failed.'))
-      .mockResolvedValueOnce({
-        close: vi.fn(),
-        detectForVideo: vi.fn((_source?: unknown, timestampMs?: number) => {
-          if (typeof timestampMs === 'number') {
-            if (timestampMs <= lastTimestamp) {
-              throw new Error(`Non-monotonic timestamp ${timestampMs} after ${lastTimestamp}`);
-            }
-            lastTimestamp = timestampMs;
-            detectCalls.push(timestampMs);
+    mediaPipe.createFromOptions.mockRejectedValueOnce(new Error('GPU init failed.')).mockResolvedValueOnce({
+      close: vi.fn(),
+      detectForVideo: vi.fn((_source?: unknown, timestampMs?: number) => {
+        if (typeof timestampMs === 'number') {
+          if (timestampMs <= lastTimestamp) {
+            throw new Error(`Non-monotonic timestamp ${timestampMs} after ${lastTimestamp}`);
           }
-          return { landmarks: [], worldLandmarks: [] };
-        }),
-      });
+          lastTimestamp = timestampMs;
+          detectCalls.push(timestampMs);
+        }
+        return { landmarks: [], worldLandmarks: [] };
+      }),
+    });
     vi.stubGlobal(
       'OffscreenCanvas',
       class {
@@ -204,7 +207,12 @@ describe('MediaPipe worker GPU-to-CPU fallback', () => {
     const dispatch = async (data: WorkerRequest) => {
       await worker.onmessage!({ data } as MessageEvent<WorkerRequest>);
     };
-    await dispatch({ type: 'INIT', delegate: 'GPU', wasmBaseUrl: '/mediapipe/wasm-1.2.3', modelUrl: '/mediapipe/pose.task' });
+    await dispatch({
+      type: 'INIT',
+      delegate: 'GPU',
+      wasmBaseUrl: '/mediapipe/wasm-1.2.3',
+      modelUrl: '/mediapipe/pose.task',
+    });
     const bitmap = { width: 640, height: 480, close: vi.fn() } as unknown as ImageBitmap;
     await dispatch({ type: 'FRAME', bitmap, requestId: 1, captureEpoch: 1, timestampMs: 0 });
 
@@ -217,21 +225,19 @@ describe('MediaPipe worker GPU-to-CPU fallback', () => {
   it('warms up the CPU hand fallback graph only once when GPU initialization fails', async () => {
     const detectCalls: number[] = [];
     let lastTimestamp = Number.NEGATIVE_INFINITY;
-    mediaPipe.createFromOptions
-      .mockRejectedValueOnce(new Error('GPU init failed.'))
-      .mockResolvedValueOnce({
-        close: vi.fn(),
-        detectForVideo: vi.fn((_source?: unknown, timestampMs?: number) => {
-          if (typeof timestampMs === 'number') {
-            if (timestampMs <= lastTimestamp) {
-              throw new Error(`Non-monotonic timestamp ${timestampMs} after ${lastTimestamp}`);
-            }
-            lastTimestamp = timestampMs;
-            detectCalls.push(timestampMs);
+    mediaPipe.createFromOptions.mockRejectedValueOnce(new Error('GPU init failed.')).mockResolvedValueOnce({
+      close: vi.fn(),
+      detectForVideo: vi.fn((_source?: unknown, timestampMs?: number) => {
+        if (typeof timestampMs === 'number') {
+          if (timestampMs <= lastTimestamp) {
+            throw new Error(`Non-monotonic timestamp ${timestampMs} after ${lastTimestamp}`);
           }
-          return { landmarks: [], worldLandmarks: [], handedness: [] };
-        }),
-      });
+          lastTimestamp = timestampMs;
+          detectCalls.push(timestampMs);
+        }
+        return { landmarks: [], worldLandmarks: [], handedness: [] };
+      }),
+    });
     vi.stubGlobal(
       'OffscreenCanvas',
       class {
@@ -245,7 +251,12 @@ describe('MediaPipe worker GPU-to-CPU fallback', () => {
     const dispatch = async (data: HandWorkerRequest) => {
       await worker.onmessage!({ data } as MessageEvent<HandWorkerRequest>);
     };
-    await dispatch({ type: 'INIT', delegate: 'GPU', wasmBaseUrl: '/mediapipe/wasm-1.2.3', modelUrl: '/mediapipe/hand.task' });
+    await dispatch({
+      type: 'INIT',
+      delegate: 'GPU',
+      wasmBaseUrl: '/mediapipe/wasm-1.2.3',
+      modelUrl: '/mediapipe/hand.task',
+    });
     const bitmap = { close: vi.fn() } as unknown as ImageBitmap;
     await dispatch({ type: 'FRAME', bitmap, requestId: 1, timestampMs: 0 });
 
@@ -331,7 +342,10 @@ describe('MediaPipe worker GPU-to-CPU fallback', () => {
     type MockTask = Awaited<ReturnType<typeof mediaPipe.createFromOptions>>;
     let resolveFirst!: (task: MockTask) => void;
     const lateTask: MockTask = { close: vi.fn(), detectForVideo: vi.fn(() => ({ landmarks: [], worldLandmarks: [] })) };
-    const activeTask: MockTask = { close: vi.fn(), detectForVideo: vi.fn(() => ({ landmarks: [], worldLandmarks: [] })) };
+    const activeTask: MockTask = {
+      close: vi.fn(),
+      detectForVideo: vi.fn(() => ({ landmarks: [], worldLandmarks: [] })),
+    };
     mediaPipe.createFromOptions
       .mockImplementationOnce(
         () =>

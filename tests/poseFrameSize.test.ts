@@ -10,7 +10,9 @@ class FakeWorker {
   readonly transfers: Transferable[][] = [];
   throwOnFrame = false;
 
-  constructor() { FakeWorker.instance = this; }
+  constructor() {
+    FakeWorker.instance = this;
+  }
 
   postMessage(message: WorkerRequest, transfer: Transferable[] = []): void {
     if (message.type === 'FRAME' && this.throwOnFrame) throw new Error('DataCloneError');
@@ -31,8 +33,13 @@ function makeVideo(videoWidth: number) {
   return {
     videoWidth,
     readyState: 2,
-    requestVideoFrameCallback: (next: (now: number) => void) => { callback = next; return 1; },
-    cancelVideoFrameCallback: () => { callback = undefined; },
+    requestVideoFrameCallback: (next: (now: number) => void) => {
+      callback = next;
+      return 1;
+    },
+    cancelVideoFrameCallback: () => {
+      callback = undefined;
+    },
     async fireFrame(now: number) {
       callback?.(now);
       await Promise.resolve();

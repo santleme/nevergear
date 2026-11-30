@@ -58,7 +58,8 @@ describe('BodyDodgeDetector', () => {
 
   it('is not fooled by stepping aside or away', () => {
     const detector = rested();
-    for (let i = 0; i <= 20; i += 1) expect(detector.update(body({ x: 0.5 + i * 0.01 }))).toEqual({ zone: 0, duck: false });
+    for (let i = 0; i <= 20; i += 1)
+      expect(detector.update(body({ x: 0.5 + i * 0.01 }))).toEqual({ zone: 0, duck: false });
     expect(hold(detector, { x: 0.7, scale: 0.8 }, 4)).toEqual({ zone: 0, duck: false });
   });
 

@@ -34,30 +34,39 @@ export class JumpDetector {
   /** How high the last jump went above the ground. */
   private height = 0;
 
-  get suppressesCadence(): boolean { return this.now - this.lastJumpAt < AIRBORNE_MS; }
+  get suppressesCadence(): boolean {
+    return this.now - this.lastJumpAt < AIRBORNE_MS;
+  }
 
   update(sample: TorsoVerticalSample): boolean {
     this.now = sample.timestampMs;
-    const before = this.samples.filter((old) => this.now - old.timestampMs >= BASELINE_TO_MS && this.now - old.timestampMs <= BASELINE_FROM_MS);
+    const before = this.samples.filter(
+      (old) => this.now - old.timestampMs >= BASELINE_TO_MS && this.now - old.timestampMs <= BASELINE_FROM_MS,
+    );
     this.samples = [...this.samples.filter((old) => this.now - old.timestampMs <= BASELINE_FROM_MS), sample];
     if (before.length < MIN_BASELINE_SAMPLES) return false;
     const { left, right, width } = sample.shoulders;
     const lefts = before.map((old) => old.shoulders.left);
     const rights = before.map((old) => old.shoulders.right);
     // Image y grows downward: rising is a baseline minus the current height, and the ground is a high y.
-    const ground = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length * GROUND_PERCENTILE)]!;
+    const ground = (values: number[]) =>
+      [...values].sort((a, b) => a - b)[Math.floor(values.length * GROUND_PERCENTILE)]!;
     const aboveTypical = Math.min(median(lefts) - left, median(rights) - right) / width;
     const aboveGround = Math.min(ground(lefts) - left, ground(rights) - right) / width;
 
     const heads = before.map((old) => old.shoulders.head);
-    const headRose = (baseline: number, rise: number) => !((baseline - sample.shoulders.head) / width < rise * HEAD_RISE_RATIO);
+    const headRose = (baseline: number, rise: number) =>
+      !((baseline - sample.shoulders.head) / width < rise * HEAD_RISE_RATIO);
 
     const since = this.now - this.lastJumpAt;
     if (since < PEAK_WINDOW_MS) this.height = Math.max(this.height, aboveGround);
     if (aboveGround < LANDED_RISE_SW) this.landed = true;
-    const again = since >= FOLLOW_UP_REFRACTORY_MS && since <= FOLLOW_UP_MS && this.landed
-      && aboveGround >= Math.max(JUMP_MIN_RISE_SW, this.height * FOLLOW_UP_HEIGHT_RATIO)
-      && headRose(ground(heads), aboveGround);
+    const again =
+      since >= FOLLOW_UP_REFRACTORY_MS &&
+      since <= FOLLOW_UP_MS &&
+      this.landed &&
+      aboveGround >= Math.max(JUMP_MIN_RISE_SW, this.height * FOLLOW_UP_HEIGHT_RATIO) &&
+      headRose(ground(heads), aboveGround);
     const fresh = since >= REFRACTORY_MS && aboveTypical >= JUMP_MIN_RISE_SW && headRose(median(heads), aboveTypical);
     if (!again && !fresh) return false;
     this.lastJumpAt = this.now;

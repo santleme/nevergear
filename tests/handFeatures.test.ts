@@ -97,10 +97,14 @@ describe('hand feature canonicalization', () => {
       { ...syntheticHand({ handedness: 'right', screenX: 0.3 }), handedness: 'left', handednessScore: 0.2 },
     ];
     const ambiguous = extractor.extract({ timestampMs: 100, hands: ambiguousHands });
-    expect(ambiguous.every(({ imageVelocity, landmarkVelocities }) =>
-      imageVelocity.x === 0 && imageVelocity.y === 0 &&
-      landmarkVelocities.every(({ x, y, z }) => x === 0 && y === 0 && z === 0),
-    )).toBe(true);
+    expect(
+      ambiguous.every(
+        ({ imageVelocity, landmarkVelocities }) =>
+          imageVelocity.x === 0 &&
+          imageVelocity.y === 0 &&
+          landmarkVelocities.every(({ x, y, z }) => x === 0 && y === 0 && z === 0),
+      ),
+    ).toBe(true);
 
     const recovered = extractor.extract({
       timestampMs: 200,

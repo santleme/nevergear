@@ -3,7 +3,10 @@ import test from 'node:test';
 import { classify, createGovernor, parseSaved, reusableLevel } from '../src/lib/quality.ts';
 
 const good = { cores: 8, memory: 8, renderer: 'GPU' };
-const run = (governor, ms, seconds) => { for (let t = 0; t < seconds * 1000; t += ms) governor.sample(ms); return governor.level; };
+const run = (governor, ms, seconds) => {
+  for (let t = 0; t < seconds * 1000; t += ms) governor.sample(ms);
+  return governor.level;
+};
 
 test('the measurement decides; hardware only imposes a ceiling', () => {
   assert.equal(classify(3, good), 5);

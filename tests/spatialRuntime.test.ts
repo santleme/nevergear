@@ -27,7 +27,9 @@ class ReadyPoseWorker {
   postMessage(message: WorkerRequest): void {
     this.sent.push(message);
     if (message.type === 'INIT') {
-      queueMicrotask(() => this.onmessage?.({ data: { type: 'READY', delegate: message.delegate } } as MessageEvent<WorkerReply>));
+      queueMicrotask(() =>
+        this.onmessage?.({ data: { type: 'READY', delegate: message.delegate } } as MessageEvent<WorkerReply>),
+      );
     }
   }
 
@@ -224,7 +226,11 @@ describe('SpatialRuntime context switching', () => {
     const video = makeVideo();
     const hand = new CapturingHandClient();
     const poseClient = new FakePoseClient();
-    const { runtime, onObservation } = makeRuntime(video, () => hand, () => poseClient);
+    const { runtime, onObservation } = makeRuntime(
+      video,
+      () => hand,
+      () => poseClient,
+    );
 
     await expect(runtime.activate('hand')).resolves.toBe(true);
 
@@ -326,7 +332,11 @@ describe('SpatialRuntime context switching', () => {
     const hand = new FakeHandClient();
     hand.throwOnProcessFrame = true;
     const poseClient = new FakePoseClient();
-    const { runtime, onStatus } = makeRuntime(video, () => hand, () => poseClient);
+    const { runtime, onStatus } = makeRuntime(
+      video,
+      () => hand,
+      () => poseClient,
+    );
     const bitmap = { close: vi.fn() } as unknown as ImageBitmap;
     const createImageBitmapMock = vi.fn(async () => bitmap);
     vi.stubGlobal('createImageBitmap', createImageBitmapMock);
@@ -337,11 +347,7 @@ describe('SpatialRuntime context switching', () => {
 
     expect(hand.frames).toHaveLength(1);
     expect(bitmap.close).toHaveBeenCalledOnce();
-    expect(onStatus).toHaveBeenCalledWith(
-      'hand',
-      'error',
-      'adapter failed before accepting the frame',
-    );
+    expect(onStatus).toHaveBeenCalledWith('hand', 'error', 'adapter failed before accepting the frame');
     runtime.dispose();
   });
 
@@ -387,11 +393,11 @@ describe('SpatialRuntime context switching', () => {
       () => clients.shift()!,
       () => poseClient,
     );
-    const bitmaps = [
-      { close: vi.fn() } as unknown as ImageBitmap,
-      { close: vi.fn() } as unknown as ImageBitmap,
-    ];
-    vi.stubGlobal('createImageBitmap', vi.fn(async () => bitmaps.shift()!));
+    const bitmaps = [{ close: vi.fn() } as unknown as ImageBitmap, { close: vi.fn() } as unknown as ImageBitmap];
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => bitmaps.shift()!),
+    );
 
     await runtime.activate('hand');
     video.fireFrame(10);

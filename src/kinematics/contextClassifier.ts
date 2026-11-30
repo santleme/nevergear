@@ -164,9 +164,7 @@ export class ContextClassifier {
     }
 
     const confidence01 =
-      signature === undefined ||
-      this.lastTrackedAt === undefined ||
-      now - this.lastTrackedAt > this.options.lostDecayMs
+      signature === undefined || this.lastTrackedAt === undefined || now - this.lastTrackedAt > this.options.lostDecayMs
         ? 0
         : winner
           ? clamp(winner.score) * clamp(margin * 2)
@@ -313,7 +311,11 @@ export class ContextClassifier {
    * high enough that rhythmic arm pumping while running does not register. The burst is lateral
    * (racket arc) or forward (punch) by which axis dominates the velocity at the peak frame.
    */
-  private wristBursts(frames: readonly CanonicalBodyFeatures[]): { lateral: number; forward: number; peakSpeed: number } {
+  private wristBursts(frames: readonly CanonicalBodyFeatures[]): {
+    lateral: number;
+    forward: number;
+    peakSpeed: number;
+  } {
     let active = false;
     let burstPeak = 0;
     let peakLateralRatio = 0;
@@ -360,8 +362,7 @@ export class ContextClassifier {
     // case — running with natural arm pump — undetectable, while pure swinging/striking produce
     // no coherent knee alternation and lose the margin competition on their own.
     const running =
-      clamp((s.stepsPerMin - RUNNING_MIN_SPM) / (RUNNING_FULL_SPM - RUNNING_MIN_SPM)) *
-      (0.4 + 0.6 * s.stepCoherence01);
+      clamp((s.stepsPerMin - RUNNING_MIN_SPM) / (RUNNING_FULL_SPM - RUNNING_MIN_SPM)) * (0.4 + 0.6 * s.stepCoherence01);
     // Dividing by three keeps a single isolated burst below enterScore: one burst is 0.33,
     // so committing takes repeated events rather than one event lingering in the window.
     const swinging = clamp(s.lateralBursts / 3);

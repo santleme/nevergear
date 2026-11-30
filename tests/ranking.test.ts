@@ -7,7 +7,11 @@ describe('personal ranking', () => {
   });
 
   it('keeps only the top five and marks a run that missed it', () => {
-    expect(rankRun([500, 400, 300, 200, 100], 50)).toEqual({ points: 50, ranking: [500, 400, 300, 200, 100], position: undefined });
+    expect(rankRun([500, 400, 300, 200, 100], 50)).toEqual({
+      points: 50,
+      ranking: [500, 400, 300, 200, 100],
+      position: undefined,
+    });
   });
 
   it('ignores corrupted storage', () => {

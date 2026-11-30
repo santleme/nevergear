@@ -30,7 +30,16 @@ export function summarize(frames: readonly PoseSnapshot[]) {
     profile = calibrator.update(snapshot, pipeline.laneZone) ?? profile;
     const { controls, rawEffort } = pipeline.update(snapshot, profile);
     const current = segmentAt(snapshot.timestampMs - first);
-    return current ? [{ kind: current.segment.kind, intoS: current.segment.seconds - current.remainingMs / 1000, moving: controls.sprintSpeed01 > 0, effort: rawEffort }] : [];
+    return current
+      ? [
+          {
+            kind: current.segment.kind,
+            intoS: current.segment.seconds - current.remainingMs / 1000,
+            moving: controls.sprintSpeed01 > 0,
+            effort: rawEffort,
+          },
+        ]
+      : [];
   });
   const share = (kinds: SegmentKind[], fromS = 0) => {
     const chosen = rows.filter((row) => kinds.includes(row.kind) && row.intoS >= fromS);
@@ -61,9 +70,20 @@ export function replayTrack(frames: readonly PoseSnapshot[]): SegmentScore[] {
   const pipeline = new ActionPipeline();
   const calibrator = new AdaptiveCalibrator();
   let profile: CalibrationProfile | undefined;
-  const scores = TRACK_RECORDING_SCRIPT.map(({ kind }) => ({ kind, frames: 0, steps: 0, jumps: 0, moving: 0, laneFrames: 0, laneHits: 0 } as {
-    kind: SegmentKind; frames: number; steps: number; jumps: number; moving: number; laneFrames: number; laneHits: number; firstMovingS?: number; firstStillS?: number;
-  }));
+  const scores = TRACK_RECORDING_SCRIPT.map(
+    ({ kind }) =>
+      ({ kind, frames: 0, steps: 0, jumps: 0, moving: 0, laneFrames: 0, laneHits: 0 }) as {
+        kind: SegmentKind;
+        frames: number;
+        steps: number;
+        jumps: number;
+        moving: number;
+        laneFrames: number;
+        laneHits: number;
+        firstMovingS?: number;
+        firstStillS?: number;
+      },
+  );
   const first = frames[0]?.timestampMs ?? 0;
   for (const snapshot of frames) {
     profile = calibrator.update(snapshot, pipeline.laneZone) ?? profile;

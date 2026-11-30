@@ -5,14 +5,22 @@ const WIDTH = 0.2;
 /** Arms swinging in opposition `hz` times a second, `armSw` shoulder widths each way, and a head bounce. */
 function level({ hz = 0, armSw = 0, bounceSw = 0, hands = true, jitterSw = 0 }) {
   const meter = new IntensityMeter();
-  let value = 0, seed = 1;
-  const noise = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return (seed / 4294967296 - 0.5) * 2 * jitterSw * WIDTH; };
+  let value = 0,
+    seed = 1;
+  const noise = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return (seed / 4294967296 - 0.5) * 2 * jitterSw * WIDTH;
+  };
   for (let t = 0; t <= 5000; t += 33) {
     const swing = armSw * WIDTH * Math.sin((2 * Math.PI * hz * t) / 1000);
     const y = bounceSw * WIDTH * Math.sin((2 * Math.PI * hz * 2 * t) / 1000);
     value = meter.update(t, {
-      head: 0.3 + y + noise(), shoulders: 0.5 + y, width: WIDTH, x: 0,
-      leftWrist: hands ? 0.8 + y + swing + noise() : Number.NaN, rightWrist: hands ? 0.8 + y - swing + noise() : Number.NaN,
+      head: 0.3 + y + noise(),
+      shoulders: 0.5 + y,
+      width: WIDTH,
+      x: 0,
+      leftWrist: hands ? 0.8 + y + swing + noise() : Number.NaN,
+      rightWrist: hands ? 0.8 + y - swing + noise() : Number.NaN,
     });
   }
   return value;
@@ -21,7 +29,12 @@ function level({ hz = 0, armSw = 0, bounceSw = 0, hands = true, jitterSw = 0 }) 
 it('adds the torso lateral speed to the effort while the gate is open', () => {
   const meter = new IntensityMeter();
   const body = (t: number, lateralAmplitude: number) => ({
-    head: 0.3, shoulders: 0.5, width: WIDTH, x: lateralAmplitude * Math.sin((2 * Math.PI * 2 * t) / 1000), leftWrist: 0.8, rightWrist: 0.8,
+    head: 0.3,
+    shoulders: 0.5,
+    width: WIDTH,
+    x: lateralAmplitude * Math.sin((2 * Math.PI * 2 * t) / 1000),
+    leftWrist: 0.8,
+    rightWrist: 0.8,
   });
   let still = 0;
   for (let t = 0; t <= 3000; t += 33) still = meter.update(t, body(t, 0), true);
@@ -60,11 +73,18 @@ describe('running intensity', () => {
     // A compact running sway: 0.075 shoulder widths of amplitude at 2 Hz. Vertical torso and
     // wrist channels are intentionally flat, as in a tired but still rhythmic run in place.
     for (let t = 0; t <= 5000; t += 75) {
-      effort = meter.update(t, {
-        head: 0.3, shoulders: 0.5, width: WIDTH,
-        x: 0.075 * WIDTH * Math.sin((2 * Math.PI * 2 * t) / 1000),
-        leftWrist: 0.8, rightWrist: 0.8,
-      }, true);
+      effort = meter.update(
+        t,
+        {
+          head: 0.3,
+          shoulders: 0.5,
+          width: WIDTH,
+          x: 0.075 * WIDTH * Math.sin((2 * Math.PI * 2 * t) / 1000),
+          leftWrist: 0.8,
+          rightWrist: 0.8,
+        },
+        true,
+      );
     }
     expect(effort).toBeGreaterThan(0.2);
   });
@@ -96,7 +116,14 @@ describe('running intensity', () => {
     let value = 0;
     for (let t = 0; t <= 4000; t += 33) {
       const swing = 0.1 * Math.sin((2 * Math.PI * 1.4 * t) / 1000);
-      value = meter.update(t, { head: 0.3, shoulders: 0.5, width: WIDTH, x: 0, leftWrist: 0.8 + swing, rightWrist: 0.8 - swing });
+      value = meter.update(t, {
+        head: 0.3,
+        shoulders: 0.5,
+        width: WIDTH,
+        x: 0,
+        leftWrist: 0.8 + swing,
+        rightWrist: 0.8 - swing,
+      });
     }
     const after = meter.update(4200);
     expect(after).toBeGreaterThan(value * 0.6);
@@ -108,11 +135,18 @@ it('measures lateral effort when the head and both wrists are hidden', () => {
   const meter = new IntensityMeter();
   let effort = 0;
   for (let t = 0; t <= 5000; t += 33) {
-    effort = meter.update(t, {
-      head: Number.NaN, shoulders: 0.5, width: WIDTH,
-      x: 0.075 * WIDTH * Math.sin(2 * Math.PI * 2 * t / 1000),
-      leftWrist: Number.NaN, rightWrist: Number.NaN,
-    }, true);
+    effort = meter.update(
+      t,
+      {
+        head: Number.NaN,
+        shoulders: 0.5,
+        width: WIDTH,
+        x: 0.075 * WIDTH * Math.sin((2 * Math.PI * 2 * t) / 1000),
+        leftWrist: Number.NaN,
+        rightWrist: Number.NaN,
+      },
+      true,
+    );
   }
   expect(effort).toBeGreaterThan(0.1);
   expect(meter.sampleAtMs).not.toBeNull();

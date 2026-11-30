@@ -27,7 +27,12 @@ const start = (stroller: Stroller, trick: Trick) => {
 /** A click: each one plays the next trick. */
 export const poke = (stroller: Stroller) => start(stroller, AFTER_CLICK[stroller.trick]);
 
-export function stepStroller(stroller: Stroller, dt: number, [min, max]: readonly [number, number], pointerDistance: number) {
+export function stepStroller(
+  stroller: Stroller,
+  dt: number,
+  [min, max]: readonly [number, number],
+  pointerDistance: number,
+) {
   stroller.cooldown = Math.max(0, stroller.cooldown - dt);
   if (stroller.trickFor < TRICK_SECONDS) {
     stroller.trickFor += dt;

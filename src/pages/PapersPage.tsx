@@ -10,7 +10,11 @@ const LINE_MS = 4800;
 export default function PapersPage() {
   const { lang, tr } = useLang();
   // Article text in the current language (Portuguese in the base fields, English in p.en).
-  const copyOf = (p: Paper) => ({ short: tr(p.short, p.en.short), title: tr(p.title, p.en.title), blurb: tr(p.blurb, p.en.blurb) });
+  const copyOf = (p: Paper) => ({
+    short: tr(p.short, p.en.short),
+    title: tr(p.title, p.en.title),
+    blurb: tr(p.blurb, p.en.blurb),
+  });
   const ringRef = useRef<HTMLDivElement>(null);
   const rotateRef = useRef<((index: number, done: () => void) => void) | null>(null); // Rotate the ring until a card reaches the front.
   const busy = useRef(false); // Queue new clicks while the ring is moving.
@@ -18,11 +22,15 @@ export default function PapersPage() {
   const focusRef = useRef(false); // idem enquanto o foco do teclado esta num cartao (o alvo nao pode fugir)
   const [open, setOpen] = useState<Paper | null>(null);
   const [shown, setShown] = useState<Paper | null>(null); // Keep the panel mounted while it collapses.
-  useEffect(() => { if (open) setShown(open); }, [open]);
+  useEffect(() => {
+    if (open) setShown(open);
+  }, [open]);
   const [line, setLine] = useState(0);
   const reduce = useRef(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-  useEffect(() => { openRef.current = open !== null; }, [open]);
+  useEffect(() => {
+    openRef.current = open !== null;
+  }, [open]);
 
   // Elliptical carousel: items in front grow sharper; items behind become smaller and fainter.
   // Each frame writes only transform/opacity and performs no layout reads. Cache measurements and
@@ -52,7 +60,10 @@ export default function PapersPage() {
     const TAU = Math.PI * 2;
     // Rotate along the shortest path until card i reaches the front (bottom of the ellipse), then call done.
     const rotateTo = (i: number, done: () => void) => {
-      if (compact.matches) { done(); return; }
+      if (compact.matches) {
+        done();
+        return;
+      }
       if (reduce.current) {
         angle = Math.PI / 2 - (i / cards.length) * TAU;
         place();
@@ -62,8 +73,17 @@ export default function PapersPage() {
       const base = Math.PI / 2 - (i / cards.length) * TAU;
       // Take the shorter clockwise or counterclockwise path to bring the card closer to the front.
       const delta = ((((base - angle) % TAU) + TAU + Math.PI) % TAU) - Math.PI;
-      if (Math.abs(delta) < 0.02) { done(); return; }
-      tween = { from: angle, to: angle + delta, t0: performance.now(), dur: Math.min(2400, 900 + Math.abs(delta) * 350), done };
+      if (Math.abs(delta) < 0.02) {
+        done();
+        return;
+      }
+      tween = {
+        from: angle,
+        to: angle + delta,
+        t0: performance.now(),
+        dur: Math.min(2400, 900 + Math.abs(delta) * 350),
+        done,
+      };
     };
     rotateRef.current = rotateTo;
     const place = () => {
@@ -95,7 +115,10 @@ export default function PapersPage() {
         el.style.transform = `translate3d(calc(-50% + ${(Math.cos(a) * rx).toFixed(2)}px), calc(-50% + ${(Math.sin(a) * ry).toFixed(2)}px), 0) scale(${scale.toFixed(4)})`;
         el.style.opacity = (0.88 + 0.12 * depth).toFixed(3);
         const f = depth > 0.62; // atras do titulo; na frente dele so quando passa por baixo
-        if (f !== front[i]) { front[i] = f; el.style.zIndex = f ? '30' : '5'; }
+        if (f !== front[i]) {
+          front[i] = f;
+          el.style.zIndex = f ? '30' : '5';
+        }
       });
     };
     const tick = (now: number) => {
@@ -124,8 +147,14 @@ export default function PapersPage() {
     };
     measure();
     place();
-    const ro = new ResizeObserver(() => { measure(); place(); });
-    const onCompactChange = () => { measure(); place(); };
+    const ro = new ResizeObserver(() => {
+      measure();
+      place();
+    });
+    const onCompactChange = () => {
+      measure();
+      place();
+    };
     compact.addEventListener('change', onCompactChange);
     ro.observe(ring);
     for (const card of cards) ro.observe(card);
@@ -158,11 +187,17 @@ export default function PapersPage() {
   const pick = (p: Paper) => {
     // Bring focus to the center, where the papers sit, even if the page has been scrolled down.
     ringRef.current?.scrollIntoView({ behavior: reduce.current ? 'auto' : 'smooth', block: 'center' });
-    if (open?.n === p.n) { setOpen(null); return; }
+    if (open?.n === p.n) {
+      setOpen(null);
+      return;
+    }
     if (busy.current) return;
     busy.current = true;
     setOpen(null);
-    const finish = () => { busy.current = false; setOpen(p); };
+    const finish = () => {
+      busy.current = false;
+      setOpen(p);
+    };
     if (rotateRef.current) rotateRef.current(papers.indexOf(p), finish);
     else finish();
   };
@@ -175,9 +210,15 @@ export default function PapersPage() {
         className="papers-orbit product-emerge"
         style={{ '--emerge': 1500 } as CSSProperties}
         ref={ringRef}
-        onFocus={(e) => { focusRef.current = e.target instanceof HTMLElement && e.target.matches(':focus-visible'); }}
-        onPointerDown={() => { focusRef.current = false; }}
-        onBlur={() => { focusRef.current = false; }}
+        onFocus={(e) => {
+          focusRef.current = e.target instanceof HTMLElement && e.target.matches(':focus-visible');
+        }}
+        onPointerDown={() => {
+          focusRef.current = false;
+        }}
+        onBlur={() => {
+          focusRef.current = false;
+        }}
         role="group"
         aria-label={tr('Artigos', 'Papers')}
       >
@@ -201,19 +242,28 @@ export default function PapersPage() {
       </div>
 
       <div className="papers-center">
-        <h1 className="papers-title product-emerge" style={{ '--emerge': 300 } as CSSProperties}>papers</h1>
+        <h1 className="papers-title product-emerge" style={{ '--emerge': 300 } as CSSProperties}>
+          papers
+        </h1>
         <div className={`papers-swap${open ? ' is-open' : ''}`}>
           <div className="papers-swap-inner">
             {shown && (
               <article className="papers-detail" aria-live="polite" aria-hidden={!open}>
                 <p className="papers-detail-kicker">
-                  {tr(`referência ${shown.n} de ${papers.length} · artigo externo`, `reference ${shown.n} of ${papers.length} · external paper`)}
+                  {tr(
+                    `referência ${shown.n} de ${papers.length} · artigo externo`,
+                    `reference ${shown.n} of ${papers.length} · external paper`,
+                  )}
                 </p>
                 <h2 className="papers-detail-title">{copyOf(shown).title}</h2>
                 <p className="papers-detail-blurb">{copyOf(shown).blurb}</p>
                 <div className="papers-detail-actions">
-                  <a className="papers-open" href={shown.externalUrl} target="_blank" rel="noopener noreferrer">{tr('abrir artigo', 'open article')}</a>
-                  <button type="button" className="papers-close" onClick={() => setOpen(null)}>{tr('fechar', 'close')}</button>
+                  <a className="papers-open" href={shown.externalUrl} target="_blank" rel="noopener noreferrer">
+                    {tr('abrir artigo', 'open article')}
+                  </a>
+                  <button type="button" className="papers-close" onClick={() => setOpen(null)}>
+                    {tr('fechar', 'close')}
+                  </button>
                 </div>
               </article>
             )}
@@ -222,7 +272,9 @@ export default function PapersPage() {
         <div className={`papers-swap${open ? '' : ' is-open'}`}>
           <div className="papers-swap-inner">
             <div>
-              <p className="papers-line" key={`${line}-${lang}`} aria-live="off">{tr(paperLines[line].pt, paperLines[line].en)}</p>
+              <p className="papers-line" key={`${line}-${lang}`} aria-live="off">
+                {tr(paperLines[line].pt, paperLines[line].en)}
+              </p>
             </div>
           </div>
         </div>

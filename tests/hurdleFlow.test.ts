@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { HurdleFlow, type HurdleBody, MAX_SPAWN_DISTANCE, MIN_SPAWN_DISTANCE, RAMP_DISTANCE, RUNNER_Z, spawnSpacing } from '../src/games/track/hurdleFlow';
+import {
+  HurdleFlow,
+  type HurdleBody,
+  MAX_SPAWN_DISTANCE,
+  MIN_SPAWN_DISTANCE,
+  RAMP_DISTANCE,
+  RUNNER_Z,
+  spawnSpacing,
+} from '../src/games/track/hurdleFlow';
 
 const hurdle = (lane: number, z: number): HurdleBody => ({ kind: 'hurdle', lane, z, passed: false });
 
@@ -52,7 +60,8 @@ describe('hurdle flow', () => {
 
   it('collects a coin by lane, jumping or not, and misses it from another lane', () => {
     const coin = (lane: number): HurdleBody => ({ kind: 'coin', lane, z: RUNNER_Z - 0.5, passed: false });
-    const outcome = (lane: number, airborne: boolean) => new HurdleFlow().advance([coin(lane)], 1, 0, airborne).judged[0]!.outcome;
+    const outcome = (lane: number, airborne: boolean) =>
+      new HurdleFlow().advance([coin(lane)], 1, 0, airborne).judged[0]!.outcome;
     expect(outcome(0, false)).toBe('collected');
     expect(outcome(0, true)).toBe('collected');
     expect(outcome(1, false)).toBe('missed');

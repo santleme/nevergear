@@ -178,7 +178,8 @@ function analyzeExtremaRhythm(samples: readonly ArmSample[], nowMs: number): Ext
     .filter((valueMs) => valueMs >= MIN_PERIOD_MS * 0.9 && valueMs <= MAX_PERIOD_MS * 1.1)
     .slice(-4);
   const fullCycles = consistentIntervals([...peakIntervals, ...troughIntervals].filter(inBand));
-  if (!peakIntervals.length || !troughIntervals.length || fullCycles.length < 3 || sequence.length < 4) return undefined;
+  if (!peakIntervals.length || !troughIntervals.length || fullCycles.length < 3 || sequence.length < 4)
+    return undefined;
 
   const periodMs = median(fullCycles);
   const ratio = Math.max(...fullCycles) / Math.min(...fullCycles);
@@ -193,12 +194,16 @@ function analyzeExtremaRhythm(samples: readonly ArmSample[], nowMs: number): Ext
     const halfCycle = sequence[index]!.t - sequence[index - 1]!.t;
     if (halfCycle < periodMs * 0.22 || halfCycle > periodMs * 0.78) badHalfCycles += 1;
   }
-  const lastExtremumAtMs = Math.max(peaks.at(-1)?.t ?? Number.NEGATIVE_INFINITY, troughs.at(-1)?.t ?? Number.NEGATIVE_INFINITY);
-  const valid = ratio <= 1.5
-    && signAgreement <= 0.22
-    && alternations >= 3
-    && badHalfCycles <= Math.max(1, Math.floor(alternations / 3))
-    && nowMs - lastExtremumAtMs <= 500;
+  const lastExtremumAtMs = Math.max(
+    peaks.at(-1)?.t ?? Number.NEGATIVE_INFINITY,
+    troughs.at(-1)?.t ?? Number.NEGATIVE_INFINITY,
+  );
+  const valid =
+    ratio <= 1.5 &&
+    signAgreement <= 0.22 &&
+    alternations >= 3 &&
+    badHalfCycles <= Math.max(1, Math.floor(alternations / 3)) &&
+    nowMs - lastExtremumAtMs <= 500;
   return valid ? { periodMs, ratio, lastExtremumAtMs } : undefined;
 }
 
@@ -259,16 +264,26 @@ export class ArmCadenceTracker {
     const rightShoulder = world[12];
     const leftElbow = world[13];
     const rightElbow = world[14];
-    if (!isFinitePoint(leftShoulder) || !isFinitePoint(rightShoulder) || !isFinitePoint(leftElbow) || !isFinitePoint(rightElbow)) return undefined;
+    if (
+      !isFinitePoint(leftShoulder) ||
+      !isFinitePoint(rightShoulder) ||
+      !isFinitePoint(leftElbow) ||
+      !isFinitePoint(rightElbow)
+    )
+      return undefined;
     if (landmarkConfidence(leftShoulder, rightShoulder) < MIN_SHOULDER_CONFIDENCE) return undefined;
     // World landmarks can remain confident extrapolations after a joint leaves the image. This channel
     // measures observed arm swing, so both image elbows must be inside the frame before z is evidence.
-    if (!visibleImagePoint(snapshot.landmarks[13], MIN_ELBOW_CONFIDENCE)
-      || !visibleImagePoint(snapshot.landmarks[14], MIN_ELBOW_CONFIDENCE)) return undefined;
+    if (
+      !visibleImagePoint(snapshot.landmarks[13], MIN_ELBOW_CONFIDENCE) ||
+      !visibleImagePoint(snapshot.landmarks[14], MIN_ELBOW_CONFIDENCE)
+    )
+      return undefined;
 
     const width = Math.hypot(leftShoulder.x - rightShoulder.x, leftShoulder.y - rightShoulder.y);
     if (Number.isFinite(width) && width >= MIN_SHOULDER_WIDTH && width <= MAX_SHOULDER_WIDTH) {
-      this.widthScale = this.widthScale === undefined ? width : this.widthScale + (width - this.widthScale) * WIDTH_FOLLOW;
+      this.widthScale =
+        this.widthScale === undefined ? width : this.widthScale + (width - this.widthScale) * WIDTH_FOLLOW;
     }
     const stableWidth = this.widthScale;
     if (!stableWidth || !Number.isFinite(stableWidth)) return undefined;
@@ -279,9 +294,11 @@ export class ArmCadenceTracker {
 
     const leftWrist = world[15];
     const rightWrist = world[16];
-    const wristsFinite = isFinitePoint(leftWrist) && isFinitePoint(rightWrist)
-      && visibleImagePoint(snapshot.landmarks[15], MIN_WRIST_CONFIDENCE)
-      && visibleImagePoint(snapshot.landmarks[16], MIN_WRIST_CONFIDENCE);
+    const wristsFinite =
+      isFinitePoint(leftWrist) &&
+      isFinitePoint(rightWrist) &&
+      visibleImagePoint(snapshot.landmarks[15], MIN_WRIST_CONFIDENCE) &&
+      visibleImagePoint(snapshot.landmarks[16], MIN_WRIST_CONFIDENCE);
     const wristConfidence = wristsFinite ? landmarkConfidence(leftWrist, rightWrist) : 0;
     return {
       t: snapshot.timestampMs,
@@ -308,12 +325,17 @@ export class ArmCadenceTracker {
       recent.map((sample) => sample.leftRelative),
       recent.map((sample) => sample.rightRelative),
     );
-    if (elbowQuality < MIN_WINDOW_ELBOW_CONFIDENCE
-      || frontal > MAX_WINDOW_FRONTAL_Z
-      || amplitude < MIN_OSCILLATION_RMS
-      || antiCorrelation > MIN_ANTI_CORRELATION) return undefined;
+    if (
+      elbowQuality < MIN_WINDOW_ELBOW_CONFIDENCE ||
+      frontal > MAX_WINDOW_FRONTAL_Z ||
+      amplitude < MIN_OSCILLATION_RMS ||
+      antiCorrelation > MIN_ANTI_CORRELATION
+    )
+      return undefined;
 
-    const wristSamples = recent.filter((sample) => Number.isFinite(sample.wristDifference) && sample.wristConfidence >= MIN_WRIST_CONFIDENCE);
+    const wristSamples = recent.filter(
+      (sample) => Number.isFinite(sample.wristDifference) && sample.wristConfidence >= MIN_WRIST_CONFIDENCE,
+    );
     const wristCoverage = wristSamples.length / recent.length;
     let wristCorrelation = 0;
     let wristPeriodMs = 0;
@@ -359,16 +381,18 @@ export class ArmCadenceTracker {
       },
     );
     const extrema = analyzeExtremaRhythm(window, nowMs);
-    const wristDisagrees = wristPeriodMs > 0
-      && elbowPeriodicity.periodic
-      && Math.abs(wristPeriodMs - elbowPeriodicity.periodMs) / Math.max(wristPeriodMs, elbowPeriodicity.periodMs) > 0.2;
+    const wristDisagrees =
+      wristPeriodMs > 0 &&
+      elbowPeriodicity.periodic &&
+      Math.abs(wristPeriodMs - elbowPeriodicity.periodMs) / Math.max(wristPeriodMs, elbowPeriodicity.periodMs) > 0.2;
     if (wristDisagrees) return undefined;
 
     let periodMs = 0;
     let regularity = 0;
     let methodAgreement = false;
     if (elbowPeriodicity.periodic && extrema) {
-      const disagreement = Math.abs(elbowPeriodicity.periodMs - extrema.periodMs) / Math.max(elbowPeriodicity.periodMs, extrema.periodMs);
+      const disagreement =
+        Math.abs(elbowPeriodicity.periodMs - extrema.periodMs) / Math.max(elbowPeriodicity.periodMs, extrema.periodMs);
       if (disagreement <= 0.18) {
         periodMs = (elbowPeriodicity.periodMs + extrema.periodMs) / 2;
         regularity = Math.min(elbowPeriodicity.regularity, 1 / extrema.ratio);
@@ -395,12 +419,7 @@ export class ArmCadenceTracker {
     const anti01 = clamp(-antiCorrelation / 0.7);
     const wrist01 = wristCoverage >= MIN_WRIST_COVERAGE ? clamp(wristCorrelation) : 0.5;
     const confidence01 = clamp(
-      0.32
-      + 0.2 * quality01
-      + 0.15 * anti01
-      + 0.2 * clamp(regularity)
-      + 0.08 * wrist01
-      + (methodAgreement ? 0.05 : 0),
+      0.32 + 0.2 * quality01 + 0.15 * anti01 + 0.2 * clamp(regularity) + 0.08 * wrist01 + (methodAgreement ? 0.05 : 0),
     );
     return { periodMs, confidence01 };
   }

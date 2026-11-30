@@ -12,7 +12,11 @@ import { ActionPipeline } from '../src/kinematics/actionPipeline';
 
 const PUNCHES = ['jab', 'cross', 'hook', 'uppercut', 'bodyshot'];
 
-function evaluate(frames: PoseSnapshot[], perturb: (s: PoseSnapshot, elapsedMs: number, width: number) => PoseSnapshot, keepEvery = 1) {
+function evaluate(
+  frames: PoseSnapshot[],
+  perturb: (s: PoseSnapshot, elapsedMs: number, width: number) => PoseSnapshot,
+  keepEvery = 1,
+) {
   const pipeline = new ActionPipeline();
   const calibrator = new AdaptiveCalibrator();
   let profile: CalibrationProfile | undefined;
@@ -59,21 +63,48 @@ function evaluate(frames: PoseSnapshot[], perturb: (s: PoseSnapshot, elapsedMs: 
     slips: registered(['slip'], (row) => row.slip),
     ducks: registered(['duck'], (row) => row.duck),
     punches: registered(PUNCHES, (row) => row.punches > 0),
-    extraPunches: all.filter((row) => PUNCHES.includes(row.kind)).reduce((sum, row) => sum + Math.max(0, row.punches - 1), 0),
+    extraPunches: all
+      .filter((row) => PUNCHES.includes(row.kind))
+      .reduce((sum, row) => sum + Math.max(0, row.punches - 1), 0),
     falsePunches: all.filter((row) => !PUNCHES.includes(row.kind)).reduce((sum, row) => sum + row.punches, 0),
     alarms,
   };
 }
 
-const recordings = Object.values(import.meta.glob<string>('./recordings/boxe-*.json', { query: '?raw', import: 'default', eager: true }));
-const shift = (s: PoseSnapshot, dx: number): PoseSnapshot => ({ ...s, landmarks: s.landmarks.map((p) => ({ ...p, x: p.x + dx })) });
+const recordings = Object.values(
+  import.meta.glob<string>('./recordings/boxe-*.json', { query: '?raw', import: 'default', eager: true }),
+);
+const shift = (s: PoseSnapshot, dx: number): PoseSnapshot => ({
+  ...s,
+  landmarks: s.landmarks.map((p) => ({ ...p, x: p.x + dx })),
+});
 
 const CASES = [
   ['as recorded', (s: PoseSnapshot) => s, 1],
   // From a quarter of the way in, the player stands somewhere else.
   ['stepped aside', (s: PoseSnapshot, t: number, w: number) => (t > 20_000 ? shift(s, 0.6 * w) : s), 1],
-  ['farther away', (s: PoseSnapshot, t: number) => (t > 20_000 ? { ...s, landmarks: s.landmarks.map((p) => ({ ...p, x: 0.5 + (p.x - 0.5) * 0.75, y: 0.5 + (p.y - 0.5) * 0.75 })) } : s), 1],
-  ['hips cropped', (s: PoseSnapshot) => ({ ...s, landmarks: s.landmarks.map((p, i) => (i === 23 || i === 24 ? { ...p, visibility: 0.1, presence: 0.1 } : p)), worldLandmarks: s.worldLandmarks.map((p, i) => (i === 23 || i === 24 ? { ...p, visibility: 0.1, presence: 0.1 } : p)) }), 1],
+  [
+    'farther away',
+    (s: PoseSnapshot, t: number) =>
+      t > 20_000
+        ? {
+            ...s,
+            landmarks: s.landmarks.map((p) => ({ ...p, x: 0.5 + (p.x - 0.5) * 0.75, y: 0.5 + (p.y - 0.5) * 0.75 })),
+          }
+        : s,
+    1,
+  ],
+  [
+    'hips cropped',
+    (s: PoseSnapshot) => ({
+      ...s,
+      landmarks: s.landmarks.map((p, i) => (i === 23 || i === 24 ? { ...p, visibility: 0.1, presence: 0.1 } : p)),
+      worldLandmarks: s.worldLandmarks.map((p, i) =>
+        i === 23 || i === 24 ? { ...p, visibility: 0.1, presence: 0.1 } : p,
+      ),
+    }),
+    1,
+  ],
   ['half the frames', (s: PoseSnapshot) => s, 2],
 ] as const;
 
@@ -81,7 +112,17 @@ describe.skipIf(recordings.length === 0)('boxing tracking ruler', () => {
   it('prints the scoreboard', () => {
     const sessions = recordings.map((raw) => parsePoseRecording(JSON.parse(raw)).frames.map((frame) => frame.snapshot));
     for (const [name, perturb, keepEvery] of CASES) {
-      const total = { slips: [0, 0], ducks: [0, 0], punches: [0, 0], extra: 0, falsePunches: 0, quiet: 0, quietS: 0, punching: 0, punchingS: 0 };
+      const total = {
+        slips: [0, 0],
+        ducks: [0, 0],
+        punches: [0, 0],
+        extra: 0,
+        falsePunches: 0,
+        quiet: 0,
+        quietS: 0,
+        punching: 0,
+        punchingS: 0,
+      };
       for (const frames of sessions) {
         const r = evaluate(frames, perturb, keepEvery);
         for (const key of ['slips', 'ducks', 'punches'] as const) for (const i of [0, 1]) total[key][i]! += r[key][i]!;
@@ -90,7 +131,9 @@ describe.skipIf(recordings.length === 0)('boxing tracking ruler', () => {
         for (const key of ['quiet', 'quietS', 'punching', 'punchingS'] as const) total[key] += r.alarms[key];
       }
       const perMinute = (n: number, s: number) => ((60 * n) / s).toFixed(1);
-      process.stdout.write(`${name}: slips ${total.slips.join('/')}, ducks ${total.ducks.join('/')}, false dodges/min quiet ${perMinute(total.quiet, total.quietS)} punching ${perMinute(total.punching, total.punchingS)}; punches ${total.punches.join('/')}, extra ${total.extra}, outside ${total.falsePunches}\n`);
+      process.stdout.write(
+        `${name}: slips ${total.slips.join('/')}, ducks ${total.ducks.join('/')}, false dodges/min quiet ${perMinute(total.quiet, total.quietS)} punching ${perMinute(total.punching, total.punchingS)}; punches ${total.punches.join('/')}, extra ${total.extra}, outside ${total.falsePunches}\n`,
+      );
     }
   }, 120_000);
 });

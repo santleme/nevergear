@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AthleticsGame, freshLocomotion, measuredPhaseAt, playerStridePhase } from '../src/games/athletics/AthleticsGame';
+import {
+  AthleticsGame,
+  freshLocomotion,
+  measuredPhaseAt,
+  playerStridePhase,
+} from '../src/games/athletics/AthleticsGame';
 import type { LocomotionReading } from '../src/kinematics/locomotion';
 
 function reading(overrides: Partial<LocomotionReading> = {}): LocomotionReading {
@@ -12,7 +17,14 @@ function reading(overrides: Partial<LocomotionReading> = {}): LocomotionReading 
     phaseRateSpm: 150,
     phaseUpdatedAtMs: 1000,
     intensity01: 0.82,
-    form: { verticalBounce01: 0.7, lateralSway01: 0.4, armSwing01: 0.8, kneeLift01: 0.9, elbowBend01: 0.6, torsoTwist: 0.2 },
+    form: {
+      verticalBounce01: 0.7,
+      lateralSway01: 0.4,
+      armSwing01: 0.8,
+      kneeLift01: 0.9,
+      elbowBend01: 0.6,
+      torsoTwist: 0.2,
+    },
     visibility: { torso01: 1, arms01: 1, legs01: 1 },
     coasting: false,
     ...overrides,
@@ -41,9 +53,11 @@ describe('Athletics locomotion integration', () => {
     expect(freshLocomotion(reading({ measuredAtMs: 1000 }), 1701)).toBeUndefined();
   });
 
-
   it('extrapolates the measured phase smoothly between pose frames', () => {
-    const phase = measuredPhaseAt(reading({ measuredAtMs: 900, phaseUpdatedAtMs: 1000, stepPhaseRad: 1, phaseRateSpm: 120 }), 1100);
+    const phase = measuredPhaseAt(
+      reading({ measuredAtMs: 900, phaseUpdatedAtMs: 1000, stepPhaseRad: 1, phaseRateSpm: 120 }),
+      1100,
+    );
     expect(phase).toBeCloseTo(1 + Math.PI * 2 * 0.1, 5);
   });
 

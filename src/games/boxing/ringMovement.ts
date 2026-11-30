@@ -35,7 +35,11 @@ export const inPunchRange = (a: RingPosition, b: RingPosition): boolean =>
  * A punch is aimed along the player-to-opponent line at onset. Only actual displacement
  * across that line can evade it; radial movement is handled by the range rule.
  */
-export function evadedByFootwork(playerAtOnset: RingPosition, targetAtOnset: RingPosition, targetAtPeak: RingPosition): boolean {
+export function evadedByFootwork(
+  playerAtOnset: RingPosition,
+  targetAtOnset: RingPosition,
+  targetAtPeak: RingPosition,
+): boolean {
   const dx = targetAtOnset.x - playerAtOnset.x;
   const dz = targetAtOnset.z - playerAtOnset.z;
   const distance = Math.hypot(dx, dz);
@@ -223,7 +227,8 @@ export function stepOpponentMotion(
       forward = brakingSpeed(OPPONENT_APPROACH_SPEED * speedScale, excess, dtS);
     } else {
       const keep = recovering ? OPPONENT_RECOVER_DISTANCE : OPPONENT_RETREAT_DISTANCE;
-      if (keep - observedDistance > EPSILON) forward = -brakingSpeed(OPPONENT_RETREAT_SPEED * speedScale, keep - observedDistance, dtS);
+      if (keep - observedDistance > EPSILON)
+        forward = -brakingSpeed(OPPONENT_RETREAT_SPEED * speedScale, keep - observedDistance, dtS);
       strafe = direction * OPPONENT_CIRCLE_SPEED * speedScale;
     }
   }

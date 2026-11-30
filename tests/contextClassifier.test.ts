@@ -201,7 +201,8 @@ describe('ContextClassifier regression pinning', () => {
     const frames = [
       ...idleFrames(48),
       ...Array.from({ length: 9 }, (_, i) =>
-        pose(T0 + (48 + i) * FRAME_MS, { wristLateral: 0.25 * Math.sin((Math.PI * (i + 1)) / 9) })),
+        pose(T0 + (48 + i) * FRAME_MS, { wristLateral: 0.25 * Math.sin((Math.PI * (i + 1)) / 9) }),
+      ),
       ...idleFrames(60, 57 * FRAME_MS),
     ];
     const classifier = new ContextClassifier();
@@ -226,7 +227,8 @@ describe('ContextClassifier regression pinning', () => {
   it('does not fabricate running cadence from alternating knee occlusion', () => {
     const classifier = new ContextClassifier();
     const frames = Array.from({ length: 120 }, (_, i) =>
-      pose(T0 + i * FRAME_MS, { hiddenLandmarks: [i % 2 === 0 ? 25 : 26] }));
+      pose(T0 + i * FRAME_MS, { hiddenLandmarks: [i % 2 === 0 ? 25 : 26] }),
+    );
     for (const snapshot of frames) {
       const decision = classifier.update(snapshot);
       expect(decision.activity).toBe('idle');

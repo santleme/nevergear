@@ -57,14 +57,7 @@ export function createHand() {
   const basis = new THREE.Matrix4();
   const center = new THREE.Vector3();
   const span = new THREE.Vector3();
-  const updatePalmSurface = (
-    mesh: THREE.Mesh,
-    sx: number,
-    sy: number,
-    sz: number,
-    side: number,
-    palmSide: 1 | -1,
-  ) => {
+  const updatePalmSurface = (mesh: THREE.Mesh, sx: number, sy: number, sz: number, side: number, palmSide: 1 | -1) => {
     mesh.quaternion.setFromRotationMatrix(basis);
     mesh.scale.set(sx, sy, sz);
     mesh.position.copy(center).addScaledVector(zAxis, side * palmSide * 0.13);

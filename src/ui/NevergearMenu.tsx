@@ -6,9 +6,21 @@ import { useLang, type Bilingual } from '../i18n';
 import { useReducedMotion } from '../lib/motionPreference';
 
 const SPORTS: { id: Sport; name: Bilingual; hint: Bilingual }[] = [
-  { id: 'athletics', name: { pt: 'Atletismo', en: 'Athletics' }, hint: { pt: 'Corra no lugar e dispute a prova no estádio', en: 'Run in place and race at the stadium' } },
-  { id: 'tennis', name: { pt: 'Tênis', en: 'Tennis' }, hint: { pt: 'Balance o braço para rebater', en: 'Swing your arm to hit the ball' } },
-  { id: 'boxing', name: { pt: 'Boxe', en: 'Boxing' }, hint: { pt: 'Soque para a frente e incline o corpo para esquivar', en: 'Punch forward and lean to dodge' } },
+  {
+    id: 'athletics',
+    name: { pt: 'Atletismo', en: 'Athletics' },
+    hint: { pt: 'Corra no lugar e dispute a prova no estádio', en: 'Run in place and race at the stadium' },
+  },
+  {
+    id: 'tennis',
+    name: { pt: 'Tênis', en: 'Tennis' },
+    hint: { pt: 'Balance o braço para rebater', en: 'Swing your arm to hit the ball' },
+  },
+  {
+    id: 'boxing',
+    name: { pt: 'Boxe', en: 'Boxing' },
+    hint: { pt: 'Soque para a frente e incline o corpo para esquivar', en: 'Punch forward and lean to dodge' },
+  },
 ];
 
 // Only channels that open a game: the challenge in front, athletics on the right, boxing behind, and tennis on the left.
@@ -40,9 +52,6 @@ function shortestTurnDelta(fromTurn: number, toIndex: number, slotCount: number)
   return ((((toIndex - fromTurn) % slotCount) + slotCount + slotCount / 2) % slotCount) - slotCount / 2;
 }
 
-
-
-
 /** An opening row, followed by an elliptical wheel with the selected channel enlarged at the front. */
 function placement(index: number, turn: number, ring: boolean): CSSProperties {
   if (!ring) return { left: `${14 + 24 * index}%`, top: '50%', transform: 'translate(-50%, -50%) scale(1)' };
@@ -51,14 +60,19 @@ function placement(index: number, turn: number, ring: boolean): CSSProperties {
   return {
     left: `${50 + Math.sin(angle) * 37}%`,
     top: `${27 + depth * 34}%`,
-    transform: `translate(-50%, -50%) scale(${(.6 + .2 * depth ** 2 + .8 * depth ** 24).toFixed(3)})`,
-    opacity: .6 + .4 * depth,
+    transform: `translate(-50%, -50%) scale(${(0.6 + 0.2 * depth ** 2 + 0.8 * depth ** 24).toFixed(3)})`,
+    opacity: 0.6 + 0.4 * depth,
     zIndex: Math.round(depth * 20),
   };
 }
 
 function Logo() {
-  return <span className="logo"><img className="brand-logo" src="/images/nevergear-logo.webp" alt="Nevergear" width={1200} height={234} /> <i>Sports</i></span>;
+  return (
+    <span className="logo">
+      <img className="brand-logo" src="/images/nevergear-logo.webp" alt="Nevergear" width={1200} height={234} />{' '}
+      <i>Sports</i>
+    </span>
+  );
 }
 
 function Clock({ locale }: { locale: string }) {
@@ -67,13 +81,23 @@ function Clock({ locale }: { locale: string }) {
     const timer = window.setInterval(() => setNow(new Date()), 10_000);
     return () => window.clearInterval(timer);
   }, []);
-  return <div className="nevergear-clock">
-    <strong>{now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</strong>
-    <span>{now.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'numeric' })}</span>
-  </div>;
+  return (
+    <div className="nevergear-clock">
+      <strong>{now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</strong>
+      <span>{now.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'numeric' })}</span>
+    </div>
+  );
 }
 
-export function HomeMenu({ onPick, onIronMan, onMii, exit, handStore, rotationGateRef, carouselDebugRef }: HomeMenuProps) {
+export function HomeMenu({
+  onPick,
+  onIronMan,
+  onMii,
+  exit,
+  handStore,
+  rotationGateRef,
+  carouselDebugRef,
+}: HomeMenuProps) {
   const { lang, locale, tr } = useLang();
   const reducedMotion = useReducedMotion();
   const [ring, setRing] = useState(() => introduced || reducedMotion);
@@ -126,7 +150,8 @@ export function HomeMenu({ onPick, onIronMan, onMii, exit, handStore, rotationGa
       const input = handStore.current;
       const inputFresh = input.capturedAtMs !== undefined && now - input.capturedAtMs <= HAND_SAMPLE_STALE_MS;
       const mouseOwningTransition = now < mouseControlUntilMsRef.current;
-      const rotationInteractive = rotationGateRef.current && input.visible && input.synced && inputFresh && !mouseOwningTransition;
+      const rotationInteractive =
+        rotationGateRef.current && input.visible && input.synced && inputFresh && !mouseOwningTransition;
       const result = controller.step(
         dtMs,
         rotationInteractive
@@ -151,7 +176,13 @@ export function HomeMenu({ onPick, onIronMan, onMii, exit, handStore, rotationGa
   }, [ring, ringReady, controller, paintTurn, handStore, rotationGateRef, carouselDebugRef]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => { introduced = true; setRing(true); }, ring ? 0 : GRID_MS);
+    const timer = window.setTimeout(
+      () => {
+        introduced = true;
+        setRing(true);
+      },
+      ring ? 0 : GRID_MS,
+    );
     return () => window.clearTimeout(timer);
   }, [ring]);
 
@@ -165,14 +196,17 @@ export function HomeMenu({ onPick, onIronMan, onMii, exit, handStore, rotationGa
     return () => window.clearTimeout(timer);
   }, [ring, ringReady, reducedMotion]);
 
-  const rotateTo = useCallback((nextTurn: number) => {
-    mouseControlUntilMsRef.current = reducedMotion ? 0 : performance.now() + RING_TRANSITION_MS;
-    ringRef.current?.classList.remove('is-gesture-controlled');
-    controller.syncTurn(nextTurn);
-    setTurn(nextTurn);
-    // A gesture may have painted past React's last render, which alone would then skip the write.
-    paintTurn(nextTurn);
-  }, [controller, paintTurn, reducedMotion]);
+  const rotateTo = useCallback(
+    (nextTurn: number) => {
+      mouseControlUntilMsRef.current = reducedMotion ? 0 : performance.now() + RING_TRANSITION_MS;
+      ringRef.current?.classList.remove('is-gesture-controlled');
+      controller.syncTurn(nextTurn);
+      setTurn(nextTurn);
+      // A gesture may have painted past React's last render, which alone would then skip the write.
+      paintTurn(nextTurn);
+    },
+    [controller, paintTurn, reducedMotion],
+  );
   const rotateBy = useCallback(
     (delta: number) => rotateTo(Math.round(controller.currentTurn) + delta),
     [controller, rotateTo],
@@ -196,7 +230,10 @@ export function HomeMenu({ onPick, onIronMan, onMii, exit, handStore, rotationGa
 
   const selectChannel = (index: number) => {
     const frontNow = positiveModulo(Math.round(controller.currentTurn), SLOTS.length);
-    if (controller.isControlling || frontNow !== index) { bring(index); return; }
+    if (controller.isControlling || frontNow !== index) {
+      bring(index);
+      return;
+    }
     if (index === 0) {
       onIronMan();
       return;
@@ -210,30 +247,67 @@ export function HomeMenu({ onPick, onIronMan, onMii, exit, handStore, rotationGa
     channelRefs.current[index] = element;
   };
 
-  return <section className="menu channels" aria-label={tr('Menu de canais', 'Channel menu')}>
-    <div ref={ringRef} className={ring ? 'channel-ring is-ring' : 'channel-ring'}>
-      {SLOTS.map((slot, index) => {
-        const sport = channelSports[index];
-        return <button key={slot} ref={channelRef(index)} type="button"
-          className={`channel ${index === 0 ? 'sports' : `sport-channel ${sport?.id}`}`}
-          style={placement(index, turn, ring)}
-          onClick={() => selectChannel(index)}
-          title={sport?.hint[lang]}
-          aria-label={index === 0 ? tr('Nevergear Sports: desafio Iron Man', 'Nevergear Sports: Iron Man challenge') : sport?.name[lang]}>
-          {index === 0 ? <Logo /> : <><span className="channel-scene" /><span className="channel-name">{sport?.name[lang]}</span></>}
-        </button>;
-      })}
-      <button type="button" className="ring-arrow left" onClick={() => rotateBy(-1)} aria-label={tr('Girar para a esquerda', 'Rotate left')}>◀</button>
-      <button type="button" className="ring-arrow right" onClick={() => rotateBy(1)} aria-label={tr('Girar para a direita', 'Rotate right')}>▶</button>
-    </div>
-    <footer className="nevergear-bar">
-      <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 20H150C250 20 270 120 380 120H620C730 120 750 20 850 20H1000V200H0Z" />
-      </svg>
-      <span className="nevergear-title">{tr('Menu Nevergear', 'Nevergear Menu')}</span>
-      <Clock locale={locale} />
-      {onMii && <button type="button" className="nevergear-btn nevergear-mii-button" onClick={onMii}>Kwi</button>}
-      {exit}
-    </footer>
-  </section>;
+  return (
+    <section className="menu channels" aria-label={tr('Menu de canais', 'Channel menu')}>
+      <div ref={ringRef} className={ring ? 'channel-ring is-ring' : 'channel-ring'}>
+        {SLOTS.map((slot, index) => {
+          const sport = channelSports[index];
+          return (
+            <button
+              key={slot}
+              ref={channelRef(index)}
+              type="button"
+              className={`channel ${index === 0 ? 'sports' : `sport-channel ${sport?.id}`}`}
+              style={placement(index, turn, ring)}
+              onClick={() => selectChannel(index)}
+              title={sport?.hint[lang]}
+              aria-label={
+                index === 0
+                  ? tr('Nevergear Sports: desafio Iron Man', 'Nevergear Sports: Iron Man challenge')
+                  : sport?.name[lang]
+              }
+            >
+              {index === 0 ? (
+                <Logo />
+              ) : (
+                <>
+                  <span className="channel-scene" />
+                  <span className="channel-name">{sport?.name[lang]}</span>
+                </>
+              )}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          className="ring-arrow left"
+          onClick={() => rotateBy(-1)}
+          aria-label={tr('Girar para a esquerda', 'Rotate left')}
+        >
+          ◀
+        </button>
+        <button
+          type="button"
+          className="ring-arrow right"
+          onClick={() => rotateBy(1)}
+          aria-label={tr('Girar para a direita', 'Rotate right')}
+        >
+          ▶
+        </button>
+      </div>
+      <footer className="nevergear-bar">
+        <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 20H150C250 20 270 120 380 120H620C730 120 750 20 850 20H1000V200H0Z" />
+        </svg>
+        <span className="nevergear-title">{tr('Menu Nevergear', 'Nevergear Menu')}</span>
+        <Clock locale={locale} />
+        {onMii && (
+          <button type="button" className="nevergear-btn nevergear-mii-button" onClick={onMii}>
+            Kwi
+          </button>
+        )}
+        {exit}
+      </footer>
+    </section>
+  );
 }

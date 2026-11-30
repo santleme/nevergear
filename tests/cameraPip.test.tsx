@@ -9,7 +9,11 @@ import { LangProvider, useLang } from '../src/i18n';
 
 function LanguageToggle() {
   const { lang, setLang } = useLang();
-  return <button type="button" onClick={() => setLang(lang === 'pt' ? 'en' : 'pt')}>{lang}</button>;
+  return (
+    <button type="button" onClick={() => setLang(lang === 'pt' ? 'en' : 'pt')}>
+      {lang}
+    </button>
+  );
 }
 
 describe('CameraPip', () => {
@@ -29,7 +33,11 @@ describe('CameraPip', () => {
     };
 
     await act(async () => {
-      root.render(<LangProvider><CameraPip {...props} cameraOn /></LangProvider>);
+      root.render(
+        <LangProvider>
+          <CameraPip {...props} cameraOn />
+        </LangProvider>,
+      );
     });
     const expand = [...container.querySelectorAll('button')].find((button) => button.textContent === 'AMPLIAR');
     expect(expand).toBeDefined();
@@ -39,12 +47,20 @@ describe('CameraPip', () => {
     expect(container.querySelector('aside')!.className).toContain('expanded');
 
     await act(async () => {
-      root.render(<LangProvider><CameraPip {...props} cameraOn={false} /></LangProvider>);
+      root.render(
+        <LangProvider>
+          <CameraPip {...props} cameraOn={false} />
+        </LangProvider>,
+      );
     });
     expect(container.querySelector('aside')!.className).not.toContain('expanded');
 
     await act(async () => {
-      root.render(<LangProvider><CameraPip {...props} cameraOn /></LangProvider>);
+      root.render(
+        <LangProvider>
+          <CameraPip {...props} cameraOn />
+        </LangProvider>,
+      );
     });
     expect(container.querySelector('aside')!.className).not.toContain('expanded');
 
@@ -68,7 +84,11 @@ describe('CameraPip', () => {
     };
 
     await act(async () => {
-      root.render(<LangProvider><CameraPip {...props} cameraOn /></LangProvider>);
+      root.render(
+        <LangProvider>
+          <CameraPip {...props} cameraOn />
+        </LangProvider>,
+      );
     });
     const video = container.querySelector('video');
     expect(video).not.toBeNull();
@@ -76,7 +96,11 @@ describe('CameraPip', () => {
 
     // PR #40 invariant: conditional mounting would swap the element and drop its srcObject.
     await act(async () => {
-      root.render(<LangProvider><CameraPip {...props} cameraOn={false} /></LangProvider>);
+      root.render(
+        <LangProvider>
+          <CameraPip {...props} cameraOn={false} />
+        </LangProvider>,
+      );
     });
     expect(container.querySelector('video')).toBe(video);
     expect(props.videoRef.current).toBe(video);
@@ -102,10 +126,23 @@ describe('CameraPip', () => {
       onStop: () => {},
     };
     try {
-      await act(async () => root.render(<LangProvider><LanguageToggle /><CameraPip {...props} /></LangProvider>));
-      expect(container.querySelector('.cam-status')?.textContent).toBe('GPU failed (driver issue); CPU fallback also failed (init error).');
-      await act(async () => { container.querySelector('button')?.click(); });
-      expect(container.querySelector('.cam-status')?.textContent).toBe('GPU falhou (driver issue); fallback CPU também falhou (init error).');
+      await act(async () =>
+        root.render(
+          <LangProvider>
+            <LanguageToggle />
+            <CameraPip {...props} />
+          </LangProvider>,
+        ),
+      );
+      expect(container.querySelector('.cam-status')?.textContent).toBe(
+        'GPU failed (driver issue); CPU fallback also failed (init error).',
+      );
+      await act(async () => {
+        container.querySelector('button')?.click();
+      });
+      expect(container.querySelector('.cam-status')?.textContent).toBe(
+        'GPU falhou (driver issue); fallback CPU também falhou (init error).',
+      );
     } finally {
       await act(async () => root.unmount());
       container.remove();
@@ -127,11 +164,20 @@ describe('CameraPip', () => {
     };
 
     try {
-      await act(async () => root.render(<LangProvider><LanguageToggle /><CameraPip {...props} /></LangProvider>));
+      await act(async () =>
+        root.render(
+          <LangProvider>
+            <LanguageToggle />
+            <CameraPip {...props} />
+          </LangProvider>,
+        ),
+      );
       expect(container.querySelector('.tracking-chip')?.textContent).toBe('RASTREANDO · CORRIDA');
       expect(props.tracking).toBe('TRACKING · CORRIDA');
 
-      await act(async () => { container.querySelector('button')?.click(); });
+      await act(async () => {
+        container.querySelector('button')?.click();
+      });
       expect(container.querySelector('.tracking-chip')?.textContent).toBe('TRACKING · RUNNING');
     } finally {
       await act(async () => root.unmount());
@@ -155,11 +201,20 @@ describe('CameraPip', () => {
     };
 
     try {
-      await act(async () => root.render(<LangProvider><LanguageToggle /><CameraPip {...props} /></LangProvider>));
+      await act(async () =>
+        root.render(
+          <LangProvider>
+            <LanguageToggle />
+            <CameraPip {...props} />
+          </LangProvider>,
+        ),
+      );
       expect(container.querySelector('.cam-status')?.textContent).toBe('MediaPipe ready · CPU · capturing');
       expect(container.querySelector('.tracking-chip')?.textContent).toBe('TRACKING · RUNNING · 15 fps CPU');
 
-      await act(async () => { container.querySelector('button')?.click(); });
+      await act(async () => {
+        container.querySelector('button')?.click();
+      });
       expect(container.querySelector('.cam-status')?.textContent).toBe('MediaPipe pronto · CPU · capturando');
       expect(container.querySelector('.tracking-chip')?.textContent).toBe('RASTREANDO · CORRIDA · 15 q/s CPU');
 
@@ -171,7 +226,9 @@ describe('CameraPip', () => {
           </LangProvider>,
         );
       });
-      expect(container.querySelector('.cam-status')?.textContent).toBe('Autoaprimoramento: não foi possível enviar o trecho.');
+      expect(container.querySelector('.cam-status')?.textContent).toBe(
+        'Autoaprimoramento: não foi possível enviar o trecho.',
+      );
     } finally {
       await act(async () => root.unmount());
       container.remove();

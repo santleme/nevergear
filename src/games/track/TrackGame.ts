@@ -13,7 +13,17 @@ import { createSkyDome } from '../core/scenery';
 import { type BiomeSpec, biomeAt } from './biomes';
 import { HUD_MIN_INTERVAL_MS, createThrottledHudPublisher, type HudFeedback } from '../core/hud';
 import { awardText, SHAKE_DURATION_S, shakeOffset } from './feedback';
-import { applySprint, applyStep, easeSpeed, type Gait, gaitFor, inputFreshness, nextPace, type Pace, stumble } from './gait';
+import {
+  applySprint,
+  applyStep,
+  easeSpeed,
+  type Gait,
+  gaitFor,
+  inputFreshness,
+  nextPace,
+  type Pace,
+  stumble,
+} from './gait';
 import { HurdleFlow, type ItemKind, RUNNER_Z } from './hurdleFlow';
 import { ItemAssets } from './itemAssets';
 import { JUMP_DURATION_S, jumpHeight } from './jump';
@@ -26,7 +36,16 @@ import { scrollZ, timeBoost } from './scroll';
 import { type Lane, nextKind, nextLane } from './spawn';
 import { isPerfectJump, TrackScore } from './trackScore';
 
-export interface GameHudState { score: number; label: string; speed01: number; status: string; feedback?: HudFeedback; combo?: number; banner?: { title: string; detail?: string }; result?: RunResult }
+export interface GameHudState {
+  score: number;
+  label: string;
+  speed01: number;
+  status: string;
+  feedback?: HudFeedback;
+  combo?: number;
+  banner?: { title: string; detail?: string };
+  result?: RunResult;
+}
 type Item = { group: THREE.Group; kind: ItemKind; lane: number; z: number; passed: boolean };
 type BiomeColor = Exclude<keyof BiomeSpec, 'id' | 'endDistance' | 'props'>;
 const RANKING_KEY = 'nevergear-track-ranking';
@@ -81,7 +100,10 @@ export class TrackGame {
   private readonly tintTarget = new THREE.Color();
   private camX = 0;
   private landingDip = 0;
-  private readonly shadow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.16, depthWrite: false }));
+  private readonly shadow = new THREE.Mesh(
+    new THREE.CircleGeometry(0.5, 20),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.16, depthWrite: false }),
+  );
   private readonly items: Item[] = [];
   private readonly itemAssets = new ItemAssets();
   private readonly loop: GameLoop;
@@ -101,7 +123,10 @@ export class TrackGame {
   private movingTime = 0;
   private lastSprintInputAtMs?: number;
   private readonly laneHistory: Lane[] = [];
-  private readonly hudPublisher = createThrottledHudPublisher<GameHudState>((state) => this.onHud(state), HUD_MIN_INTERVAL_MS);
+  private readonly hudPublisher = createThrottledHudPublisher<GameHudState>(
+    (state) => this.onHud(state),
+    HUD_MIN_INTERVAL_MS,
+  );
   private feedback?: HudFeedback;
   private shakeTime = 0;
   private readonly gate = new RunGate();
@@ -111,7 +136,11 @@ export class TrackGame {
   private language: Lang;
   private status: string;
 
-  constructor(canvas: HTMLCanvasElement, private readonly onHud: (state: GameHudState) => void, language: Lang = 'pt') {
+  constructor(
+    canvas: HTMLCanvasElement,
+    private readonly onHud: (state: GameHudState) => void,
+    language: Lang = 'pt',
+  ) {
     this.language = language;
     this.status = this.initialStatus();
     this.scene.background = null;
@@ -119,7 +148,9 @@ export class TrackGame {
     this.camera.lookAt(0, 1.4, -8);
     this.setupScene();
     this.applyBiome();
-    this.loop = new GameLoop(canvas, this.scene, this.camera, (dt, _simulationTimeMs, wallTimeMs) => this.update(dt, wallTimeMs));
+    this.loop = new GameLoop(canvas, this.scene, this.camera, (dt, _simulationTimeMs, wallTimeMs) =>
+      this.update(dt, wallTimeMs),
+    );
     this.faceVisibility = new FaceVisibilityController({ cache: this.faceCache, renderer: this.loop.renderer });
     this.faceVisibility.register(this.mii.facePatch);
     // Once per rendered frame, after the fixed steps have posed the runner and the camera.
@@ -132,7 +163,9 @@ export class TrackGame {
       this.removeEnvironment = addRoomEnvironment(this.scene, renderer);
       this.trackMaterial.map = surfaceTexture(renderer.capabilities.getMaxAnisotropy());
       this.trackMaterial.map.repeat.set(1, 90 / SURFACE_TILE);
-      this.loop.onQualityChange = (tier) => { this.sun.castShadow = tier === 0; };
+      this.loop.onQualityChange = (tier) => {
+        this.sun.castShadow = tier === 0;
+      };
     }
   }
 
@@ -147,7 +180,11 @@ export class TrackGame {
   }
 
   private initialStatus(): string {
-    return gameText(this.language, 'Ande ou corra no lugar com a câmera, ou use ↓', 'Walk or run in place with the camera, or press ↓');
+    return gameText(
+      this.language,
+      'Ande ou corra no lugar com a câmera, ou use ↓',
+      'Walk or run in place with the camera, or press ↓',
+    );
   }
 
   private gaitStatus(gait: Gait): string {
@@ -172,35 +209,56 @@ export class TrackGame {
     sun.position.copy(SHADOW_CENTER).add(SUN_OFFSET);
     this.scene.add(hemi, sun, sun.target, this.skyDome.mesh, this.sceneryPool.group, this.dustPool.mesh);
     const surface = (roughness = 0.85) => new THREE.MeshStandardMaterial({ roughness, metalness: 0 });
-    const ground = surface(), curb = surface(0.6), stripe = surface(0.6), track = this.trackMaterial;
+    const ground = surface(),
+      curb = surface(0.6),
+      stripe = surface(0.6),
+      track = this.trackMaterial;
     const flat = (width: number, length: number, material: THREE.Material, y: number, z: number) => {
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, length), material);
-      mesh.rotation.x = -Math.PI / 2; mesh.position.set(0, y, z); mesh.receiveShadow = true; this.scene.add(mesh);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(0, y, z);
+      mesh.receiveShadow = true;
+      this.scene.add(mesh);
     };
     flat(120, 100, ground, 0, -30);
     flat(4.8, 90, track, 0.02, -30);
     const curbGeo = new RoundedBoxGeometry(0.24, 0.16, 90, 2, 0.06);
     for (const x of [-2.5, 2.5]) {
       const curbs = new THREE.Mesh(curbGeo, curb);
-      curbs.position.set(x, 0.07, -30); curbs.receiveShadow = true; this.scene.add(curbs);
+      curbs.position.set(x, 0.07, -30);
+      curbs.receiveShadow = true;
+      this.scene.add(curbs);
     }
     const stripeGeo = new RoundedBoxGeometry(0.09, 0.012, 2.2, 1, 0.005);
     for (const x of [-0.75, 0.75]) {
       for (let z = SCENERY_MIN_Z; z < SCENERY_MAX_Z; z += 4) {
         const mesh = new THREE.Mesh(stripeGeo, stripe);
-        mesh.position.set(x, 0.035, z); mesh.receiveShadow = true; this.scene.add(mesh); this.stripes.push(mesh);
+        mesh.position.set(x, 0.035, z);
+        mesh.receiveShadow = true;
+        this.scene.add(mesh);
+        this.stripes.push(mesh);
       }
     }
     this.tints.push(
-      [this.skyDome.topColor, 'skyTop'], [this.skyDome.bottomColor, 'skyBottom'], [fog.color, 'skyBottom'],
-      [ground.color, 'ground'], [track.color, 'track'], [curb.color, 'curb'], [stripe.color, 'stripe'],
-      [hemi.color, 'hemiSky'], [hemi.groundColor, 'hemiGround'], [sun.color, 'sun'],
+      [this.skyDome.topColor, 'skyTop'],
+      [this.skyDome.bottomColor, 'skyBottom'],
+      [fog.color, 'skyBottom'],
+      [ground.color, 'ground'],
+      [track.color, 'track'],
+      [curb.color, 'curb'],
+      [stripe.color, 'stripe'],
+      [hemi.color, 'hemiSky'],
+      [hemi.groundColor, 'hemiGround'],
+      [sun.color, 'sun'],
     );
-    this.shadow.rotation.x = -Math.PI / 2; this.shadow.position.set(0, 0.045, RUNNER_Z); this.scene.add(this.shadow);
+    this.shadow.rotation.x = -Math.PI / 2;
+    this.shadow.position.set(0, 0.045, RUNNER_Z);
+    this.scene.add(this.shadow);
     // The same Mii as Atletismo HD, scaled to the hurdle height this mode was tuned for.
     this.mii.root.scale.setScalar(1.3);
     this.runner.add(this.mii.root);
-    this.runner.position.set(0, 0, RUNNER_Z); this.scene.add(this.runner);
+    this.runner.position.set(0, 0, RUNNER_Z);
+    this.scene.add(this.runner);
     this.addItem('hurdle', -1, -30);
     this.addItem('hurdle', 1, -48);
   }
@@ -218,7 +276,9 @@ export class TrackGame {
       if (this.laneHistory.length > 2) this.laneHistory.shift();
     }
     const group = this.itemAssets.create(kind);
-    group.position.set(lane * 1.5, 0, z); this.scene.add(group); this.items.push({ group, kind, lane, z, passed: false });
+    group.position.set(lane * 1.5, 0, z);
+    this.scene.add(group);
+    this.items.push({ group, kind, lane, z, passed: false });
   }
 
   setTracking(tracking: string): void {
@@ -258,7 +318,11 @@ export class TrackGame {
       this.pace = applySprint(this.pace, event);
     }
     if (this.result || this.gate.phase !== 'running') return;
-    if (event.type === 'jump') { this.jumpTime = JUMP_DURATION_S; this.jumpSource = 'camera'; this.status = gameText(this.language, 'Salto!', 'Jump!'); }
+    if (event.type === 'jump') {
+      this.jumpTime = JUMP_DURATION_S;
+      this.jumpSource = 'camera';
+      this.status = gameText(this.language, 'Salto!', 'Jump!');
+    }
   }
 
   onKey(key: string): void {
@@ -268,7 +332,10 @@ export class TrackGame {
     if (this.gate.phase !== 'running' && pressed !== 'arrowdown' && pressed !== 's') return;
     if (key === 'ArrowLeft' || key.toLowerCase() === 'a') this.lane = Math.max(-1, this.lane - 1) as Lane;
     if (key === 'ArrowRight' || key.toLowerCase() === 'd') this.lane = Math.min(1, this.lane + 1) as Lane;
-    if (key === ' ' || key === 'ArrowUp' || key.toLowerCase() === 'w') { this.jumpTime = JUMP_DURATION_S; this.jumpSource = 'keyboard'; }
+    if (key === ' ' || key === 'ArrowUp' || key.toLowerCase() === 'w') {
+      this.jumpTime = JUMP_DURATION_S;
+      this.jumpSource = 'keyboard';
+    }
     if (key === 'ArrowDown' || key.toLowerCase() === 's') {
       // Keyboard cycles stopped → walking → running and keeps the pick until the player steps on camera.
       this.pace = { owner: 'keyboard', speed01: nextPace(this.pace.speed01), cadenceSpm: 0 };
@@ -296,7 +363,8 @@ export class TrackGame {
     if (gait !== this.gait) this.status = this.gaitStatus(gait);
     this.gait = gait;
 
-    const cameraInputAgeMs = this.lastSprintInputAtMs !== undefined ? Math.max(0, wallTimeMs - this.lastSprintInputAtMs) : 0;
+    const cameraInputAgeMs =
+      this.lastSprintInputAtMs !== undefined ? Math.max(0, wallTimeMs - this.lastSprintInputAtMs) : 0;
     // One freshness verdict drives both clocks: physics (score, hurdles, jump) runs only on
     // fresh input, while the visual scroll also survives coasting — a transient single-frame
     // occlusion burst never freezes the track on screen, but nothing is judged on stale input.
@@ -306,10 +374,15 @@ export class TrackGame {
     this.score.advance(physicsDt, speed);
     this.runner.position.x += (this.lane * 1.5 - this.runner.position.x) * Math.min(1, dt * 10);
     // Lean into the lane change, upright again on arrival.
-    this.runner.rotation.z = THREE.MathUtils.damp(this.runner.rotation.z, (this.runner.position.x - this.lane * 1.5) * 0.14, 14, dt);
+    this.runner.rotation.z = THREE.MathUtils.damp(
+      this.runner.rotation.z,
+      (this.runner.position.x - this.lane * 1.5) * 0.14,
+      14,
+      dt,
+    );
     // One leg swing per step: follow the player's cadence, or estimate it from speed for the keyboard.
     const lastStep = Math.floor(this.stridePhase / Math.PI);
-    if (gait !== 'idle') this.stridePhase += dt * Math.PI * (this.pace.cadenceSpm || 70 + speed * 130) / 60;
+    if (gait !== 'idle') this.stridePhase += (dt * Math.PI * (this.pace.cadenceSpm || 70 + speed * 130)) / 60;
     this.mii.animate(this.stridePhase, gait === 'idle' ? 0 : speed, 0);
     if (this.jumpTime > 0) {
       const jumpDt = this.jumpSource === 'keyboard' ? dt : physicsDt;
@@ -323,7 +396,8 @@ export class TrackGame {
     } else {
       // The Mii bobs on its own stride.
       this.runner.position.y = 0;
-      if (gait === 'run' && Math.floor(this.stridePhase / Math.PI) !== lastStep) this.dustPool.emit(this.runner.position.x, RUNNER_Z + 0.2, 2);
+      if (gait === 'run' && Math.floor(this.stridePhase / Math.PI) !== lastStep)
+        this.dustPool.emit(this.runner.position.x, RUNNER_Z + 0.2, 2);
     }
     if (speed > 0) this.movingTime += physicsDt;
     const boost = timeBoost(this.movingTime);
@@ -337,7 +411,8 @@ export class TrackGame {
     this.travelled += visualAdvance;
     const { map } = this.trackMaterial;
     if (map) map.offset.y = (map.offset.y + visualAdvance / SURFACE_TILE) % 1;
-    for (const stripe of this.stripes) stripe.position.z = scrollZ(stripe.position.z, visualAdvance, SCENERY_MIN_Z, SCENERY_MAX_Z);
+    for (const stripe of this.stripes)
+      stripe.position.z = scrollZ(stripe.position.z, visualAdvance, SCENERY_MIN_Z, SCENERY_MAX_Z);
     this.sceneryPool.update(visualAdvance, this.applyBiome().props);
     this.dustPool.update(dt, visualAdvance);
     this.shadow.position.x = this.runner.position.x;
@@ -349,11 +424,15 @@ export class TrackGame {
     this.camera.position.set(this.camX + shake.x, 3.1 + bob - this.landingDip + shake.y, 9.4);
     this.camera.lookAt(this.camX * 0.5, 1.4, -8);
     const fov = THREE.MathUtils.damp(this.camera.fov, 54 + 8 * THREE.MathUtils.clamp(speed, 0, 1), 3, dt);
-    if (Math.abs(fov - this.camera.fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
+    if (Math.abs(fov - this.camera.fov) > 0.01) {
+      this.camera.fov = fov;
+      this.camera.updateProjectionMatrix();
+    }
     const flow = this.hurdleFlow.advance(this.items, advance, this.lane, airborne, this.travelled, boost);
     for (const { hurdle: item, outcome } of flow.judged) {
       // A dodge scores nothing and leaves the combo as it is.
-      if (outcome === 'cleared') this.showFeedback('clear', awardText(this.score.hurdleCleared(isPerfectJump(this.jumpTime))));
+      if (outcome === 'cleared')
+        this.showFeedback('clear', awardText(this.score.hurdleCleared(isPerfectJump(this.jumpTime))));
       if (outcome === 'hit') {
         const penalty = this.score.hurdleHit();
         this.shownSpeed = stumble(this.shownSpeed);
@@ -396,13 +475,29 @@ export class TrackGame {
     const banner = this.result
       ? undefined
       : this.gate.phase === 'countdown'
-      ? { title: String(this.gate.count) }
-      : this.gate.phase === 'paused'
-        ? { title: gameText(this.language, 'PAUSADO', 'PAUSED'), detail: gameText(this.language, 'Tracking perdido · volte ao quadro ou aperte uma tecla para seguir no teclado', 'Tracking lost · step back into frame or press a key to continue with the keyboard') }
-        : undefined;
+        ? { title: String(this.gate.count) }
+        : this.gate.phase === 'paused'
+          ? {
+              title: gameText(this.language, 'PAUSADO', 'PAUSED'),
+              detail: gameText(
+                this.language,
+                'Tracking perdido · volte ao quadro ou aperte uma tecla para seguir no teclado',
+                'Tracking lost · step back into frame or press a key to continue with the keyboard',
+              ),
+            }
+          : undefined;
     const label = String(score).padStart(5, '0');
     this.hudPublisher.publish(
-      { score, label, speed01: speed, status: this.status, feedback: this.feedback, combo, banner, result: this.result },
+      {
+        score,
+        label,
+        speed01: speed,
+        status: this.status,
+        feedback: this.feedback,
+        combo,
+        banner,
+        result: this.result,
+      },
       this.loop.simulationClockMs,
       immediate ? { immediate: true } : undefined,
     );

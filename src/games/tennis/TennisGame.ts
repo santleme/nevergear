@@ -19,9 +19,34 @@ import { createAthlete, createRacket, expDamp } from './athlete';
 import { createTennisEffects } from './effects';
 import { buildTennisStadium } from './stadium';
 import { LEARNING_TRAVEL, TennisTutorial } from './tutorial';
-import { advanceBall, createBall, DEFAULT_BALLISTICS, solveOutgoing, solveOverNet, timeAtPlane, type BallState } from './ballistics';
-import { adjudicateContact, DEFAULT_GEOMETRY, strokeHeight, type ContactOutcome, type SwingAdjudicationDiagnostics, type SwingAdjudicationRecord, type SwingContactInput } from './contactAdjudicator';
-import { adaptOpponentSkill, canContactBall, chooseOpponentTarget, createOpponentAi, observePlayerPlacement, opponentRecoveryX, stepOpponentMotion, type OpponentAiState } from './opponentAi';
+import {
+  advanceBall,
+  createBall,
+  DEFAULT_BALLISTICS,
+  solveOutgoing,
+  solveOverNet,
+  timeAtPlane,
+  type BallState,
+} from './ballistics';
+import {
+  adjudicateContact,
+  DEFAULT_GEOMETRY,
+  strokeHeight,
+  type ContactOutcome,
+  type SwingAdjudicationDiagnostics,
+  type SwingAdjudicationRecord,
+  type SwingContactInput,
+} from './contactAdjudicator';
+import {
+  adaptOpponentSkill,
+  canContactBall,
+  chooseOpponentTarget,
+  createOpponentAi,
+  observePlayerPlacement,
+  opponentRecoveryX,
+  stepOpponentMotion,
+  type OpponentAiState,
+} from './opponentAi';
 import { ballAtPlannedContact, resolveScheduledOpponentReturn, type OpponentHitPlan } from './opponentReturn';
 import { crossesNetBelowCord } from './rallyPhysics';
 import { BASELINE_Z, COURT_HALF_WIDTH, groundImpact, legalLanding, NET_HEIGHT, serviceSide } from './court';
@@ -88,8 +113,8 @@ const LONG_RALLY_RETURNS = 4;
 const BOUNCE_RING_COLOR = 0xe7f8a4;
 const OUT_RING_COLOR = 0xff5c5c;
 const panAt = (x: number) => Math.max(-0.6, Math.min(0.6, x / 6));
-const handSide = (hand: Hand): -1 | 1 => hand === 'left' ? -1 : 1;
-const oppositeHand = (hand: Hand): Hand => hand === 'left' ? 'right' : 'left';
+const handSide = (hand: Hand): -1 | 1 => (hand === 'left' ? -1 : 1);
+const oppositeHand = (hand: Hand): Hand => (hand === 'left' ? 'right' : 'left');
 const serveHoldX = (playerX: number, tossHand: Hand) => playerX + handSide(tossHand) * SERVE_HOLD_X_OFFSET;
 const serveContactXOffset = (tossHand: Hand) => -handSide(tossHand) * SERVE_CONTACT_X_OFFSET;
 const serveTossVelocityX = (tossHand: Hand) => -handSide(tossHand) * TOSS_VX;
@@ -223,8 +248,14 @@ export class TennisGame {
   );
   private readonly player = createAthlete(0xf79432, 0);
   private readonly opponent = createAthlete(0x49b5dd, Math.PI);
-  private readonly ballShadow = new THREE.Mesh(new THREE.CircleGeometry(0.16, 16), new THREE.MeshBasicMaterial({ color: 0x163529, transparent: true, opacity: 0.38 }));
-  private readonly bounceRing = new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 28), new THREE.MeshBasicMaterial({ color: BOUNCE_RING_COLOR, transparent: true, depthWrite: false }));
+  private readonly ballShadow = new THREE.Mesh(
+    new THREE.CircleGeometry(0.16, 16),
+    new THREE.MeshBasicMaterial({ color: 0x163529, transparent: true, opacity: 0.38 }),
+  );
+  private readonly bounceRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.78, 1, 28),
+    new THREE.MeshBasicMaterial({ color: BOUNCE_RING_COLOR, transparent: true, depthWrite: false }),
+  );
   private bounceAge = 1;
   private playerStride = 0;
   private opponentStride = 0;
@@ -319,7 +350,10 @@ export class TennisGame {
   private status = 'Faça uma raquetada para sacar';
   private feedback: HudFeedback | undefined;
   private feedbackCounter = 0;
-  private readonly hudPublisher = createThrottledHudPublisher<GameHudState>((state) => this.onHud(state), HUD_MIN_INTERVAL_MS);
+  private readonly hudPublisher = createThrottledHudPublisher<GameHudState>(
+    (state) => this.onHud(state),
+    HUD_MIN_INTERVAL_MS,
+  );
   private faults = 0;
   private servingFlight = false;
   private pendingPoint?: { deadAt: number; winner: PlayerSide; label: string };
@@ -359,9 +393,9 @@ export class TennisGame {
     this.ballShadow.rotation.x = -Math.PI / 2;
     this.bounceRing.rotation.x = -Math.PI / 2;
     this.scene.add(this.player.root, this.opponent.root, this.ballMesh, this.ballShadow, this.bounceRing);
-    this.loop = new GameLoop(canvas, this.scene, this.camera, (dt, simulationTimeMs, wallTimeMs) => (
-      this.update(dt, simulationTimeMs, wallTimeMs)
-    ));
+    this.loop = new GameLoop(canvas, this.scene, this.camera, (dt, simulationTimeMs, wallTimeMs) =>
+      this.update(dt, simulationTimeMs, wallTimeMs),
+    );
     // The scene is posed from the fixed step but drawn once per rendered frame: a catch-up
     // frame would otherwise re-render identical sub-steps and re-apply the camera shake.
     this.loop.onBeforeRender = (wallTimeMs) => this.render(wallTimeMs);
@@ -422,7 +456,16 @@ export class TennisGame {
       ...(event.measurement ? { measurement: event.measurement } : {}),
     };
     if (this.tutorial) {
-      this.recordSwingAdjudication(swing, event.id, swing.peakTimestampMs, 'tutorial', 'tutorial', 'tutorial', undefined, 'tutorial');
+      this.recordSwingAdjudication(
+        swing,
+        event.id,
+        swing.peakTimestampMs,
+        'tutorial',
+        'tutorial',
+        'tutorial',
+        undefined,
+        'tutorial',
+      );
       this.tutorialSwing(event);
       return;
     }
@@ -455,7 +498,9 @@ export class TennisGame {
     if (tracking === 'SEM POSE') this.setHandsRaised(false, null);
   }
 
-  setFraming(advice: string | undefined): void { this.framingAdvice = advice; }
+  setFraming(advice: string | undefined): void {
+    this.framingAdvice = advice;
+  }
 
   /**
    * A fresh one-hand lift starts the toss. The toss hand is chosen per serve; learned handedness
@@ -473,7 +518,8 @@ export class TennisGame {
     // The hand has to come up during this serve: one left up from before does not throw.
     const wallNow = nowMs();
     const now = Math.max(this.lastSimulationTimeMs, this.simulationTimestampAt(wallNow, wallNow));
-    if (!this.tossArmed || !this.holdingServe(now) || isBeforeOrAtPauseBoundary(atMs, this.pauseBoundaryWallTimeMs)) return;
+    if (!this.tossArmed || !this.holdingServe(now) || isBeforeOrAtPauseBoundary(atMs, this.pauseBoundaryWallTimeMs))
+      return;
     this.tossArmed = false;
     const tossAtMs = Math.max(this.lastSimulationTimeMs, this.simulationTimestampAt(atMs, wallNow));
     this.tossedWith = hand;
@@ -533,10 +579,7 @@ export class TennisGame {
   private hasSwingCandidate(): boolean {
     const tracking = this.swingTracking;
     if (!tracking || nowMs() - tracking.atMs > SWING_TRACKING_STALE_MS) return false;
-    return tracking.wrists.some((wrist) => (
-      (wrist.pending || wrist.arbitrating)
-      && this.isServeHittingHand(wrist.hand)
-    ));
+    return tracking.wrists.some((wrist) => (wrist.pending || wrist.arbitrating) && this.isServeHittingHand(wrist.hand));
   }
 
   /**
@@ -562,17 +605,17 @@ export class TennisGame {
       // Serving: a movement made after the throw, once the best moment has gone by.
       if (this.holdingServe(now) || now < this.phase.idealHitMs + HELP_AFTER_S * 1000) return;
       lateS = (now - this.phase.idealHitMs) / 1000;
-      if (nowMs() - motion.atMs > (now - this.tossAtMs - 300)) return;
+      if (nowMs() - motion.atMs > now - this.tossAtMs - 300) return;
     } else {
       if (this.phase.kind !== 'rally' || ball.lastHitter !== 'opponent' || ball.velocity.z <= 0.5) return;
       lateS = (ball.position.z - DEFAULT_GEOMETRY.contactPlaneZ) / ball.velocity.z;
       if (lateS < HELP_AFTER_S || (nowMs() - motion.atMs) / 1000 > lateS + HELP_BEFORE_S) return;
     }
-    const forehand = (motion.hand === 'right') === (motion.sideways > 0);
+    const forehand = (motion.hand === 'right') === motion.sideways > 0;
     const assist = {
       hand: motion.hand,
       swing: {
-        side: forehand ? 'forehand' as const : 'backhand' as const,
+        side: forehand ? ('forehand' as const) : ('backhand' as const),
         power01: 0.35,
         verticalSpeed: 0,
         contactY: 0,
@@ -591,9 +634,7 @@ export class TennisGame {
   private commitAssist(assist: Omit<DeferredAssist, 'flightTape'>): void {
     this.armMotion = undefined;
     // Only assisted serves learn handedness: rally assists historically have no hand attribution.
-    const swing = this.phase.kind === 'player-serve'
-      ? { ...assist.swing, hand: assist.hand }
-      : assist.swing;
+    const swing = this.phase.kind === 'player-serve' ? { ...assist.swing, hand: assist.hand } : assist.swing;
     this.resolveSwing(swing, undefined, 'arm-motion-assist');
     this.swingDirection = assist.swingDirection;
     this.swingAnimT = SWING_ANIM_START;
@@ -640,7 +681,8 @@ export class TennisGame {
     const step = this.tutorial!.step;
     if (!this.tutorial!.swing(event)) {
       if (step === 'other-side') this.setFeedback('OUTRO LADO!', 'bad');
-      else if (step === 'serve') this.setFeedback(this.tutorial!.tossed ? 'BATA COM A RAQUETE' : 'LANCE A BOLA PRIMEIRO!', 'bad');
+      else if (step === 'serve')
+        this.setFeedback(this.tutorial!.tossed ? 'BATA COM A RAQUETE' : 'LANCE A BOLA PRIMEIRO!', 'bad');
       return;
     }
     const name = event.side === 'forehand' ? 'FOREHAND' : 'BACKHAND';
@@ -696,7 +738,16 @@ export class TennisGame {
     const wallNow = nowMs();
     this.notePauseBoundary(wallNow);
     if (isBeforeOrAtPauseBoundary(swing.peakTimestampMs, this.pauseBoundaryWallTimeMs)) {
-      this.recordSwingAdjudication(swing, eventId, sourcePeakTimestampMs, this.phase.kind, 'ignored', 'pause-boundary', undefined, source);
+      this.recordSwingAdjudication(
+        swing,
+        eventId,
+        sourcePeakTimestampMs,
+        this.phase.kind,
+        'ignored',
+        'pause-boundary',
+        undefined,
+        source,
+      );
       return;
     }
     const now = Math.max(this.lastSimulationTimeMs, this.simulationTimestampAt(wallNow, wallNow));
@@ -710,22 +761,61 @@ export class TennisGame {
       return;
     }
     if (this.phase.kind !== 'rally' || !this.ball) {
-      this.recordSwingAdjudication(simulationSwing, eventId, sourcePeakTimestampMs, this.phase.kind, 'ignored', 'rally-not-active', undefined, source);
+      this.recordSwingAdjudication(
+        simulationSwing,
+        eventId,
+        sourcePeakTimestampMs,
+        this.phase.kind,
+        'ignored',
+        'rally-not-active',
+        undefined,
+        source,
+      );
       return;
     }
 
     if (simulationSwing.peakTimestampMs <= this.lastPlayerHitMs) {
-      this.recordSwingAdjudication(simulationSwing, eventId, sourcePeakTimestampMs, 'rally', 'ignored', 'older-than-last-hit', undefined, source);
+      this.recordSwingAdjudication(
+        simulationSwing,
+        eventId,
+        sourcePeakTimestampMs,
+        'rally',
+        'ignored',
+        'older-than-last-hit',
+        undefined,
+        source,
+      );
       return;
     }
     const ballAtPeak = this.rewind(simulationSwing.peakTimestampMs);
     if (!ballAtPeak || (this.servingFlight && ballAtPeak.bounces === 0)) {
-      this.recordSwingAdjudication(simulationSwing, eventId, sourcePeakTimestampMs, 'rally', 'ignored', 'ball-not-contactable', undefined, source);
+      this.recordSwingAdjudication(
+        simulationSwing,
+        eventId,
+        sourcePeakTimestampMs,
+        'rally',
+        'ignored',
+        'ball-not-contactable',
+        undefined,
+        source,
+      );
       return;
     }
 
-    if (this.pendingPoint && (simulationSwing.peakTimestampMs >= this.pendingPoint.deadAt || now >= this.pendingPoint.deadAt + 650)) {
-      this.recordSwingAdjudication(simulationSwing, eventId, sourcePeakTimestampMs, 'rally', 'ignored', 'point-already-ended', undefined, source);
+    if (
+      this.pendingPoint &&
+      (simulationSwing.peakTimestampMs >= this.pendingPoint.deadAt || now >= this.pendingPoint.deadAt + 650)
+    ) {
+      this.recordSwingAdjudication(
+        simulationSwing,
+        eventId,
+        sourcePeakTimestampMs,
+        'rally',
+        'ignored',
+        'point-already-ended',
+        undefined,
+        source,
+      );
       return;
     }
     const anchor = this.tapeAt(simulationSwing.peakTimestampMs);
@@ -740,13 +830,22 @@ export class TennisGame {
       const arc = outcome.height === 'high' ? ' ALTO ↑' : outcome.height === 'low' ? ' RASANTE ↓' : '';
       this.setFeedback(`${swing.side === 'forehand' ? 'FOREHAND' : 'BACKHAND'}${arc}`, 'good');
     }
-    this.applyPlayerOutcome(outcome, ballAtPeak, simulationSwing.peakTimestampMs, now, false, wallNow, simulationSwing.peakTimestampMs, {
-      eventId,
-      sourcePeakTimestampMs,
-      swing: simulationSwing,
-      phase: 'rally',
-      source,
-    });
+    this.applyPlayerOutcome(
+      outcome,
+      ballAtPeak,
+      simulationSwing.peakTimestampMs,
+      now,
+      false,
+      wallNow,
+      simulationSwing.peakTimestampMs,
+      {
+        eventId,
+        sourcePeakTimestampMs,
+        swing: simulationSwing,
+        phase: 'rally',
+        source,
+      },
+    );
   }
 
   /**
@@ -762,43 +861,97 @@ export class TennisGame {
     source: SwingAdjudicationRecord['source'],
   ): void {
     if (this.phase.kind !== 'player-serve') {
-      this.recordSwingAdjudication(swing, eventId, sourcePeakTimestampMs, this.phase.kind, 'ignored', 'serve-not-active', undefined, source);
+      this.recordSwingAdjudication(
+        swing,
+        eventId,
+        sourcePeakTimestampMs,
+        this.phase.kind,
+        'ignored',
+        'serve-not-active',
+        undefined,
+        source,
+      );
       return;
     }
     if (this.holdingServe(now)) {
-      this.recordSwingAdjudication(swing, eventId, sourcePeakTimestampMs, 'player-serve', 'ignored', 'toss-not-released', undefined, source);
+      this.recordSwingAdjudication(
+        swing,
+        eventId,
+        sourcePeakTimestampMs,
+        'player-serve',
+        'ignored',
+        'toss-not-released',
+        undefined,
+        source,
+      );
       this.setFeedback('LANCE A BOLA COM UMA MÃO', 'neutral');
       return;
     }
     if (this.serveRetake && swing.peakTimestampMs >= this.serveRetake.startedAtMs) {
-      this.recordSwingAdjudication(swing, eventId, sourcePeakTimestampMs, 'player-serve', 'ignored', 'serve-toss-recovering', undefined, source);
+      this.recordSwingAdjudication(
+        swing,
+        eventId,
+        sourcePeakTimestampMs,
+        'player-serve',
+        'ignored',
+        'serve-toss-recovering',
+        undefined,
+        source,
+      );
       this.setFeedback('TOSS PERDIDO — TENTE DE NOVO', 'neutral');
       return;
     }
     if (swing.hand && swing.hand === this.tossedWith) {
-      this.recordSwingAdjudication(swing, eventId, sourcePeakTimestampMs, 'player-serve', 'ignored', 'toss-hand-used', undefined, source);
+      this.recordSwingAdjudication(
+        swing,
+        eventId,
+        sourcePeakTimestampMs,
+        'player-serve',
+        'ignored',
+        'toss-hand-used',
+        undefined,
+        source,
+      );
       this.setFeedback('BATA COM A OUTRA MÃO', 'neutral');
       return;
     }
     const hitMs = Math.min(now, Math.max(this.tossAtMs, swing.peakTimestampMs));
     const tossBall = this.ballAtTapedTime(hitMs);
     if (this.isRestingServeToss(tossBall)) {
-      this.recordSwingAdjudication(swing, eventId, sourcePeakTimestampMs, 'player-serve', 'ignored', 'serve-toss-landed', undefined, source);
+      this.recordSwingAdjudication(
+        swing,
+        eventId,
+        sourcePeakTimestampMs,
+        'player-serve',
+        'ignored',
+        'serve-toss-landed',
+        undefined,
+        source,
+      );
       this.setFeedback('TOSS PERDIDO — TENTE DE NOVO', 'neutral');
       return;
     }
     const hitX = this.avatarAt(hitMs)?.playerX ?? this.playerX;
-    const contact = tossBall ?? createBall(
-      { x: hitX + serveContactXOffset(this.tossedWith ?? this.serveTossHand), y: SERVE_CONTACT_HEIGHT, z: BASELINE_Z + 0.35 },
-      { x: 0, y: -1, z: 0 },
-      'player',
-    );
+    const contact =
+      tossBall ??
+      createBall(
+        {
+          x: hitX + serveContactXOffset(this.tossedWith ?? this.serveTossHand),
+          y: SERVE_CONTACT_HEIGHT,
+          z: BASELINE_Z + 0.35,
+        },
+        { x: 0, y: -1, z: 0 },
+        'player',
+      );
     const outcome = adjudicateContact({
       ballAtPeak: contact,
       playerX: contact.position.x,
       movementPenalty01: 0,
       swing,
-      timingErrorOverrideMs: Math.max(-SERVE_TIMING_SPREAD_MS, Math.min(SERVE_TIMING_SPREAD_MS, swing.peakTimestampMs - this.phase.idealHitMs)),
+      timingErrorOverrideMs: Math.max(
+        -SERVE_TIMING_SPREAD_MS,
+        Math.min(SERVE_TIMING_SPREAD_MS, swing.peakTimestampMs - this.phase.idealHitMs),
+      ),
       geometry: { playerZ: BASELINE_Z + 1 },
     });
     if (outcome.kind === 'contact' && swing.hand) this.learnRacketHand(swing.hand);
@@ -823,7 +976,8 @@ export class TennisGame {
   ): void {
     if (swingContext && outcome.kind !== 'contact') {
       const result = outcome.kind === 'whiff' ? 'whiff' : 'ignored';
-      const reason = outcome.kind === 'whiff' ? outcome.reason : outcome.kind === 'ignore' ? 'adjudicator-ignore' : undefined;
+      const reason =
+        outcome.kind === 'whiff' ? outcome.reason : outcome.kind === 'ignore' ? 'adjudicator-ignore' : undefined;
       this.recordSwingAdjudication(
         swingContext.swing,
         swingContext.eventId,
@@ -851,9 +1005,7 @@ export class TennisGame {
     // Rewind + fast-forward: the new flight starts at the physical peak instant,
     // then advances to now — detection latency never enters the physics.
     const lagSec = Math.max(0, (now - peakMs) / 1000);
-    const measuredServeIdealMs = isServe && this.phase.kind === 'player-serve'
-      ? this.phase.idealHitMs
-      : undefined;
+    const measuredServeIdealMs = isServe && this.phase.kind === 'player-serve' ? this.phase.idealHitMs : undefined;
     // This flight is re-simulated from the swing's physical instant. The opponent's
     // movement must be restored with the ball, rather than starting from its present position.
     const avatarAtPeak = this.avatarAt(peakMs);
@@ -882,14 +1034,15 @@ export class TennisGame {
     if (measuredServeIdealMs !== undefined && this.phase.kind === 'player-serve') {
       this.phase = { ...this.phase, idealHitMs: measuredServeIdealMs };
     }
-    const alignedServe = isServe
-      && this.phase.kind === 'player-serve'
-      && Math.abs(struckAtMs - this.phase.idealHitMs) <= FAST_SERVE_MS;
+    const alignedServe =
+      isServe && this.phase.kind === 'player-serve' && Math.abs(struckAtMs - this.phase.idealHitMs) <= FAST_SERVE_MS;
     this.fastServe = alignedServe && outcome.powerBand === 'strong' && outcome.quality01 >= 0.6;
-    const serveTarget = isServe ? {
-        x: -serviceSide(this.score.points) * (1.6 + outcome.timingErrorMs / 110),
-        z: -4 - outcome.timingErrorMs / 150,
-      } : undefined;
+    const serveTarget = isServe
+      ? {
+          x: -serviceSide(this.score.points) * (1.6 + outcome.timingErrorMs / 110),
+          z: -4 - outcome.timingErrorMs / 150,
+        }
+      : undefined;
     let outgoing = outcome.outgoing;
     if (serveTarget) {
       const strongServeSeconds = serveFlightSeconds('strong', outcome.quality01);
@@ -907,15 +1060,16 @@ export class TennisGame {
         0,
         serveFlightSeconds(outcome.powerBand, outcome.quality01) - strongServeSeconds,
       );
-      outgoing = bandDelaySeconds === 0
-        ? fastestLegalServe
-        : solveOutgoing(
-            ballAtPeak.position,
-            serveTarget,
-            fastestLegalSeconds + bandDelaySeconds,
-            DEFAULT_BALLISTICS,
-            outcome.spin,
-          );
+      outgoing =
+        bandDelaySeconds === 0
+          ? fastestLegalServe
+          : solveOutgoing(
+              ballAtPeak.position,
+              serveTarget,
+              fastestLegalSeconds + bandDelaySeconds,
+              DEFAULT_BALLISTICS,
+              outcome.spin,
+            );
     }
     if (swingContext) {
       this.recordSwingAdjudication(
@@ -941,11 +1095,16 @@ export class TennisGame {
     this.lastSimulationTimeMs = Math.max(this.lastSimulationTimeMs, now);
     this.lastWallTimeMs = wallNow;
     this.wallToSimulationOffsetMs = now - wallNow;
-    this.playOnce('player-racket', peakMs, () => this.audio?.racket(0.4 + 0.6 * outcome.quality01, panAt(ballAtPeak.position.x)));
+    this.playOnce('player-racket', peakMs, () =>
+      this.audio?.racket(0.4 + 0.6 * outcome.quality01, panAt(ballAtPeak.position.x)),
+    );
     this.hotShot = outcome.smash || outcome.quality01 > 0.85;
     // A smash or a fast serve hits as hard as it gets, however clean the timing was.
-    this.effects.impact(ballAtPeak.position, outcome.smash || (isServe && outcome.powerBand === 'strong') ? 1 : outcome.quality01);
-    for (let elapsed = 0; elapsed < lagSec && this.phase.kind === 'rally';) {
+    this.effects.impact(
+      ballAtPeak.position,
+      outcome.smash || (isServe && outcome.powerBand === 'strong') ? 1 : outcome.quality01,
+    );
+    for (let elapsed = 0; elapsed < lagSec && this.phase.kind === 'rally'; ) {
       const dt = Math.min(1 / 60, lagSec - elapsed);
       elapsed += dt;
       const replayNow = peakMs + elapsed * 1000;
@@ -974,15 +1133,18 @@ export class TennisGame {
     source: SwingAdjudicationRecord['source'] = 'pose-event',
     serveTarget?: { readonly x: number; readonly z: number },
   ): void {
-    const contactDetails = outcome?.kind === 'contact' ? {
-      timingErrorMs: outcome.timingErrorMs,
-      ...(serveTarget
-        ? { direction: 'serve' as const, serveTarget }
-        : { aimX: outcome.aimX, direction: outcome.direction }),
-      quality01: outcome.quality01,
-      powerBand: outcome.powerBand,
-      spin: outcome.spin,
-    } : {};
+    const contactDetails =
+      outcome?.kind === 'contact'
+        ? {
+            timingErrorMs: outcome.timingErrorMs,
+            ...(serveTarget
+              ? { direction: 'serve' as const, serveTarget }
+              : { aimX: outcome.aimX, direction: outcome.direction }),
+            quality01: outcome.quality01,
+            powerBand: outcome.powerBand,
+            spin: outcome.spin,
+          }
+        : {};
     this.recentSwingAdjudications.push({
       id: this.nextSwingAdjudicationId++,
       ...(eventId === undefined ? {} : { eventId }),
@@ -1013,16 +1175,22 @@ export class TennisGame {
   }
 
   private replaceFlightTape(entries: TapeEntry[], keepBeforeMs?: number): void {
-    const retained = keepBeforeMs === undefined ? [] : this.tape.filter((entry) => entry.tMs < keepBeforeMs && entry.tMs >= keepBeforeMs - TAPE_WINDOW_MS);
-    this.tape = [...retained, ...entries.map((entry) => ({
-      playerX: this.playerX,
-      playerSpeed: this.playerLateralSpeed,
-      opponentX: this.opponentX,
-      opponentVelocity: this.opponentVelocity,
-      rngState: this.randomState,
-      snapshot: this.captureRallySnapshot(),
-      ...entry,
-    }))];
+    const retained =
+      keepBeforeMs === undefined
+        ? []
+        : this.tape.filter((entry) => entry.tMs < keepBeforeMs && entry.tMs >= keepBeforeMs - TAPE_WINDOW_MS);
+    this.tape = [
+      ...retained,
+      ...entries.map((entry) => ({
+        playerX: this.playerX,
+        playerSpeed: this.playerLateralSpeed,
+        opponentX: this.opponentX,
+        opponentVelocity: this.opponentVelocity,
+        rngState: this.randomState,
+        snapshot: this.captureRallySnapshot(),
+        ...entry,
+      })),
+    ];
     this.deferredAssist = undefined;
   }
 
@@ -1084,7 +1252,11 @@ export class TennisGame {
   }
 
   /** Restore positions from the flight tape; interpolate rather than borrowing a later tick. */
-  private avatarAt(tMs: number): { playerX: number; opponentX: number; opponentVelocity: number; rngState: number; snapshot?: RallySnapshot } | undefined {
+  private avatarAt(
+    tMs: number,
+  ):
+    | { playerX: number; opponentX: number; opponentVelocity: number; rngState: number; snapshot?: RallySnapshot }
+    | undefined {
     let index = this.tape.length - 1;
     while (index >= 0 && this.tape[index]!.tMs > tMs) index -= 1;
     if (index < 0) return undefined;
@@ -1147,10 +1319,7 @@ export class TennisGame {
   }
 
   private notePauseBoundary(wallNow: number): void {
-    if (
-      Number.isFinite(this.lastWallTimeMs)
-      && wallNow - this.lastWallTimeMs > MAX_FRAME_DELTA_SECONDS * 1000
-    ) {
+    if (Number.isFinite(this.lastWallTimeMs) && wallNow - this.lastWallTimeMs > MAX_FRAME_DELTA_SECONDS * 1000) {
       this.pauseBoundaryWallTimeMs = Math.max(this.pauseBoundaryWallTimeMs, this.lastWallTimeMs);
     }
   }
@@ -1185,7 +1354,9 @@ export class TennisGame {
         if (now < this.phase.hitAtMs && this.ball) {
           // The ball rises out of the opponent's hand, so the serve can be seen coming.
           const rise = 1 - Math.max(0, this.phase.hitAtMs - now) / OPPONENT_TOSS_MS;
-          const y = SERVE_HOLD_HEIGHT + (SERVE_CONTACT_HEIGHT - SERVE_HOLD_HEIGHT) * Math.sin(Math.max(0, rise) * Math.PI / 2);
+          const y =
+            SERVE_HOLD_HEIGHT +
+            (SERVE_CONTACT_HEIGHT - SERVE_HOLD_HEIGHT) * Math.sin((Math.max(0, rise) * Math.PI) / 2);
           this.ball = createBall({ ...this.ball.position, y }, { x: 0, y: 0, z: 0 }, 'opponent');
         }
         if (now >= this.phase.hitAtMs && this.ball) {
@@ -1226,7 +1397,11 @@ export class TennisGame {
       this.tossBall(now);
       this.status = 'Seu saque: lance com uma mão e bata com a outra';
     } else {
-      this.ball = createBall({ x: this.serveX, y: SERVE_HOLD_HEIGHT, z: -BASELINE_Z - 0.35 }, { x: 0, y: 0, z: 0 }, 'opponent');
+      this.ball = createBall(
+        { x: this.serveX, y: SERVE_HOLD_HEIGHT, z: -BASELINE_Z - 0.35 },
+        { x: 0, y: 0, z: 0 },
+        'opponent',
+      );
       this.phase = { kind: 'opponent-serve', hitAtMs: now + OPPONENT_TOSS_MS };
       this.replaceFlightTape([{ tMs: now, ball: this.ball }]);
       this.status = 'Saque do adversário…';
@@ -1265,7 +1440,11 @@ export class TennisGame {
       if (this.isRestingServeToss(this.ball)) return;
       // A held ball has no sideways speed either; a tossed one may have none upward at its very top.
       if (this.ball.velocity.x === 0) {
-        this.ball = createBall(this.ball.position, { x: serveTossVelocityX(this.serveTossHand), y: TOSS_VY, z: 0 }, 'player');
+        this.ball = createBall(
+          this.ball.position,
+          { x: serveTossVelocityX(this.serveTossHand), y: TOSS_VY, z: 0 },
+          'player',
+        );
       }
     }
     const before = this.ball;
@@ -1279,7 +1458,16 @@ export class TennisGame {
       );
     }
     this.ball = after;
-    this.tape.push({ tMs: now, ball: after, playerX: this.playerX, playerSpeed: this.playerLateralSpeed, opponentX: this.opponentX, opponentVelocity: this.opponentVelocity, rngState: this.randomState, snapshot: this.captureRallySnapshot() });
+    this.tape.push({
+      tMs: now,
+      ball: after,
+      playerX: this.playerX,
+      playerSpeed: this.playerLateralSpeed,
+      opponentX: this.opponentX,
+      opponentVelocity: this.opponentVelocity,
+      rngState: this.randomState,
+      snapshot: this.captureRallySnapshot(),
+    });
     while (this.tape.length > 0 && this.tape[0]!.tMs < now - TAPE_WINDOW_MS) this.tape.shift();
 
     if (this.phase.kind !== 'rally') return;
@@ -1302,7 +1490,14 @@ export class TennisGame {
     if (after.bounces > before.bounces) {
       const impact = groundImpact(before);
       if (before.bounces === 0) {
-        if (!legalLanding(impact.x, impact.z, before.lastHitter, this.servingFlight ? serviceSide(this.score.points) : undefined)) {
+        if (
+          !legalLanding(
+            impact.x,
+            impact.z,
+            before.lastHitter,
+            this.servingFlight ? serviceSide(this.score.points) : undefined,
+          )
+        ) {
           if (this.servingFlight && before.bounces === 0) this.serveFault(receiver, now);
           else {
             this.markBounce(impact, OUT_RING_COLOR);
@@ -1326,7 +1521,11 @@ export class TennisGame {
         return;
       }
     }
-    if (Math.abs(after.position.z) > 15 || Math.abs(after.position.x) > 8 || (after.velocity.x === 0 && after.velocity.y === 0 && after.velocity.z === 0)) {
+    if (
+      Math.abs(after.position.z) > 15 ||
+      Math.abs(after.position.x) > 8 ||
+      (after.velocity.x === 0 && after.velocity.y === 0 && after.velocity.z === 0)
+    ) {
       if (this.servingFlight && before.bounces === 0) this.serveFault(receiver, now);
       else if (after.bounces > 0) this.finishFlight(after.lastHitter, 'SEM DEVOLUÇÃO', now);
       else this.finishFlight(receiver, 'FORA!', now);
@@ -1338,11 +1537,11 @@ export class TennisGame {
 
   private isRestingServeToss(ball: BallState | null): boolean {
     return Boolean(
-      ball
-      && ball.position.y <= SERVE_REST_HEIGHT
-      && ball.velocity.x === 0
-      && ball.velocity.y === 0
-      && ball.velocity.z === 0,
+      ball &&
+        ball.position.y <= SERVE_REST_HEIGHT &&
+        ball.velocity.x === 0 &&
+        ball.velocity.y === 0 &&
+        ball.velocity.z === 0,
     );
   }
 
@@ -1408,17 +1607,26 @@ export class TennisGame {
       const plan = this.opponentHitPlan;
       const contactBall = ballAtPlannedContact(plan);
       // Evaluate at the actual crossing inside this step, before the remaining movement.
-      const fraction = this.opponentStepMs > 0
-        ? Math.max(0, Math.min(1, (plan.hitAtMs - (now - this.opponentStepMs)) / this.opponentStepMs))
-        : 1;
+      const fraction =
+        this.opponentStepMs > 0
+          ? Math.max(0, Math.min(1, (plan.hitAtMs - (now - this.opponentStepMs)) / this.opponentStepMs))
+          : 1;
       const contactX = this.opponentStepStartX + (this.opponentX - this.opponentStepStartX) * fraction;
-      const reachable = canContactBall({
-        x: contactX, z: OPPONENT_HOME_Z, lateralReach: OPPONENT_REACH_X, forwardReach: OPPONENT_REACH_Z,
-        minimumHeight: OPPONENT_MIN_CONTACT_Y, maximumHeight: OPPONENT_MAX_CONTACT_Y,
-      }, contactBall.position);
+      const reachable = canContactBall(
+        {
+          x: contactX,
+          z: OPPONENT_HOME_Z,
+          lateralReach: OPPONENT_REACH_X,
+          forwardReach: OPPONENT_REACH_Z,
+          minimumHeight: OPPONENT_MIN_CONTACT_Y,
+          maximumHeight: OPPONENT_MAX_CONTACT_Y,
+        },
+        contactBall.position,
+      );
       const legalServe = !this.servingFlight || contactBall.bounces > 0;
       const observedForMs = plan.contactAfterSeconds * 1000;
-      if (observedForMs >= OPPONENT_REACTION_MS) this.opponentAi = observePlayerPlacement(this.opponentAi, contactBall.position.x);
+      if (observedForMs >= OPPONENT_REACTION_MS)
+        this.opponentAi = observePlayerPlacement(this.opponentAi, contactBall.position.x);
       this.opponentHitPlan = null;
       if (!reachable || !legalServe || observedForMs < OPPONENT_REACTION_MS) {
         this.opponentBeaten = true;
@@ -1428,21 +1636,24 @@ export class TennisGame {
       // The first three reachable contacts stay assisted; all shots use the observed court.
       const pressure = this.opponentReturns <= SURE_RETURNS ? 0 : this.pressureOnOpponent(contactBall);
       const observedPlayer = this.tapeAt(plan.hitAtMs - OPPONENT_REACTION_MS)?.playerX ?? 0;
-      const target = chooseOpponentTarget(observedPlayer, contactX, pressure, this.opponentAi.skill, () => this.random());
-      this.ball = resolveScheduledOpponentReturn(
+      const target = chooseOpponentTarget(observedPlayer, contactX, pressure, this.opponentAi.skill, () =>
+        this.random(),
+      );
+      this.ball = resolveScheduledOpponentReturn(plan, now, { x: target.x, z: target.z }, target.flightSeconds);
+      this.servingFlight = false;
+      const returnedAtContact = resolveScheduledOpponentReturn(
         plan,
-        now,
+        plan.hitAtMs,
         { x: target.x, z: target.z },
         target.flightSeconds,
       );
-      this.servingFlight = false;
-      const returnedAtContact = resolveScheduledOpponentReturn(
-        plan, plan.hitAtMs, { x: target.x, z: target.z }, target.flightSeconds,
+      this.replaceFlightTape(
+        [
+          { tMs: plan.hitAtMs, ball: returnedAtContact },
+          { tMs: now, ball: this.ball },
+        ],
+        plan.hitAtMs,
       );
-      this.replaceFlightTape([
-        { tMs: plan.hitAtMs, ball: returnedAtContact },
-        { tMs: now, ball: this.ball },
-      ], plan.hitAtMs);
       this.opponentSwingT = 0;
       this.opponentServed = false;
       const contactPan = panAt(returnedAtContact.position.x);
@@ -1518,8 +1729,7 @@ export class TennisGame {
       // Stand beside the ball, so the racket meets it rather than the body: forehand unless it is far left.
       if (this.readySide === 0) this.readySide = arrival >= this.playerX - 0.3 ? 1 : -1;
       targetX = Math.max(-2.8, Math.min(2.8, arrival - this.readySide * RACKET_REACH_X));
-    }
-    else this.readySide = 0;
+    } else this.readySide = 0;
     const before = this.playerX;
     const delta = targetX - this.playerX;
     const step = Math.sign(delta) * Math.min(Math.abs(delta), PLAYER_MOVE_SPEED * dt);
@@ -1527,16 +1737,30 @@ export class TennisGame {
     this.playerLateralSpeed = Math.abs(this.playerX - before) / Math.max(dt, 1e-6);
 
     let oppTarget = this.phase.kind === 'opponent-serve' ? this.serveX : opponentRecoveryX(this.opponentAi);
-    if (this.ball && this.ball.velocity.z < -0.5 && this.opponentHitPlan
-      && now >= this.opponentHitPlan.hitAtMs - this.opponentHitPlan.contactAfterSeconds * 1000 + OPPONENT_REACTION_MS) {
-      oppTarget = Math.max(-2.5, Math.min(2.5, this.opponentHitPlan ? ballAtPlannedContact(this.opponentHitPlan).position.x : this.ball.position.x));
+    if (
+      this.ball &&
+      this.ball.velocity.z < -0.5 &&
+      this.opponentHitPlan &&
+      now >= this.opponentHitPlan.hitAtMs - this.opponentHitPlan.contactAfterSeconds * 1000 + OPPONENT_REACTION_MS
+    ) {
+      oppTarget = Math.max(
+        -2.5,
+        Math.min(
+          2.5,
+          this.opponentHitPlan ? ballAtPlannedContact(this.opponentHitPlan).position.x : this.ball.position.x,
+        ),
+      );
     }
     if (this.opponentBeaten) oppTarget = this.opponentX;
     this.opponentStepStartX = this.opponentX;
     this.opponentStepMs = dt * 1000;
     const motion = stepOpponentMotion(
-      { x: this.opponentX, velocity: this.opponentVelocity }, oppTarget, dt,
-      2.5 + this.opponentAi.skill * 3.5, 14, 2.5,
+      { x: this.opponentX, velocity: this.opponentVelocity },
+      oppTarget,
+      dt,
+      2.5 + this.opponentAi.skill * 3.5,
+      14,
+      2.5,
     );
     const oppStep = motion.x - this.opponentX;
     this.opponentX = motion.x;
@@ -1588,28 +1812,36 @@ export class TennisGame {
     this.player.root.position.set(this.visualPlayerX, 0, playerServing ? BASELINE_Z + 0.45 : PLAYER_HOME_Z);
     this.opponent.root.visible = this.phase.kind !== 'tutorial';
     this.opponent.root.position.set(this.opponentX, 0, opponentServing ? -BASELINE_Z - 0.45 : OPPONENT_HOME_Z);
-    const serving = this.phase.kind === 'player-serve' ? (this.holdingServe(this.lastSimulationTimeMs) ? 'hold' : 'toss') : undefined;
+    const serving =
+      this.phase.kind === 'player-serve' ? (this.holdingServe(this.lastSimulationTimeMs) ? 'hold' : 'toss') : undefined;
     const struck = this.serveStroke && this.swingAnimT < 1;
-    const avatarRacketHand = this.tutorial?.step === 'serve'
-      ? this.tutorial.serveRacketHand
-      : this.tutorial
-        ? this.tutorial.racketHand
-        : (playerServing || struck)
-          ? oppositeHand(this.tossedWith ?? this.serveTossHand)
-          : this.racketHand;
-    if (!frozen) this.player.animate(
-      this.playerStride,
-      drawnSpeed,
-      this.swingAnimT,
-      this.swingDirection,
-      this.readySide,
-      struck ? 'strike' : serving,
-      this.swingLift,
-      dt,
-      this.swingPower,
-      avatarRacketHand,
-    );
-    const opponentToss = this.phase.kind === 'opponent-serve' ? 'toss' : this.opponentServed && this.opponentSwingT < 1 ? 'strike' : undefined;
+    const avatarRacketHand =
+      this.tutorial?.step === 'serve'
+        ? this.tutorial.serveRacketHand
+        : this.tutorial
+          ? this.tutorial.racketHand
+          : playerServing || struck
+            ? oppositeHand(this.tossedWith ?? this.serveTossHand)
+            : this.racketHand;
+    if (!frozen)
+      this.player.animate(
+        this.playerStride,
+        drawnSpeed,
+        this.swingAnimT,
+        this.swingDirection,
+        this.readySide,
+        struck ? 'strike' : serving,
+        this.swingLift,
+        dt,
+        this.swingPower,
+        avatarRacketHand,
+      );
+    const opponentToss =
+      this.phase.kind === 'opponent-serve'
+        ? 'toss'
+        : this.opponentServed && this.opponentSwingT < 1
+          ? 'strike'
+          : undefined;
     this.opponent.animate(this.opponentStride, -this.opponentMotion, this.opponentSwingT, 1, 0, opponentToss, 0, dt);
     const portrait = Math.max(0, 1.35 - this.camera.aspect);
     // Low and just behind the player, drifting with them, as in the console game; it steps in closer
@@ -1630,10 +1862,12 @@ export class TennisGame {
     }
     const ball = this.ball;
     const incoming = ball && this.phase.kind === 'rally' && ball.lastHitter === 'opponent' && ball.velocity.z > 0.5;
-    const toServeS = this.phase.kind === 'player-serve' && !this.holdingServe(this.lastSimulationTimeMs)
-      ? (this.phase.idealHitMs - this.lastSimulationTimeMs) / 1000
-      : practisingServe ? (this.tutorialTossAtMs + SERVE_IDEAL_MS - this.lastSimulationTimeMs) / 1000
-      : undefined;
+    const toServeS =
+      this.phase.kind === 'player-serve' && !this.holdingServe(this.lastSimulationTimeMs)
+        ? (this.phase.idealHitMs - this.lastSimulationTimeMs) / 1000
+        : practisingServe
+          ? (this.tutorialTossAtMs + SERVE_IDEAL_MS - this.lastSimulationTimeMs) / 1000
+          : undefined;
     if (toServeS !== undefined && Math.abs(toServeS) <= FAST_SERVE_MS / 1000) {
       // The same ring as in a rally marks the top of the toss, where a stroke makes a fast serve.
       this.effects.timing(this.visualPlayerX, BASELINE_Z + 0.35, toServeS, FAST_SERVE_MS / 1000);
@@ -1683,7 +1917,10 @@ export class TennisGame {
         speed01: 0,
         status: display(this.status),
         feedback: this.feedback ? { ...this.feedback, text: display(this.feedback.text) } : undefined,
-        banner: { ...text, detail: this.framingAdvice ? localizedFramingAdvice(this.language, this.framingAdvice) : text.detail },
+        banner: {
+          ...text,
+          detail: this.framingAdvice ? localizedFramingAdvice(this.language, this.framingAdvice) : text.detail,
+        },
         learn: {
           progress01: Math.round(this.tutorial.progress01 * 50) / 50,
           step: this.tutorial.stepIndex + 1,

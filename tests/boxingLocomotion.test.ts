@@ -15,17 +15,22 @@ function profile(): CalibrationProfile {
 
 /** Resizes the image torso around its center: `width` scales x, `height` scales y. */
 function resized(snapshot: PoseSnapshot, width: number, height = width): PoseSnapshot {
-  const mean = (axis: 'x' | 'y') => CORE.reduce((sum, index) => sum + snapshot.landmarks[index]![axis], 0) / CORE.length;
+  const mean = (axis: 'x' | 'y') =>
+    CORE.reduce((sum, index) => sum + snapshot.landmarks[index]![axis], 0) / CORE.length;
   const [x, y] = [mean('x'), mean('y')];
-  const landmarks = snapshot.landmarks.map((point, index) => (
-    CORE.includes(index) ? { ...point, x: x + (point.x - x) * width, y: y + (point.y - y) * height } : point
-  ));
+  const landmarks = snapshot.landmarks.map((point, index) =>
+    CORE.includes(index) ? { ...point, x: x + (point.x - x) * width, y: y + (point.y - y) * height } : point,
+  );
   return { ...snapshot, landmarks };
 }
 
 const during = (time: number, from: number, to: number) => time >= from && time < to;
 
-function driveDepth(sizeAt: (time: number) => [width: number, height: number], totalMs: number, punchingAt = (_time: number) => false) {
+function driveDepth(
+  sizeAt: (time: number) => [width: number, height: number],
+  totalMs: number,
+  punchingAt = (_time: number) => false,
+) {
   const tracker = new RingDepthTracker();
   const trace: { time: number; move: number | undefined; speed: number | undefined }[] = [];
   for (let time = 0; time <= totalMs; time += 33) {
@@ -36,7 +41,10 @@ function driveDepth(sizeAt: (time: number) => [width: number, height: number], t
 }
 
 describe('ring depth from torso size', () => {
-  it.each([[1.3, 1], [0.75, -1]] as const)('reads a step to %f of the calibrated size as move %i with a matching speed sign', (size, move) => {
+  it.each([
+    [1.3, 1],
+    [0.75, -1],
+  ] as const)('reads a step to %f of the calibrated size as move %i with a matching speed sign', (size, move) => {
     const trace = driveDepth((t) => (during(t, 500, 2000) ? [size, size] : [1, 1]), 3000);
     const held = trace.filter((p) => during(p.time, 1200, 2000));
     expect(held.every((p) => p.move === move && Math.sign(p.speed!) === move && Math.abs(p.speed!) <= 1)).toBe(true);
@@ -70,7 +78,8 @@ describe('ring depth from torso size', () => {
     );
     const before = trace.filter((p) => p.time < 1500).at(-1)!;
     expect(before.move).toBe(1);
-    for (const p of trace.filter((entry) => entry.time >= 1500)) expect(p).toMatchObject({ move: 1, speed: before.speed });
+    for (const p of trace.filter((entry) => entry.time >= 1500))
+      expect(p).toMatchObject({ move: 1, speed: before.speed });
   });
 
   it('has no opinion without a reference width or with unreadable hips', () => {
@@ -89,7 +98,12 @@ function shiftAt(time: number, atMs: number, distanceSw: number, rampMs: number)
   return distanceSw * t * t * (3 - 2 * t);
 }
 
-function driveDash(shift: (time: number) => number, totalMs: number, stepMs = 33, punchingAt = (_time: number) => false) {
+function driveDash(
+  shift: (time: number) => number,
+  totalMs: number,
+  stepMs = 33,
+  punchingAt = (_time: number) => false,
+) {
   const tracker = new LateralDashTracker();
   const trace: { time: number; dash: number | undefined }[] = [];
   for (let time = 0; time <= totalMs; time += stepMs) {
@@ -111,7 +125,12 @@ function bursts(trace: { time: number; dash: number | undefined }[]) {
 }
 
 describe('lateral dash', () => {
-  it.each([[1, 33], [-1, 33], [1, 66], [-1, 66]] as const)('fires once for a hop toward %i at %i ms per frame', (direction, stepMs) => {
+  it.each([
+    [1, 33],
+    [-1, 33],
+    [1, 66],
+    [-1, 66],
+  ] as const)('fires once for a hop toward %i at %i ms per frame', (direction, stepMs) => {
     const found = bursts(driveDash((t) => shiftAt(t, 500, 0.6 * direction, 250), 2000, stepMs));
     expect(found.map((burst) => burst.dash)).toEqual([direction]);
     expect(found[0]!.to - found[0]!.from).toBeLessThan(DASH_THRESHOLDS.holdMs);
@@ -134,7 +153,16 @@ describe('lateral dash', () => {
   });
 
   it('ignores motion made while a punch is in flight', () => {
-    expect(bursts(driveDash((t) => shiftAt(t, 500, 0.6, 250), 1500, 33, (t) => during(t, 450, 900)))).toEqual([]);
+    expect(
+      bursts(
+        driveDash(
+          (t) => shiftAt(t, 500, 0.6, 250),
+          1500,
+          33,
+          (t) => during(t, 450, 900),
+        ),
+      ),
+    ).toEqual([]);
   });
 
   it('has no opinion about an unreadable torso', () => {
@@ -150,14 +178,24 @@ describe('boxing locomotion through ActionPipeline', () => {
     const world = [...snapshot.worldLandmarks];
     const shoulder = world[12]!;
     const place = (index: number, y0: number, z0: number, y1: number, z1: number) => {
-      world[index] = { x: shoulder.x, y: shoulder.y + y0 + (y1 - y0) * extension, z: z0 + (z1 - z0) * extension, visibility: 0.95, presence: 0.95 };
+      world[index] = {
+        x: shoulder.x,
+        y: shoulder.y + y0 + (y1 - y0) * extension,
+        z: z0 + (z1 - z0) * extension,
+        visibility: 0.95,
+        presence: 0.95,
+      };
     };
     place(14, 0.28, -0.05, 0.02, -0.3);
     place(16, 0, -0.18, 0.02, -0.58);
     return { ...snapshot, worldLandmarks: world };
   }
 
-  function drive(frame: (time: number) => PoseSnapshot, totalMs: number, calibrated: CalibrationProfile | null = profile()) {
+  function drive(
+    frame: (time: number) => PoseSnapshot,
+    totalMs: number,
+    calibrated: CalibrationProfile | null = profile(),
+  ) {
     const pipeline = new ActionPipeline();
     const trace: (ContinuousControls & { time: number })[] = [];
     const events: SportActionEvent[] = [];

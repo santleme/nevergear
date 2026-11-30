@@ -7,7 +7,10 @@ import { LEARNING_PUNCH_TRAVEL } from '../src/games/boxing/boxingTutorial';
 import { calibration, pose } from './fixtures/syntheticPose';
 
 /** Elbow and wrist offsets from the shoulder, in world metres; -z is toward the camera. */
-interface Arm { elbow: Point3; wrist: Point3 }
+interface Arm {
+  elbow: Point3;
+  wrist: Point3;
+}
 
 const GUARD: Arm = { elbow: { x: 0, y: 0.28, z: -0.05 }, wrist: { x: 0, y: 0, z: -0.18 } };
 const STRAIGHT: Arm = { elbow: { x: 0, y: 0.02, z: -0.3 }, wrist: { x: 0, y: 0.02, z: -0.58 } };
@@ -30,9 +33,15 @@ function armPose(time: number, arms: Partial<Record<Hand, Arm>> = {}, hipConfide
   for (const index of [23, 24]) {
     world[index] = { ...world[index]!, visibility: hipConfidence, presence: hipConfidence };
   }
-  for (const [hand, shoulder, elbow, wrist, outward] of [['left', 11, 13, 15, 1], ['right', 12, 14, 16, -1]] as const) {
+  for (const [hand, shoulder, elbow, wrist, outward] of [
+    ['left', 11, 13, 15, 1],
+    ['right', 12, 14, 16, -1],
+  ] as const) {
     const arm = arms[hand] ?? GUARD;
-    for (const [index, offset] of [[elbow, arm.elbow], [wrist, arm.wrist]] as const) {
+    for (const [index, offset] of [
+      [elbow, arm.elbow],
+      [wrist, arm.wrist],
+    ] as const) {
       world[index] = {
         ...world[index]!,
         x: world[shoulder]!.x + offset.x * outward,
@@ -72,7 +81,12 @@ const kinds = (outputs: readonly PunchOutput[]) => outputs.map((output) => outpu
 
 /** Guard, extend over `durationMs`, hold extended. */
 function jab(durationMs = 150, holdUntil = 900): [number, Arm][] {
-  return [[0, GUARD], [300, GUARD], [300 + durationMs, STRAIGHT], [holdUntil, STRAIGHT]];
+  return [
+    [0, GUARD],
+    [300, GUARD],
+    [300 + durationMs, STRAIGHT],
+    [holdUntil, STRAIGHT],
+  ];
 }
 
 describe('PunchDetector', () => {
@@ -123,7 +137,12 @@ describe('PunchDetector', () => {
 
   it('confirms a compact punch by default, and only a lower floor confirms it under a higher one', () => {
     const compact: Arm = { elbow: { x: 0, y: 0.02, z: -0.12 }, wrist: { x: 0, y: 0.02, z: -0.26 } };
-    const keys: [number, Arm][] = [[0, GUARD], [300, GUARD], [400, compact], [900, compact]];
+    const keys: [number, Arm][] = [
+      [0, GUARD],
+      [300, GUARD],
+      [400, compact],
+      [900, compact],
+    ];
     expect(kinds(run(new PunchDetector('right'), keys))).toEqual(['onset', 'confirmed']);
     const strict = new PunchDetector('right');
     strict.minTravel = 0.3;
@@ -135,7 +154,12 @@ describe('PunchDetector', () => {
 
   it('names a short confirmed straight as a straight', () => {
     const compact: Arm = { elbow: { x: 0, y: 0.02, z: -0.12 }, wrist: { x: 0, y: 0.02, z: -0.26 } };
-    const punch = run(new PunchDetector('right'), [[0, GUARD], [300, GUARD], [400, compact], [900, compact]]).at(-1)!;
+    const punch = run(new PunchDetector('right'), [
+      [0, GUARD],
+      [300, GUARD],
+      [400, compact],
+      [900, compact],
+    ]).at(-1)!;
     if (punch.kind !== 'confirmed') throw new Error(punch.kind);
     expect(punch.measurement.forwardTravel).toBeLessThan(0.22);
     expect(classifyPunch(punch.measurement).punchKind).toBe('straight');
@@ -143,7 +167,12 @@ describe('PunchDetector', () => {
 
   it('confirms a very short punch only at the tutorial learning floor', () => {
     const tiny: Arm = { elbow: { x: 0, y: 0.06, z: -0.1 }, wrist: { x: 0, y: 0.02, z: -0.24 } };
-    const keys: [number, Arm][] = [[0, GUARD], [300, GUARD], [360, tiny], [900, tiny]];
+    const keys: [number, Arm][] = [
+      [0, GUARD],
+      [300, GUARD],
+      [360, tiny],
+      [900, tiny],
+    ];
     expect(kinds(run(new PunchDetector('right'), keys))).toEqual(['onset', 'rejected']);
     const learning = new PunchDetector('right');
     learning.minTravel = LEARNING_PUNCH_TRAVEL;
@@ -154,25 +183,55 @@ describe('PunchDetector', () => {
     const forward = (point: Point3) => ({ ...point, z: point.z - 0.4 });
     // A large depth swing of elbow and wrist: plenty of forward travel, never a straight arm.
     const shoved: Arm = { elbow: forward(GUARD.elbow), wrist: forward(GUARD.wrist) };
-    const outputs = run(new PunchDetector('right'), [[0, GUARD], [300, GUARD], [450, shoved], [900, shoved]]);
+    const outputs = run(new PunchDetector('right'), [
+      [0, GUARD],
+      [300, GUARD],
+      [450, shoved],
+      [900, shoved],
+    ]);
     expect(outputs.filter((output) => output.kind === 'confirmed')).toEqual([]);
   });
 
   it('stays silent when only the wrist depth drifts toward the camera', () => {
     const drifted: Arm = { elbow: GUARD.elbow, wrist: { ...GUARD.wrist, z: GUARD.wrist.z - 0.12 } };
-    expect(run(new PunchDetector('right'), [[0, GUARD], [300, GUARD], [1300, drifted], [1600, drifted]])).toEqual([]);
+    expect(
+      run(new PunchDetector('right'), [
+        [0, GUARD],
+        [300, GUARD],
+        [1300, drifted],
+        [1600, drifted],
+      ]),
+    ).toEqual([]);
   });
 
-  for (const [name, target] of [['down', HANGING], ['sideways', SIDEWAYS]] as const) {
+  for (const [name, target] of [
+    ['down', HANGING],
+    ['sideways', SIDEWAYS],
+  ] as const) {
     it(`does not fire when the arm opens ${name} without forward travel`, () => {
-      expect(kinds(run(new PunchDetector('right'), [[0, GUARD], [300, GUARD], [450, target], [900, target]]))).not.toContain('confirmed');
+      expect(
+        kinds(
+          run(new PunchDetector('right'), [
+            [0, GUARD],
+            [300, GUARD],
+            [450, target],
+            [900, target],
+          ]),
+        ),
+      ).not.toContain('confirmed');
     });
   }
 
   it('counts confirmation failure causes without clearing them on reset', () => {
     const detector = new PunchDetector('right');
     const half = mix(GUARD, STRAIGHT, 0.45);
-    run(detector, [[0, GUARD], [300, GUARD], [400, half], [500, GUARD], [900, GUARD]]);
+    run(detector, [
+      [0, GUARD],
+      [300, GUARD],
+      [400, half],
+      [500, GUARD],
+      [900, GUARD],
+    ]);
     expect(detector.diagnostics).toMatchObject({ onsets: 1, confirmed: 0, missingExtension: 1, missingTravel: 0 });
     detector.reset();
     expect(detector.diagnostics).toMatchObject({ onsets: 1, resets: 1, resetsWithPendingPunch: 0 });
@@ -194,7 +253,13 @@ describe('PunchDetector', () => {
 
   it('does not confirm a feint that retracts before extending', () => {
     const half = mix(GUARD, STRAIGHT, 0.45);
-    const outputs = run(new PunchDetector('right'), [[0, GUARD], [300, GUARD], [400, half], [500, GUARD], [900, GUARD]]);
+    const outputs = run(new PunchDetector('right'), [
+      [0, GUARD],
+      [300, GUARD],
+      [400, half],
+      [500, GUARD],
+      [900, GUARD],
+    ]);
     expect(kinds(outputs)).toEqual(['onset', 'rejected']);
   });
 
@@ -206,17 +271,33 @@ describe('PunchDetector', () => {
     const detector = new PunchDetector('right');
     const dipped = mix(GUARD, STRAIGHT, 0.9);
     const outputs = run(detector, [
-      [0, GUARD], [300, GUARD], [450, STRAIGHT], [800, STRAIGHT], [900, dipped], [1000, STRAIGHT], [1500, STRAIGHT],
+      [0, GUARD],
+      [300, GUARD],
+      [450, STRAIGHT],
+      [800, STRAIGHT],
+      [900, dipped],
+      [1000, STRAIGHT],
+      [1500, STRAIGHT],
     ]);
     expect(kinds(outputs)).toEqual(['onset', 'confirmed']);
   });
 
   for (const fps of [15, 30]) {
     it(`re-arms after retraction at ${fps} fps`, () => {
-      const outputs = run(new PunchDetector('right'), [
-        [0, GUARD], [300, GUARD], [450, STRAIGHT], [550, STRAIGHT], [700, GUARD],
-        [1000, GUARD], [1150, STRAIGHT], [1500, STRAIGHT],
-      ], { fps });
+      const outputs = run(
+        new PunchDetector('right'),
+        [
+          [0, GUARD],
+          [300, GUARD],
+          [450, STRAIGHT],
+          [550, STRAIGHT],
+          [700, GUARD],
+          [1000, GUARD],
+          [1150, STRAIGHT],
+          [1500, STRAIGHT],
+        ],
+        { fps },
+      );
       expect(kinds(outputs)).toEqual(['onset', 'confirmed', 'onset', 'confirmed']);
     });
   }
@@ -230,10 +311,12 @@ describe('PunchDetector', () => {
         return (seed / 2147483647 - 0.5) * 0.04;
       };
       const jitter = (point: Point3) => ({ x: point.x + noise(), y: point.y + noise(), z: point.z + noise() });
-      const outputs = Array.from({ length: 300 }, (_, frame) => detector.update(
-        armPose(frame * 33, { right: { elbow: jitter(rest.elbow), wrist: jitter(rest.wrist) } }),
-        calibration(),
-      ));
+      const outputs = Array.from({ length: 300 }, (_, frame) =>
+        detector.update(
+          armPose(frame * 33, { right: { elbow: jitter(rest.elbow), wrist: jitter(rest.wrist) } }),
+          calibration(),
+        ),
+      );
       expect(outputs.filter(Boolean)).toEqual([]);
     }
   });
@@ -243,10 +326,20 @@ describe('PunchDetector', () => {
 
   for (const fps of [15, 30]) {
     it(`re-arms at rest after a partial retraction at ${fps} fps`, () => {
-      const outputs = run(new PunchDetector('right'), [
-        [0, GUARD], [300, GUARD], [450, STRAIGHT], [550, STRAIGHT], [750, PARTIAL],
-        [1300, PARTIAL], [1450, STRAIGHT], [1800, STRAIGHT],
-      ], { fps });
+      const outputs = run(
+        new PunchDetector('right'),
+        [
+          [0, GUARD],
+          [300, GUARD],
+          [450, STRAIGHT],
+          [550, STRAIGHT],
+          [750, PARTIAL],
+          [1300, PARTIAL],
+          [1450, STRAIGHT],
+          [1800, STRAIGHT],
+        ],
+        { fps },
+      );
       expect(kinds(outputs)).toEqual(['onset', 'confirmed', 'onset', 'confirmed']);
     });
   }
@@ -255,10 +348,30 @@ describe('PunchDetector', () => {
     const attempt = (interrupt: boolean) => {
       const detector = new PunchDetector('right');
       detector.reset();
-      run(detector, [[0, PARTIAL], [200, PARTIAL]]);
+      run(detector, [
+        [0, PARTIAL],
+        [200, PARTIAL],
+      ]);
       if (interrupt) detector.interruptRearm();
-      run(detector, [[233, PARTIAL], [400, PARTIAL]], { from: 233 });
-      return kinds(run(detector, [[433, PARTIAL], [583, STRAIGHT], [900, STRAIGHT]], { from: 433 }));
+      run(
+        detector,
+        [
+          [233, PARTIAL],
+          [400, PARTIAL],
+        ],
+        { from: 233 },
+      );
+      return kinds(
+        run(
+          detector,
+          [
+            [433, PARTIAL],
+            [583, STRAIGHT],
+            [900, STRAIGHT],
+          ],
+          { from: 433 },
+        ),
+      );
     };
     expect(attempt(false)).toEqual(['onset', 'confirmed']);
     expect(attempt(true)).toEqual([]);
@@ -268,11 +381,23 @@ describe('PunchDetector', () => {
   const SHORT_035: Arm = { elbow: { x: 0, y: 0.27, z: -0.072 }, wrist: { x: 0, y: 0.401, z: -0.32 } };
   const SHORT_045: Arm = { elbow: { x: 0, y: 0.262, z: -0.1 }, wrist: { x: 0, y: 0.366, z: -0.36 } };
 
-  for (const [travel, target] of [[0.35, SHORT_035], [0.45, SHORT_045]] as const) {
+  for (const [travel, target] of [
+    [0.35, SHORT_035],
+    [0.45, SHORT_045],
+  ] as const) {
     for (const fps of [15, 30]) {
       it(`confirms a short jab of ${travel} shoulder widths at ${fps} fps`, () => {
         for (const phaseMs of [0, 11, 23]) {
-          const outputs = run(new PunchDetector('right'), [[0, GUARD], [300, GUARD], [420, target], [900, target]], { fps, phaseMs });
+          const outputs = run(
+            new PunchDetector('right'),
+            [
+              [0, GUARD],
+              [300, GUARD],
+              [420, target],
+              [900, target],
+            ],
+            { fps, phaseMs },
+          );
           expect(kinds(outputs), `phase ${phaseMs}`).toEqual(['onset', 'confirmed']);
         }
       });
@@ -281,11 +406,33 @@ describe('PunchDetector', () => {
 
   it('requires a retraction after reset, so the next extension from there does not fire', () => {
     const detector = new PunchDetector('right');
-    run(detector, [[0, GUARD], [300, GUARD]]);
+    run(detector, [
+      [0, GUARD],
+      [300, GUARD],
+    ]);
     detector.reset();
     // Extending right after the reset, with no dwell in guard first.
-    expect(run(detector, [[333, GUARD], [483, STRAIGHT], [900, STRAIGHT]], { from: 333 })).toEqual([]);
-    const next = run(detector, [[933, GUARD], [1200, GUARD], [1350, STRAIGHT], [1700, STRAIGHT]], { from: 933 });
+    expect(
+      run(
+        detector,
+        [
+          [333, GUARD],
+          [483, STRAIGHT],
+          [900, STRAIGHT],
+        ],
+        { from: 333 },
+      ),
+    ).toEqual([]);
+    const next = run(
+      detector,
+      [
+        [933, GUARD],
+        [1200, GUARD],
+        [1350, STRAIGHT],
+        [1700, STRAIGHT],
+      ],
+      { from: 933 },
+    );
     expect(kinds(next)).toEqual(['onset', 'confirmed']);
   });
 
@@ -293,12 +440,24 @@ describe('PunchDetector', () => {
     const detector = new PunchDetector('right');
     const started = run(detector, jab(), { to: 370 });
     expect(kinds(started)).toEqual(['onset']);
-    expect(run(detector, [[900, STRAIGHT], [1300, STRAIGHT]], { from: 900 })).toEqual([]);
+    expect(
+      run(
+        detector,
+        [
+          [900, STRAIGHT],
+          [1300, STRAIGHT],
+        ],
+        { from: 900 },
+      ),
+    ).toEqual([]);
   });
 
   it('does not measure speed across a sample gap', () => {
     const detector = new PunchDetector('right');
-    run(detector, [[0, GUARD], [300, GUARD]]);
+    run(detector, [
+      [0, GUARD],
+      [300, GUARD],
+    ]);
     expect(detector.update(armPose(900, { right: STRAIGHT }), calibration())).toBeUndefined();
     expect(detector.update(armPose(933, { right: STRAIGHT }), calibration())).toBeUndefined();
   });
@@ -307,17 +466,41 @@ describe('PunchDetector', () => {
     const detector = new PunchDetector('right');
     run(detector, jab(), { to: 370 });
     const broken = armPose(400);
-    expect(detector.update({ ...broken, worldLandmarks: broken.worldLandmarks.slice(0, 14) }, calibration())).toBeUndefined();
-    expect(run(detector, [[433, STRAIGHT], [900, STRAIGHT]], { from: 433 })).toEqual([]);
+    expect(
+      detector.update({ ...broken, worldLandmarks: broken.worldLandmarks.slice(0, 14) }, calibration()),
+    ).toBeUndefined();
+    expect(
+      run(
+        detector,
+        [
+          [433, STRAIGHT],
+          [900, STRAIGHT],
+        ],
+        { from: 433 },
+      ),
+    ).toEqual([]);
   });
 
   it('restarts the re-arm dwell when interrupted', () => {
     const attempt = (interrupt: boolean) => {
       const detector = new PunchDetector('right');
       detector.reset();
-      run(detector, [[0, GUARD], [66, GUARD]]);
+      run(detector, [
+        [0, GUARD],
+        [66, GUARD],
+      ]);
       if (interrupt) detector.interruptRearm();
-      return kinds(run(detector, [[99, GUARD], [249, STRAIGHT], [600, STRAIGHT]], { from: 99 }));
+      return kinds(
+        run(
+          detector,
+          [
+            [99, GUARD],
+            [249, STRAIGHT],
+            [600, STRAIGHT],
+          ],
+          { from: 99 },
+        ),
+      );
     };
     expect(attempt(false)).toEqual(['onset', 'confirmed']);
     expect(attempt(true)).toEqual([]);
@@ -326,9 +509,13 @@ describe('PunchDetector', () => {
     // A slow wind-up accelerates into the punch: the onset fires mid-course, but the travel
     // must reach back to the guard position, or compact punches never satisfy confirmation.
     const keys: [number, Arm][] = [
-      [0, GUARD], [300, GUARD],
+      [0, GUARD],
+      [300, GUARD],
       [600, mix(GUARD, STRAIGHT, 0.35)], // gradual start: below onset speed
-      [750, STRAIGHT], [950, STRAIGHT], [1200, GUARD], [1600, GUARD],
+      [750, STRAIGHT],
+      [950, STRAIGHT],
+      [1200, GUARD],
+      [1600, GUARD],
     ];
     const detector = new PunchDetector('right');
     const outputs = run(detector, keys, { fps: 30, to: 1600 });
@@ -343,43 +530,91 @@ describe('PunchDetector', () => {
 
   it('confirms a fast angular punch whose forward component is below the onset speed', () => {
     const hook: Arm = { elbow: { x: 0.18, y: 0.05, z: -0.15 }, wrist: { x: 0.34, y: 0.02, z: -0.32 } };
-    const outputs = run(new PunchDetector('right'), [
-      [0, GUARD], [300, GUARD], [600, hook], [900, hook], [1100, GUARD], [1700, GUARD],
-    ], { fps: 9 });
+    const outputs = run(
+      new PunchDetector('right'),
+      [
+        [0, GUARD],
+        [300, GUARD],
+        [600, hook],
+        [900, hook],
+        [1100, GUARD],
+        [1700, GUARD],
+      ],
+      { fps: 9 },
+    );
     expect(kinds(outputs)).toEqual(['onset', 'confirmed']);
   });
 
   it('re-arms for the second punch of a fast combination at camera rate', () => {
     const chamber: Arm = { elbow: { x: 0.05, y: 0.18, z: -0.05 }, wrist: { x: 0.22, y: 0.09, z: -0.08 } };
-    const outputs = run(new PunchDetector('right'), [
-      [0, GUARD], [300, GUARD], [450, STRAIGHT], [600, STRAIGHT], [700, chamber], [830, chamber],
-      [950, STRAIGHT], [1450, STRAIGHT], [1850, GUARD], [2250, GUARD],
-    ], { fps: 9 });
+    const outputs = run(
+      new PunchDetector('right'),
+      [
+        [0, GUARD],
+        [300, GUARD],
+        [450, STRAIGHT],
+        [600, STRAIGHT],
+        [700, chamber],
+        [830, chamber],
+        [950, STRAIGHT],
+        [1450, STRAIGHT],
+        [1850, GUARD],
+        [2250, GUARD],
+      ],
+      { fps: 9 },
+    );
     expect(kinds(outputs)).toEqual(['onset', 'confirmed', 'onset', 'confirmed']);
   });
 
   it('re-arms for a fast follow-up while the hips are cropped', () => {
     const chamber: Arm = { elbow: { x: 0.05, y: 0.18, z: -0.05 }, wrist: { x: 0.22, y: 0.09, z: -0.08 } };
-    const outputs = run(new PunchDetector('right'), [
-      [0, GUARD], [300, GUARD], [450, STRAIGHT], [600, STRAIGHT], [700, chamber], [830, chamber],
-      [950, STRAIGHT], [1450, STRAIGHT], [1850, GUARD], [2250, GUARD],
-    ], { fps: 9, hipConfidence: 0.2 });
+    const outputs = run(
+      new PunchDetector('right'),
+      [
+        [0, GUARD],
+        [300, GUARD],
+        [450, STRAIGHT],
+        [600, STRAIGHT],
+        [700, chamber],
+        [830, chamber],
+        [950, STRAIGHT],
+        [1450, STRAIGHT],
+        [1850, GUARD],
+        [2250, GUARD],
+      ],
+      { fps: 9, hipConfidence: 0.2 },
+    );
     expect(kinds(outputs)).toEqual(['onset', 'confirmed', 'onset', 'confirmed']);
   });
 
   it('measures travel across a brief hesitation before the final extension', () => {
-    const outputs = run(new PunchDetector('right'), [
-      [0, GUARD], [300, GUARD], [900, mix(GUARD, STRAIGHT, 0.35)], [1250, mix(GUARD, STRAIGHT, 0.82)],
-      [1380, mix(GUARD, STRAIGHT, 0.75)], [1460, mix(GUARD, STRAIGHT, 0.95)], [1850, mix(GUARD, STRAIGHT, 0.95)],
-      [2050, GUARD], [2600, GUARD],
-    ], { fps: 15 });
+    const outputs = run(
+      new PunchDetector('right'),
+      [
+        [0, GUARD],
+        [300, GUARD],
+        [900, mix(GUARD, STRAIGHT, 0.35)],
+        [1250, mix(GUARD, STRAIGHT, 0.82)],
+        [1380, mix(GUARD, STRAIGHT, 0.75)],
+        [1460, mix(GUARD, STRAIGHT, 0.95)],
+        [1850, mix(GUARD, STRAIGHT, 0.95)],
+        [2050, GUARD],
+        [2600, GUARD],
+      ],
+      { fps: 15 },
+    );
     expect(kinds(outputs)).toEqual(['onset', 'confirmed']);
   });
 
   it('confirms an uppercut that rises with the elbow bent', () => {
     const low: Arm = { elbow: { x: 0, y: 0.28, z: 0 }, wrist: { x: 0, y: 0.3, z: -0.25 } };
     const high: Arm = { elbow: { x: 0, y: 0.2, z: -0.2 }, wrist: { x: 0, y: 0.02, z: -0.46 } };
-    const outputs = run(new PunchDetector('right'), [[0, low], [300, low], [450, high], [900, high]]);
+    const outputs = run(new PunchDetector('right'), [
+      [0, low],
+      [300, low],
+      [450, high],
+      [900, high],
+    ]);
     expect(kinds(outputs)).toEqual(['onset', 'confirmed']);
   });
 
@@ -387,7 +622,16 @@ describe('PunchDetector', () => {
     const low: Arm = { elbow: { x: 0, y: 0.28, z: 0 }, wrist: { x: 0, y: 0.3, z: -0.25 } };
     const high: Arm = { elbow: { x: 0, y: 0.2, z: -0.2 }, wrist: { x: 0, y: 0.02, z: -0.46 } };
     const detector = new PunchDetector('right');
-    const outputs = run(detector, [[0, low], [300, low], [450, high], [900, high]], { to: 600 });
+    const outputs = run(
+      detector,
+      [
+        [0, low],
+        [300, low],
+        [450, high],
+        [900, high],
+      ],
+      { to: 600 },
+    );
     expect(kinds(outputs)).toContain('confirmed');
   });
 
@@ -395,34 +639,73 @@ describe('PunchDetector', () => {
     const ahead: Arm = { elbow: { x: 0, y: 0.1, z: -0.14 }, wrist: { x: 0, y: -0.01, z: -0.275 } };
     const wide: Arm = { elbow: { x: 0.3, y: 0, z: -0.06 }, wrist: { x: 0.58, y: 0, z: -0.12 } };
     for (const fps of [15, 30]) {
-      const outputs = run(new PunchDetector('right'), [[0, GUARD], [300, GUARD], [400, ahead], [550, wide], [1100, wide]], { fps });
-      expect(outputs.filter((output) => output.kind === 'confirmed'), `${fps} fps`).toEqual([]);
+      const outputs = run(
+        new PunchDetector('right'),
+        [
+          [0, GUARD],
+          [300, GUARD],
+          [400, ahead],
+          [550, wide],
+          [1100, wide],
+        ],
+        { fps },
+      );
+      expect(
+        outputs.filter((output) => output.kind === 'confirmed'),
+        `${fps} fps`,
+      ).toEqual([]);
     }
   });
 
   it('does not rescue a mostly sideways opening as a hesitating straight punch', () => {
     const hang: Arm = { elbow: { x: 0, y: 0.3, z: 0 }, wrist: { x: 0, y: 0.58, z: 0 } };
     const wide: Arm = { elbow: { x: 0.28, y: 0, z: -0.12 }, wrist: { x: 0.54, y: 0, z: -0.24 } };
-    const outputs = run(new PunchDetector('right'), [[0, hang], [300, hang], [600, GUARD], [800, GUARD], [950, wide], [1500, wide]], { fps: 15 });
+    const outputs = run(
+      new PunchDetector('right'),
+      [
+        [0, hang],
+        [300, hang],
+        [600, GUARD],
+        [800, GUARD],
+        [950, wide],
+        [1500, wide],
+      ],
+      { fps: 15 },
+    );
     expect(outputs.filter((output) => output.kind === 'confirmed' && output.onsetTimestampMs > 750)).toEqual([]);
   });
 
   it('does not read raising a straightening arm as an uppercut', () => {
     const raised: Arm = { elbow: { x: 0, y: -0.28, z: 0 }, wrist: { x: 0, y: -0.58, z: 0 } };
-    const outputs = run(new PunchDetector('right'), [[0, GUARD], [300, GUARD], [550, raised], [1100, raised]]);
+    const outputs = run(new PunchDetector('right'), [
+      [0, GUARD],
+      [300, GUARD],
+      [550, raised],
+      [1100, raised],
+    ]);
     expect(kinds(outputs)).not.toContain('confirmed');
   });
 
   it('does not read a bent fist lifted well above the shoulder as an uppercut', () => {
     const low: Arm = { elbow: { x: 0, y: 0.28, z: 0 }, wrist: { x: 0, y: 0.3, z: -0.25 } };
     const overhead: Arm = { elbow: { x: 0, y: -0.08, z: -0.24 }, wrist: { x: 0, y: -0.38, z: -0.2 } };
-    const outputs = run(new PunchDetector('right'), [[0, low], [300, low], [450, overhead], [900, overhead]]);
+    const outputs = run(new PunchDetector('right'), [
+      [0, low],
+      [300, low],
+      [450, overhead],
+      [900, overhead],
+    ]);
     expect(kinds(outputs)).not.toContain('confirmed');
   });
 
   it('does not read a bent arm falling more than it swings sideways as a hook', () => {
     const dropped: Arm = { elbow: { x: 0.12, y: 0.28, z: -0.02 }, wrist: { x: 0.16, y: 0.42, z: -0.2 } };
-    const outputs = run(new PunchDetector('right'), [[0, GUARD], [300, GUARD], [450, dropped], [900, dropped]]);
+    const outputs = run(new PunchDetector('right'), [
+      [0, GUARD],
+      [300, GUARD],
+      [450, dropped],
+      [900, dropped],
+    ]);
     expect(kinds(outputs)).toEqual(['onset', 'rejected']);
   });
 
@@ -431,7 +714,12 @@ describe('PunchDetector', () => {
     // peak only appears in the first retracting frames, and the window must not close before it.
     const partial = mix(GUARD, STRAIGHT, 0.8);
     const keys: [number, Arm][] = [
-      [0, GUARD], [300, GUARD], [450, partial], [520, partial], [700, GUARD], [1400, GUARD],
+      [0, GUARD],
+      [300, GUARD],
+      [450, partial],
+      [520, partial],
+      [700, GUARD],
+      [1400, GUARD],
     ];
     const detector = new PunchDetector('right');
     const outputs = run(detector, keys, { fps: 15, to: 1400 });
@@ -440,7 +728,13 @@ describe('PunchDetector', () => {
 
   it('keeps a pre-bell outward peak when a faster straight return confirms after the bell', () => {
     const detector = new PunchDetector('right');
-    const keys: [number, Arm][] = [[0, GUARD], [300, GUARD], [500, STRAIGHT], [600, GUARD], [1000, GUARD]];
+    const keys: [number, Arm][] = [
+      [0, GUARD],
+      [300, GUARD],
+      [500, STRAIGHT],
+      [600, GUARD],
+      [1000, GUARD],
+    ];
     const confirmations: { atMs: number; output: Extract<PunchOutput, { kind: 'confirmed' }> }[] = [];
     for (let time = 0; time <= 700; time += 100) {
       const output = detector.update(armPose(time, { right: at(keys, time) }), calibration());
@@ -451,7 +745,6 @@ describe('PunchDetector', () => {
     expect(confirmations[0]!.atMs).toBeGreaterThan(550);
     expect(confirmations[0]!.output.peakTimestampMs).toBeLessThan(550);
   });
-
 });
 
 describe('isGuardingPose', () => {
@@ -463,18 +756,21 @@ describe('isGuardingPose', () => {
     expect(guarding(GUARD, GUARD)).toBe(true);
   });
 
-  it.each([['extended', STRAIGHT], ['hanging', HANGING], ['stretched sideways', SIDEWAYS], ['wide', WIDE]] as const)(
-    'is not a guard with one arm %s',
-    (_name, arm) => {
-      expect(guarding(arm, GUARD)).toBe(false);
-      expect(guarding(GUARD, arm)).toBe(false);
-    },
-  );
+  it.each([
+    ['extended', STRAIGHT],
+    ['hanging', HANGING],
+    ['stretched sideways', SIDEWAYS],
+    ['wide', WIDE],
+  ] as const)('is not a guard with one arm %s', (_name, arm) => {
+    expect(guarding(arm, GUARD)).toBe(false);
+    expect(guarding(GUARD, arm)).toBe(false);
+  });
 
   it('has no guard when a wrist is not visible', () => {
     const snapshot = armPose(0);
-    const worldLandmarks = snapshot.worldLandmarks.map((point, index) => (index === 15 ? { ...point, visibility: 0 } : point));
+    const worldLandmarks = snapshot.worldLandmarks.map((point, index) =>
+      index === 15 ? { ...point, visibility: 0 } : point,
+    );
     expect(isGuardingPose({ ...snapshot, worldLandmarks }, calibration())).toBe(false);
   });
-
 });

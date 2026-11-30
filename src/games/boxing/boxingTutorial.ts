@@ -30,12 +30,51 @@ type Text = { pt: string; en: string };
 
 /** `title` is the action verb, `short` what to do, `hint` the longer help for someone stuck. */
 const STEPS: readonly { kind: BoxingStepKind; tone: TutorialTone; title: Text; short: Text; hint: Text }[] = [
-  { kind: 'guard', tone: 'defense', title: { pt: 'DEFENDA!', en: 'GUARD!' }, short: { pt: 'Punhos no rosto', en: 'Fists by your face' }, hint: { pt: 'Levante os dois punhos até o queixo', en: 'Raise both fists to your chin' } },
-  { kind: 'punch', tone: 'attack', title: { pt: 'SOQUE!', en: 'PUNCH!' }, short: { pt: '', en: '' }, hint: { pt: 'Estique o braço na direção da tela; depois alterne', en: 'Extend your arm toward the screen, then alternate' } },
-  { kind: 'left', tone: 'dodge', title: { pt: 'ESQUERDA!', en: 'LEAN LEFT!' }, short: { pt: 'Incline o tronco', en: 'Lean your torso' }, hint: { pt: 'Incline o tronco, sem tirar os pés do lugar', en: 'Lean your torso without moving your feet' } },
-  { kind: 'right', tone: 'dodge', title: { pt: 'DIREITA!', en: 'LEAN RIGHT!' }, short: { pt: 'Incline o tronco', en: 'Lean your torso' }, hint: { pt: 'Incline o tronco, sem tirar os pés do lugar', en: 'Lean your torso without moving your feet' } },
-  { kind: 'duck', tone: 'dodge', title: { pt: 'ABAIXE!', en: 'DUCK!' }, short: { pt: 'Cabeça para baixo', en: 'Head down' }, hint: { pt: 'Dobre os joelhos e leve a cabeça para baixo', en: 'Bend your knees and lower your head' } },
-  { kind: 'proof', tone: 'timing', title: { pt: 'PROVA!', en: 'TEST!' }, short: { pt: '', en: '' }, hint: { pt: 'Qualquer esquiva vale', en: 'Any dodge counts' } },
+  {
+    kind: 'guard',
+    tone: 'defense',
+    title: { pt: 'DEFENDA!', en: 'GUARD!' },
+    short: { pt: 'Punhos no rosto', en: 'Fists by your face' },
+    hint: { pt: 'Levante os dois punhos até o queixo', en: 'Raise both fists to your chin' },
+  },
+  {
+    kind: 'punch',
+    tone: 'attack',
+    title: { pt: 'SOQUE!', en: 'PUNCH!' },
+    short: { pt: '', en: '' },
+    hint: {
+      pt: 'Estique o braço na direção da tela; depois alterne',
+      en: 'Extend your arm toward the screen, then alternate',
+    },
+  },
+  {
+    kind: 'left',
+    tone: 'dodge',
+    title: { pt: 'ESQUERDA!', en: 'LEAN LEFT!' },
+    short: { pt: 'Incline o tronco', en: 'Lean your torso' },
+    hint: { pt: 'Incline o tronco, sem tirar os pés do lugar', en: 'Lean your torso without moving your feet' },
+  },
+  {
+    kind: 'right',
+    tone: 'dodge',
+    title: { pt: 'DIREITA!', en: 'LEAN RIGHT!' },
+    short: { pt: 'Incline o tronco', en: 'Lean your torso' },
+    hint: { pt: 'Incline o tronco, sem tirar os pés do lugar', en: 'Lean your torso without moving your feet' },
+  },
+  {
+    kind: 'duck',
+    tone: 'dodge',
+    title: { pt: 'ABAIXE!', en: 'DUCK!' },
+    short: { pt: 'Cabeça para baixo', en: 'Head down' },
+    hint: { pt: 'Dobre os joelhos e leve a cabeça para baixo', en: 'Bend your knees and lower your head' },
+  },
+  {
+    kind: 'proof',
+    tone: 'timing',
+    title: { pt: 'PROVA!', en: 'TEST!' },
+    short: { pt: '', en: '' },
+    hint: { pt: 'Qualquer esquiva vale', en: 'Any dodge counts' },
+  },
 ];
 
 /** Continuous inputs sampled once per frame while the tutorial runs. */
@@ -46,7 +85,6 @@ export interface TutorialFrame {
   readonly zone: -1 | 0 | 1;
   readonly ducked: boolean;
 }
-
 
 /**
  * The boxing warm-up: defense, punch and dodge, one at a time, closing with a short test. It only
@@ -76,14 +114,26 @@ export class BoxingTutorial {
     this.leadHand = initialLeadHand;
   }
 
-  setLanguage(language: Lang): void { this.language = language; }
+  setLanguage(language: Lang): void {
+    this.language = language;
+  }
 
-  get learnedLeadHand(): Hand | undefined { return this.leadHand; }
+  get learnedLeadHand(): Hand | undefined {
+    return this.leadHand;
+  }
 
-  get done(): boolean { return this.index >= STEPS.length; }
-  get step(): BoxingStepKind | undefined { return STEPS[this.index]?.kind; }
-  get stepCount(): number { return STEPS.length; }
-  get stepIndex(): number { return Math.min(this.index, STEPS.length - 1); }
+  get done(): boolean {
+    return this.index >= STEPS.length;
+  }
+  get step(): BoxingStepKind | undefined {
+    return STEPS[this.index]?.kind;
+  }
+  get stepCount(): number {
+    return STEPS.length;
+  }
+  get stepIndex(): number {
+    return Math.min(this.index, STEPS.length - 1);
+  }
   /** Seconds until the test punch lands; undefined when none is on its way. */
   get attackInS(): number | undefined {
     if (this.step !== 'proof' || this.stepS < SETTLE_S) return undefined;
@@ -102,23 +152,34 @@ export class BoxingTutorial {
 
   get text(): HudBanner & { detail: string } {
     const step = STEPS[this.index];
-    if (!step) return this.language === 'en'
-      ? { title: 'Ready!', detail: 'Hook: duck. Straight and uppercut: slip aside', tone: 'ready' }
-      : { title: 'Pronto!', detail: 'Gancho: abaixe. Direto e uppercut: saia de lado', tone: 'ready' };
+    if (!step)
+      return this.language === 'en'
+        ? { title: 'Ready!', detail: 'Hook: duck. Straight and uppercut: slip aside', tone: 'ready' }
+        : { title: 'Pronto!', detail: 'Gancho: abaixe. Direto e uppercut: saia de lado', tone: 'ready' };
     const title = step.title[this.language];
     const hint = step.hint[this.language];
     let detail = step.short[this.language];
     if (step.kind === 'punch') {
       const en = this.language === 'en';
       const count = `${this.punches} ${en ? 'of' : 'de'} ${PUNCHES_NEEDED}`;
-      if (this.punches === 0 && this.leadHand === undefined) detail = `${count} · ${en ? 'start with your lead hand' : 'comece com a mão da frente'}`;
+      if (this.punches === 0 && this.leadHand === undefined)
+        detail = `${count} · ${en ? 'start with your lead hand' : 'comece com a mão da frente'}`;
       else if (this.nextPunchHand === 'left') detail = `${count} · ${en ? 'now: left arm' : 'agora: braço esquerdo'}`;
       else detail = `${count} · ${en ? 'now: right arm' : 'agora: braço direito'}`;
-    }
-    else if (step.kind === 'proof') detail = this.attackInS !== undefined
-      ? (this.language === 'en' ? 'DODGE!' : 'ESQUIVE!')
-      : `${this.proofDodged} ${this.language === 'en' ? 'of' : 'de'} ${PROOF_NEEDED}`;
-    return { title, detail: this.stepS >= HINT_AFTER_S ? hint : detail, cue: step.kind, tone: step.tone, mirror: step.kind === 'punch' && this.leadHand !== undefined && this.nextPunchHand === 'left' };
+    } else if (step.kind === 'proof')
+      detail =
+        this.attackInS !== undefined
+          ? this.language === 'en'
+            ? 'DODGE!'
+            : 'ESQUIVE!'
+          : `${this.proofDodged} ${this.language === 'en' ? 'of' : 'de'} ${PROOF_NEEDED}`;
+    return {
+      title,
+      detail: this.stepS >= HINT_AFTER_S ? hint : detail,
+      cue: step.kind,
+      tone: step.tone,
+      mirror: step.kind === 'punch' && this.leadHand !== undefined && this.nextPunchHand === 'left',
+    };
   }
 
   /** Frame inputs only count while the camera can see the player. */
@@ -132,8 +193,11 @@ export class BoxingTutorial {
       this.tickProof(frame);
       return;
     }
-    const doing = (step === 'guard' && frame.guard) || (step === 'left' && frame.zone === -1)
-      || (step === 'right' && frame.zone === 1) || (step === 'duck' && frame.ducked);
+    const doing =
+      (step === 'guard' && frame.guard) ||
+      (step === 'left' && frame.zone === -1) ||
+      (step === 'right' && frame.zone === 1) ||
+      (step === 'duck' && frame.ducked);
     this.matching = doing;
     if (doing) {
       this.heldS += frame.dtS;
@@ -145,7 +209,8 @@ export class BoxingTutorial {
   punch(hand?: Hand, measurement?: PunchMeasurement): TutorialPunchResult {
     if (this.step === 'punch') {
       // An arm the camera reads badly must not hold the player here: insistence has a limit.
-      if (hand && this.leadHand && hand !== this.nextPunchHand && ++this.wrongHands < WRONG_HANDS_ACCEPTED_AT) return 'wrong-hand';
+      if (hand && this.leadHand && hand !== this.nextPunchHand && ++this.wrongHands < WRONG_HANDS_ACCEPTED_AT)
+        return 'wrong-hand';
       this.wrongHands = 0;
       if (hand && this.punches === 0) this.leadHand = hand;
       this.punches += 1;
@@ -184,14 +249,20 @@ export class BoxingTutorial {
   /** Per-hand travel floor learned from confirmed examples, guarded by the tutorial's negative samples. */
   punchTravel(hand: Hand): number {
     const samples = [...this.travelSamples[hand], ...this.shortReachSamples[hand]];
-    if (this.falsePunches[hand] > 0 || samples.length < MIN_TRAVEL_SAMPLES_PER_HAND) return PUNCH_THRESHOLDS.confirmForwardTravel;
+    if (this.falsePunches[hand] > 0 || samples.length < MIN_TRAVEL_SAMPLES_PER_HAND)
+      return PUNCH_THRESHOLDS.confirmForwardTravel;
     const sorted = [...samples].sort((a, b) => a - b);
     const middle = Math.floor(sorted.length / 2);
     const median = sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
-    return Math.max(LEARNING_PUNCH_TRAVEL, Math.min(PUNCH_THRESHOLDS.confirmForwardTravel, median * TRAVEL_ADAPTATION_SHARE));
+    return Math.max(
+      LEARNING_PUNCH_TRAVEL,
+      Math.min(PUNCH_THRESHOLDS.confirmForwardTravel, median * TRAVEL_ADAPTATION_SHARE),
+    );
   }
 
-  skip(): void { this.index = STEPS.length; }
+  skip(): void {
+    this.index = STEPS.length;
+  }
 
   private tickProof(frame: TutorialFrame): void {
     const into = (this.stepS - SETTLE_S) % PROOF_CYCLE_S;

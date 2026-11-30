@@ -29,8 +29,18 @@ export interface SiteMii {
 // Map catalog/photo styles to the game-style indices.
 const HEAD = { oval: 1, round: 0, square: 2, tapered: 5 };
 const HAIR = {
-  short: 1, spiky: 3, bob: 4, long: 9, bald: 0, ponytail: 5,
-  curly: 7, parted: 2, mohawk: 6, buns: 11, sideSweep: 10, buzz: 8,
+  short: 1,
+  spiky: 3,
+  bob: 4,
+  long: 9,
+  bald: 0,
+  ponytail: 5,
+  curly: 7,
+  parted: 2,
+  mohawk: 6,
+  buns: 11,
+  sideSweep: 10,
+  buzz: 8,
 };
 const BROWS = { classic: 1, arched: 3, thick: 4, flat: 1, raised: 2 };
 const EYES = { classic: 0, wide: 8, relaxed: 4, wink: 3, sharp: 6, sparkle: 7 };

@@ -119,7 +119,8 @@ export class PoseClient {
       } else if (message.type === 'ERROR') {
         // A fatal error belongs to the current worker, even after its frame was acknowledged.
         if (message.stage === 'detect' && !message.fatal) {
-          if (this.inFlight?.requestId !== message.requestId || this.inFlight.captureEpoch !== message.captureEpoch) return;
+          if (this.inFlight?.requestId !== message.requestId || this.inFlight.captureEpoch !== message.captureEpoch)
+            return;
           this.releaseFrame(message.requestId, message.captureEpoch);
           if (message.captureEpoch !== this.captureEpoch) return;
         }
@@ -132,7 +133,8 @@ export class PoseClient {
           this.callbacks?.onStatus('fallback', message.message);
         }
       } else if (message.type === 'POSE') {
-        if (this.inFlight?.requestId !== message.requestId || this.inFlight.captureEpoch !== message.captureEpoch) return;
+        if (this.inFlight?.requestId !== message.requestId || this.inFlight.captureEpoch !== message.captureEpoch)
+          return;
         this.releaseFrame(message.requestId, message.captureEpoch);
         if (!this.capturing || message.captureEpoch !== this.captureEpoch) return;
         this.callbacks?.onPose({
@@ -199,15 +201,18 @@ export class PoseClient {
     this.inFlight = { ...frameRequest, resolve: resolveFrame };
     let bitmap: ImageBitmap | undefined;
     try {
-      bitmap = video.videoWidth > 640
-        ? await createImageBitmap(video, { resizeWidth: 640, resizeQuality: 'medium' })
-        : await createImageBitmap(video);
+      bitmap =
+        video.videoWidth > 640
+          ? await createImageBitmap(video, { resizeWidth: 640, resizeQuality: 'medium' })
+          : await createImageBitmap(video);
       if (!this.capturing || captureEpoch !== this.captureEpoch || !this.worker) {
         bitmap.close();
         this.releaseFrame(requestId, captureEpoch);
         return;
       }
-      this.worker.postMessage({ type: 'FRAME', ...frameRequest, timestampMs, bitmap } satisfies WorkerRequest, [bitmap]);
+      this.worker.postMessage({ type: 'FRAME', ...frameRequest, timestampMs, bitmap } satisfies WorkerRequest, [
+        bitmap,
+      ]);
       bitmap = undefined;
       await frameProcessed;
     } catch (error) {
@@ -229,12 +234,14 @@ export class PoseClient {
     // self-occlude the hips [23, 24] in a front-facing webcam without losing the player.
     const indices = [11, 12];
     if (indices.some((index) => !points[index])) return 0;
-    return Math.min(...indices.map((index) => {
-      const point = points[index]!;
-      const visibility = point.visibility ?? point.presence ?? 0;
-      const presence = point.presence ?? point.visibility ?? 0;
-      const score = Math.min(visibility, presence);
-      return Number.isFinite(score) ? score : 0;
-    }));
+    return Math.min(
+      ...indices.map((index) => {
+        const point = points[index]!;
+        const visibility = point.visibility ?? point.presence ?? 0;
+        const presence = point.presence ?? point.visibility ?? 0;
+        const score = Math.min(visibility, presence);
+        return Number.isFinite(score) ? score : 0;
+      }),
+    );
   }
 }

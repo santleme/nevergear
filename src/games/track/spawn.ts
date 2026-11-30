@@ -17,7 +17,8 @@ const MAX_SAME_LANE = 2;
  */
 export function nextLane(history: readonly Lane[], rng: () => number): Lane {
   const recent = history.slice(-MAX_SAME_LANE);
-  const repeated = recent.length === MAX_SAME_LANE && recent.every((lane) => lane === recent[0]) ? recent[0] : undefined;
+  const repeated =
+    recent.length === MAX_SAME_LANE && recent.every((lane) => lane === recent[0]) ? recent[0] : undefined;
   const open = LANES.filter((lane) => lane !== repeated);
   return open[Math.floor(rng() * open.length)]!;
 }

@@ -306,4 +306,3 @@ export function mapFaceToMii(input: MapFaceToMiiInput): MapFaceToMiiOutput {
     warnings,
   };
 }
-

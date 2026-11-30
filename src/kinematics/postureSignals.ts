@@ -62,9 +62,16 @@ export class LanePositionTracker {
   }
 
   /** The zone the state machine currently believes the body occupies — even while updates pause. */
-  get currentZone(): -1 | 0 | 1 { return this.zone; }
+  get currentZone(): -1 | 0 | 1 {
+    return this.zone;
+  }
 
-  reset(): void { this.filter.reset(); this.zone = 0; this.center = undefined; this.recent = []; }
+  reset(): void {
+    this.filter.reset();
+    this.zone = 0;
+    this.center = undefined;
+    this.recent = [];
+  }
 
   /** Sets the center once; it then stays put, so holding a side lane can never drag it along. */
   private measureCenter(t: number, x: number, width: number): void {
@@ -115,13 +122,17 @@ export class ShoulderUnit {
     const width = shoulderSpan(snapshot);
     if (width === undefined) return undefined;
     const elapsedMs = this.reference ? Math.max(0, snapshot.timestampMs - this.reference.atMs) : 0;
-    const decayed = this.reference ? width + (this.reference.width - width) * Math.exp(-elapsedMs / WIDTH_DECAY_MS) : width;
+    const decayed = this.reference
+      ? width + (this.reference.width - width) * Math.exp(-elapsedMs / WIDTH_DECAY_MS)
+      : width;
     const reference = Math.max(width, decayed);
     this.reference = { width: reference, atMs: snapshot.timestampMs };
     return Math.max(width, reference * WIDTH_FLOOR_RATIO);
   }
 
-  reset(): void { this.reference = undefined; }
+  reset(): void {
+    this.reference = undefined;
+  }
 }
 
 /** Into a dodge past this displacement, in shoulder widths — a deliberate but comfortable lean. */
@@ -156,9 +167,15 @@ export class DodgeZoneTracker {
   }
 
   /** The zone the state machine currently believes the body occupies — even while updates pause. */
-  get currentZone(): -1 | 0 | 1 { return this.zone; }
+  get currentZone(): -1 | 0 | 1 {
+    return this.zone;
+  }
 
-  reset(): void { this.filter.reset(); this.zone = 0; this.unit.reset(); }
+  reset(): void {
+    this.filter.reset();
+    this.zone = 0;
+    this.unit.reset();
+  }
 }
 
 /** Step in past these width ratios to the calibrated one; return to neutral inside the inner pair. */
@@ -221,8 +238,11 @@ export class RingDepthTracker {
     }
     if (this.torso?.widthReference !== reference) this.torso = { widthReference: reference, samples: [] };
     // Scaled to the calibrated distance, so a player mid-step on these frames does not skew it.
-    if (this.torso.samples.length < TORSO_REFERENCE_SAMPLES) this.torso.samples.push(torsoHeight * reference / width);
-    const ratio = this.filter.filter(agreedSizeRatio(width / reference, torsoHeight / median(this.torso.samples)), snapshot.timestampMs);
+    if (this.torso.samples.length < TORSO_REFERENCE_SAMPLES) this.torso.samples.push((torsoHeight * reference) / width);
+    const ratio = this.filter.filter(
+      agreedSizeRatio(width / reference, torsoHeight / median(this.torso.samples)),
+      snapshot.timestampMs,
+    );
     const offset = ratio - 1;
     // A brief change of apparent size (a lean, a turn) must not walk the player: same dwell as the step.
     const outside = Math.abs(offset) > DEPTH_DEAD_BAND;
@@ -230,9 +250,10 @@ export class RingDepthTracker {
     if (!outside || Math.sign(offset) !== this.outsideSign) this.outsideSinceMs = undefined;
     this.outsideSign = outside ? Math.sign(offset) : 0;
     if (outside) this.outsideSinceMs ??= snapshot.timestampMs;
-    this.speed = !outside || snapshot.timestampMs - this.outsideSinceMs! < DEPTH_HOLD_MS
-      ? 0
-      : Math.sign(offset) * clamp((Math.abs(offset) - DEPTH_DEAD_BAND) / (DEPTH_FULL_SPEED - DEPTH_DEAD_BAND));
+    this.speed =
+      !outside || snapshot.timestampMs - this.outsideSinceMs! < DEPTH_HOLD_MS
+        ? 0
+        : Math.sign(offset) * clamp((Math.abs(offset) - DEPTH_DEAD_BAND) / (DEPTH_FULL_SPEED - DEPTH_DEAD_BAND));
     if ((this.move === 1 && ratio <= EXIT_NEAR_RATIO) || (this.move === -1 && ratio >= EXIT_FAR_RATIO)) this.move = 0;
     const wanted = ratio >= ENTER_NEAR_RATIO ? 1 : ratio <= ENTER_FAR_RATIO ? -1 : undefined;
     if (wanted === undefined || wanted === this.move) this.pending = undefined;
@@ -247,9 +268,19 @@ export class RingDepthTracker {
   }
 
   /** Signed approach speed -1..1 as of the last unfrozen reading, positive toward the camera. */
-  get approach01(): number | undefined { return this.speed; }
+  get approach01(): number | undefined {
+    return this.speed;
+  }
 
-  reset(): void { this.filter.reset(); this.move = 0; this.speed = undefined; this.outsideSinceMs = undefined; this.outsideSign = 0; this.pending = undefined; this.torso = undefined; }
+  reset(): void {
+    this.filter.reset();
+    this.move = 0;
+    this.speed = undefined;
+    this.outsideSinceMs = undefined;
+    this.outsideSign = 0;
+    this.pending = undefined;
+    this.torso = undefined;
+  }
 }
 
 /** The shoulder line moving vertically faster than this, in image shoulder widths per second,
@@ -276,7 +307,7 @@ export class ShoulderLineVerticalSpeed {
     const width = this.unit.update(snapshot);
     if (!leftShoulder || !rightShoulder || width === undefined) return undefined;
     const aspect = snapshot.frameHeight / snapshot.frameWidth;
-    const raw = ((leftShoulder.y + rightShoulder.y) / 2) * aspect / width;
+    const raw = (((leftShoulder.y + rightShoulder.y) / 2) * aspect) / width;
     if (!Number.isFinite(raw)) return undefined;
     const y = this.filter.filter(raw, snapshot.timestampMs);
     const previous = this.previous;
@@ -287,5 +318,9 @@ export class ShoulderLineVerticalSpeed {
     return (y - previous.y) / dt;
   }
 
-  reset(): void { this.filter.reset(); this.previous = undefined; this.unit.reset(); }
+  reset(): void {
+    this.filter.reset();
+    this.previous = undefined;
+    this.unit.reset();
+  }
 }

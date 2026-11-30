@@ -1,7 +1,12 @@
 import * as THREE from 'three';
 
 /** Shared sky dome used by each arena; each game owns and disposes its returned scene resources. */
-export function createSkyDome(): { mesh: THREE.Mesh; topColor: THREE.Color; bottomColor: THREE.Color; dispose(): void } {
+export function createSkyDome(): {
+  mesh: THREE.Mesh;
+  topColor: THREE.Color;
+  bottomColor: THREE.Color;
+  dispose(): void;
+} {
   const topColor = new THREE.Color(0x68c7ff);
   const bottomColor = new THREE.Color(0xe5f8ff);
   const geometry = new THREE.SphereGeometry(95, 16, 12);
@@ -28,5 +33,13 @@ export function createSkyDome(): { mesh: THREE.Mesh; topColor: THREE.Color; bott
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.renderOrder = -1;
-  return { mesh, topColor, bottomColor, dispose: () => { geometry.dispose(); material.dispose(); } };
+  return {
+    mesh,
+    topColor,
+    bottomColor,
+    dispose: () => {
+      geometry.dispose();
+      material.dispose();
+    },
+  };
 }

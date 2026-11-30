@@ -48,16 +48,19 @@ export function bodyBasis(
 
   const shoulders = midpoint(leftShoulder, rightShoulder);
   const hipsVisible = Boolean(
-    leftHip
-    && rightHip
-    && Number.isFinite(leftHip.x) && Number.isFinite(leftHip.y) && Number.isFinite(leftHip.z)
-    && Number.isFinite(rightHip.x) && Number.isFinite(rightHip.y) && Number.isFinite(rightHip.z)
-    && (leftHip.visibility ?? leftHip.presence ?? 1) >= 0.35
-    && (rightHip.visibility ?? rightHip.presence ?? 1) >= 0.35,
+    leftHip &&
+      rightHip &&
+      Number.isFinite(leftHip.x) &&
+      Number.isFinite(leftHip.y) &&
+      Number.isFinite(leftHip.z) &&
+      Number.isFinite(rightHip.x) &&
+      Number.isFinite(rightHip.y) &&
+      Number.isFinite(rightHip.z) &&
+      (leftHip.visibility ?? leftHip.presence ?? 1) >= 0.35 &&
+      (rightHip.visibility ?? rightHip.presence ?? 1) >= 0.35,
   );
-  const torso = hipsVisible && leftHip && rightHip
-    ? subtract(shoulders, midpoint(leftHip, rightHip))
-    : { x: 0, y: -1, z: 0 };
+  const torso =
+    hipsVisible && leftHip && rightHip ? subtract(shoulders, midpoint(leftHip, rightHip)) : { x: 0, y: -1, z: 0 };
   const torsoProjection = dot(torso, side);
   const up = normalize({
     x: torso.x - side.x * torsoProjection,

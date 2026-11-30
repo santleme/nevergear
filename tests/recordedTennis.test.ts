@@ -27,13 +27,21 @@ function replay(frames: readonly PoseSnapshot[]) {
       if (event.side === row.kind) row.matching += 1;
     }
   }
-  return rows.filter(({ samples }) => samples > 0).map(({ kind, delayMs, matching }) => {
-    const expected = kind === 'forehand' || kind === 'backhand' ? 1 : 0;
-    const detected = Math.min(expected, matching);
-    const sorted = [...delayMs].sort((a, b) => a - b);
-    const percentile = (p: number) => sorted[Math.ceil(p * sorted.length) - 1];
-    return { kind, missed: expected - detected, falsePositives: delayMs.length - detected, p50: percentile(0.5), p95: percentile(0.95) };
-  });
+  return rows
+    .filter(({ samples }) => samples > 0)
+    .map(({ kind, delayMs, matching }) => {
+      const expected = kind === 'forehand' || kind === 'backhand' ? 1 : 0;
+      const detected = Math.min(expected, matching);
+      const sorted = [...delayMs].sort((a, b) => a - b);
+      const percentile = (p: number) => sorted[Math.ceil(p * sorted.length) - 1];
+      return {
+        kind,
+        missed: expected - detected,
+        falsePositives: delayMs.length - detected,
+        p50: percentile(0.5),
+        p95: percentile(0.95),
+      };
+    });
 }
 
 it('reports no rebatidas for neutral pose samples with irregular timestamps', () => {
@@ -41,10 +49,13 @@ it('reports no rebatidas for neutral pose samples with irregular timestamps', ()
   expect(rows).toEqual([{ kind: 'still', missed: 0, falsePositives: 0, p50: undefined, p95: undefined }]);
 });
 
-const recordings = Object.entries(import.meta.glob<string>([
-  './recordings/tenis-*.json',
-  './recordings/errors/tenis-erro-*.json',
-], { query: '?raw', import: 'default', eager: true }));
+const recordings = Object.entries(
+  import.meta.glob<string>(['./recordings/tenis-*.json', './recordings/errors/tenis-erro-*.json'], {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  }),
+);
 
 /**
  * Strokes seen in the wrist trace of each recording (seconds from the first frame). The player did
@@ -52,7 +63,10 @@ const recordings = Object.entries(import.meta.glob<string>([
  */
 const STROKES: Record<string, { forehand: number[]; backhand: number[] }> = {
   // Guided; one slow two-part forehand near 12 s is missed, one reading falls in the preparation window.
-  './recordings/tenis-CPU-1795787793895.json': { forehand: [6.5, 8.1, 10.3, 14.0, 15.9, 17.1, 33.3], backhand: [21.0, 22.5, 24.5, 28.8] },
+  './recordings/tenis-CPU-1795787793895.json': {
+    forehand: [6.5, 8.1, 10.3, 14.0, 15.9, 17.1, 33.3],
+    backhand: [21.0, 22.5, 24.5, 28.8],
+  },
   // Guided recording, five of each in their script windows. The last forehand falls in the slow
   // preparation window and is the one known false reading.
   './recordings/tenis-CPU-1795788487328.json': {
@@ -87,13 +101,16 @@ describe.skipIf(recordings.length === 0)('tennis recording diagnostics', () => {
     for (const { snapshot } of frames) {
       profile = calibrator.update(snapshot, pipeline.laneZone) ?? profile;
       for (const event of pipeline.update(snapshot, profile).events) {
-        if (event.type === 'swing') found.push({ side: event.side, at: (snapshot.timestampMs - frames[0]!.snapshot.timestampMs) / 1000 });
+        if (event.type === 'swing')
+          found.push({ side: event.side, at: (snapshot.timestampMs - frames[0]!.snapshot.timestampMs) / 1000 });
       }
     }
     for (const side of ['forehand', 'backhand'] as const) {
       const times = found.filter((stroke) => stroke.side === side).map(({ at }) => at);
       expect(times).toHaveLength(STROKES[name]![side].length);
-      STROKES[name]![side].forEach((expected, i) => { expect(Math.abs(times[i]! - expected)).toBeLessThan(0.5); });
+      STROKES[name]![side].forEach((expected, i) => {
+        expect(Math.abs(times[i]! - expected)).toBeLessThan(0.5);
+      });
     }
   });
 });
@@ -111,7 +128,8 @@ describe.skipIf(serves.length === 0)('recorded serve gestures', () => {
       before = hand;
     }
     expect(tosses).toHaveLength(4);
-    [6.5, 8.5, 10.4, 13.2].forEach((expected, i) => { expect(Math.abs(tosses[i]! - expected)).toBeLessThan(0.3); });
+    [6.5, 8.5, 10.4, 13.2].forEach((expected, i) => {
+      expect(Math.abs(tosses[i]! - expected)).toBeLessThan(0.3);
+    });
   });
 });
-

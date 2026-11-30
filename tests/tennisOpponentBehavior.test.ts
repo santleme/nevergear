@@ -4,7 +4,11 @@ import { createBall, solveOverNet, type BallState } from '../src/games/tennis/ba
 import { canContactBall, chooseOpponentTarget, stepOpponentMotion } from '../src/games/tennis/opponentAi';
 import { TennisGame } from '../src/games/tennis/TennisGame';
 
-vi.mock('../src/games/core/GameLoop', () => ({ GameLoop: class { dispose() {} } }));
+vi.mock('../src/games/core/GameLoop', () => ({
+  GameLoop: class {
+    dispose() {}
+  },
+}));
 
 const geometry = { x: 0, z: -8.3, lateralReach: 1.15, forwardReach: 1.4, minimumHeight: 0.12, maximumHeight: 2.5 };
 
@@ -40,7 +44,14 @@ describe('opponent physical behavior', () => {
 type Internals = {
   phase: { kind: string };
   ball: BallState;
-  tape: Array<{ tMs: number; ball: BallState; playerX?: number; opponentX?: number; opponentVelocity?: number; rngState?: number }>;
+  tape: Array<{
+    tMs: number;
+    ball: BallState;
+    playerX?: number;
+    opponentX?: number;
+    opponentVelocity?: number;
+    rngState?: number;
+  }>;
   playerX: number;
   opponentX: number;
   opponentVelocity: number;
@@ -70,7 +81,9 @@ it('does not return a high ball even when lateral position is reachable', () => 
     state.stepOpponentPlan(2000);
     expect(state.ball.lastHitter).toBe('player');
     expect(state.opponentBeaten).toBe(true);
-  } finally { game.dispose(); }
+  } finally {
+    game.dispose();
+  }
 });
 
 it('uses position at the crossing, not the later end of the tick', () => {
@@ -87,7 +100,9 @@ it('uses position at the crossing, not the later end of the tick', () => {
     state.stepOpponentPlan(2000);
     expect(state.ball.lastHitter).toBe('player');
     expect(state.opponentBeaten).toBe(true);
-  } finally { game.dispose(); }
+  } finally {
+    game.dispose();
+  }
 });
 
 it('reconstructs opponent motion with the ball when a stroke is confirmed late', () => {
@@ -96,8 +111,16 @@ it('reconstructs opponent motion with the ball when a stroke is confirmed late',
     const state = game as unknown as Internals;
     const hit = createBall({ x: 1, y: 1.1, z: 7.2 }, { x: 0, y: 0, z: 5 }, 'opponent');
     const outcome = {
-      kind: 'contact', outgoing: solveOverNet(hit.position, { x: -2, z: -8 }, 1.3),
-      direction: 'cross', aimX: -2, timingErrorMs: 0, quality01: 0.8, powerBand: 'medium', spin: 0, smash: false, height: 'normal',
+      kind: 'contact',
+      outgoing: solveOverNet(hit.position, { x: -2, z: -8 }, 1.3),
+      direction: 'cross',
+      aimX: -2,
+      timingErrorMs: 0,
+      quality01: 0.8,
+      powerBand: 'medium',
+      spin: 0,
+      smash: false,
+      height: 'normal',
     };
     state.phase = { kind: 'rally' };
     state.ball = hit;
@@ -112,7 +135,12 @@ it('reconstructs opponent motion with the ball when a stroke is confirmed late',
       state.stepAvatars(1 / 60, now);
       state.stepBall(1 / 60, now);
     }
-    const result = { ball: state.ball, x: state.opponentX, velocity: state.opponentVelocity, beaten: state.opponentBeaten };
+    const result = {
+      ball: state.ball,
+      x: state.opponentX,
+      velocity: state.opponentVelocity,
+      beaten: state.opponentBeaten,
+    };
     game.dispose();
     return result;
   };
@@ -131,8 +159,16 @@ it('uses rally trajectory, not serve placement, when replaying a rally contact',
   const incoming = createBall({ x: 0, y: 1.1, z: 7.2 }, { x: 0, y: 0, z: 5 }, 'opponent');
   const rallyVelocity = { x: -2.5, y: 6, z: -15 };
   const outcome = {
-    kind: 'contact', outgoing: rallyVelocity,
-    direction: 'cross', aimX: -2, timingErrorMs: 0, quality01: 0.8, powerBand: 'medium', spin: 0, smash: false, height: 'normal',
+    kind: 'contact',
+    outgoing: rallyVelocity,
+    direction: 'cross',
+    aimX: -2,
+    timingErrorMs: 0,
+    quality01: 0.8,
+    powerBand: 'medium',
+    spin: 0,
+    smash: false,
+    height: 'normal',
   };
   try {
     state.phase = { kind: 'rally' };
@@ -148,7 +184,9 @@ it('uses rally trajectory, not serve placement, when replaying a rally contact',
 });
 
 it('learns a bounded placement tendency only from observed non-central shots', async () => {
-  const { createOpponentAi, observePlayerPlacement, opponentRecoveryX, adaptOpponentSkill } = await import('../src/games/tennis/opponentAi');
+  const { createOpponentAi, observePlayerPlacement, opponentRecoveryX, adaptOpponentSkill } = await import(
+    '../src/games/tennis/opponentAi'
+  );
   let ai = createOpponentAi();
   ai = observePlayerPlacement(ai, 0.1);
   expect(opponentRecoveryX(ai)).toBe(0);
@@ -164,13 +202,28 @@ it('learns a bounded placement tendency only from observed non-central shots', a
 
 it('replays a stroke through the opponent contact with identical seeded result and audio', () => {
   const run = (delayMs: number) => {
-    const audio = { racket: vi.fn(), bounce: vi.fn(), failure: vi.fn(), success: vi.fn(), milestone: vi.fn(), cheer: vi.fn() };
+    const audio = {
+      racket: vi.fn(),
+      bounce: vi.fn(),
+      failure: vi.fn(),
+      success: vi.fn(),
+      milestone: vi.fn(),
+      cheer: vi.fn(),
+    };
     const game = new TennisGame(document.createElement('canvas'), () => {}, audio as never, { randomSeed: 1234 });
     const state = game as unknown as Internals;
     const hit = createBall({ x: 0.4, y: 1.1, z: 7.2 }, { x: 0, y: 0, z: 5 }, 'opponent');
     const outcome = {
-      kind: 'contact', outgoing: solveOverNet(hit.position, { x: 0, z: -8 }, 0.7),
-      direction: 'center', aimX: 0, timingErrorMs: 0, quality01: 0.8, powerBand: 'medium', spin: 0, smash: false, height: 'normal',
+      kind: 'contact',
+      outgoing: solveOverNet(hit.position, { x: 0, z: -8 }, 0.7),
+      direction: 'center',
+      aimX: 0,
+      timingErrorMs: 0,
+      quality01: 0.8,
+      powerBand: 'medium',
+      spin: 0,
+      smash: false,
+      height: 'normal',
     };
     state.phase = { kind: 'rally' };
     state.ball = hit;
@@ -183,7 +236,12 @@ it('replays a stroke through the opponent contact with identical seeded result a
       state.stepAvatars(1 / 60, now);
       state.stepBall(1 / 60, now);
     }
-    const result = { ball: state.ball, x: state.opponentX, random: state.randomState, racketCalls: audio.racket.mock.calls.length };
+    const result = {
+      ball: state.ball,
+      x: state.opponentX,
+      random: state.randomState,
+      racketCalls: audio.racket.mock.calls.length,
+    };
     game.dispose();
     return result;
   };
@@ -200,13 +258,28 @@ it('replays a stroke through the opponent contact with identical seeded result a
 
 it('commits a replayed out point once with the same score and audio', () => {
   const run = (delayMs: number) => {
-    const audio = { racket: vi.fn(), bounce: vi.fn(), failure: vi.fn(), success: vi.fn(), milestone: vi.fn(), cheer: vi.fn() };
+    const audio = {
+      racket: vi.fn(),
+      bounce: vi.fn(),
+      failure: vi.fn(),
+      success: vi.fn(),
+      milestone: vi.fn(),
+      cheer: vi.fn(),
+    };
     const game = new TennisGame(document.createElement('canvas'), () => {}, audio as never, { randomSeed: 99 });
     const state = game as unknown as Internals & { score: { points: { player: number; opponent: number } } };
     const hit = createBall({ x: 0, y: 1.1, z: 7.2 }, { x: 0, y: 0, z: 5 }, 'opponent');
     const outcome = {
-      kind: 'contact', outgoing: solveOverNet(hit.position, { x: 5, z: -7 }, 0.9),
-      direction: 'cross', aimX: 5, timingErrorMs: 0, quality01: 0.8, powerBand: 'medium', spin: 0, smash: false, height: 'normal',
+      kind: 'contact',
+      outgoing: solveOverNet(hit.position, { x: 5, z: -7 }, 0.9),
+      direction: 'cross',
+      aimX: 5,
+      timingErrorMs: 0,
+      quality01: 0.8,
+      powerBand: 'medium',
+      spin: 0,
+      smash: false,
+      height: 'normal',
     };
     state.phase = { kind: 'rally' };
     state.ball = hit;
@@ -241,8 +314,16 @@ it('restores policy, score, serve state and random stream at the accepted swing 
   try {
     const hit = createBall({ x: 0, y: 1.1, z: 7.2 }, { x: 0, y: 0, z: 5 }, 'opponent');
     const outcome = {
-      kind: 'contact', outgoing: solveOverNet(hit.position, { x: 0, z: -8 }, 1.4),
-      direction: 'center', aimX: 0, timingErrorMs: 0, quality01: 0.8, powerBand: 'medium', spin: 0, smash: false, height: 'normal',
+      kind: 'contact',
+      outgoing: solveOverNet(hit.position, { x: 0, z: -8 }, 1.4),
+      direction: 'center',
+      aimX: 0,
+      timingErrorMs: 0,
+      quality01: 0.8,
+      powerBand: 'medium',
+      spin: 0,
+      smash: false,
+      height: 'normal',
     };
     state.phase = { kind: 'rally' };
     state.ball = hit;
@@ -252,7 +333,9 @@ it('restores policy, score, serve state and random stream at the accepted swing 
     state.faults = 1;
     const savedScore = state.score;
     const snapshot = state.captureRallySnapshot();
-    state.tape = [{ tMs: 1000, ball: hit, playerX: 0, opponentX: 0, opponentVelocity: 0, rngState: 7, snapshot } as never];
+    state.tape = [
+      { tMs: 1000, ball: hit, playerX: 0, opponentX: 0, opponentVelocity: 0, rngState: 7, snapshot } as never,
+    ];
     state.score = { ...savedScore, points: { player: 3, opponent: 2 } };
     state.opponentAi = { skill: 0.9, placements: [1, 1, 1, 1] };
     state.opponentReturns = 9;
@@ -266,7 +349,9 @@ it('restores policy, score, serve state and random stream at the accepted swing 
     expect(state.opponentReturns).toBe(2);
     expect(state.opponentBeaten).toBe(false);
     expect(state.randomState).toBe(7);
-  } finally { game.dispose(); }
+  } finally {
+    game.dispose();
+  }
 });
 
 it('resolves an opponent contact before a second bounce in the same simulation step', () => {
@@ -290,7 +375,9 @@ it('resolves an opponent contact before a second bounce in the same simulation s
     state.stepBall(0.02, 1020);
     expect(state.ball.lastHitter).toBe('opponent');
     expect(state.pendingPoint).toBeUndefined();
-  } finally { game.dispose(); }
+  } finally {
+    game.dispose();
+  }
 });
 
 it('does not react to a ball that reaches an otherwise reachable racket before the reaction delay', () => {
@@ -307,7 +394,9 @@ it('does not react to a ball that reaches an otherwise reachable racket before t
     state.stepOpponentPlan(1101);
     expect(state.ball.lastHitter).toBe('player');
     expect(state.opponentBeaten).toBe(true);
-  } finally { game.dispose(); }
+  } finally {
+    game.dispose();
+  }
 });
 
 it('scores the second bounce when it precedes the planned contact in the same step', () => {
@@ -325,5 +414,7 @@ it('scores the second bounce when it precedes the planned contact in the same st
     state.stepBall(0.02, 1020);
     expect(state.ball.lastHitter).toBe('player');
     expect(state.pendingPoint).toBeDefined();
-  } finally { game.dispose(); }
+  } finally {
+    game.dispose();
+  }
 });

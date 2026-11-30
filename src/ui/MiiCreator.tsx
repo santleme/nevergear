@@ -42,7 +42,9 @@ const TABS: { id: Tab; style: FaceStyleKey }[] = [
 
 function faceStyleText(style: FaceStyleKey, language: Lang) {
   const entry = FACE_STYLES.find(([key]) => key === style);
-  return entry ? { label: entry[1][language], names: entry[2].map((option) => option[language]) } : { label: '', names: [] };
+  return entry
+    ? { label: entry[1][language], names: entry[2].map((option) => option[language]) }
+    : { label: '', names: [] };
 }
 
 function faceSliderLabel(key: string, language: Lang): string {
@@ -96,7 +98,13 @@ function MiiPreview({ spec, lang }: { spec: MiiFaceSpec; lang: Lang }) {
     const host = hostRef.current;
     if (!host) return;
     // The editor shows a head built at the origin and facing -Z, with its own softer lights.
-    const stage = createMiiStage(host, { drag: true, animate: false, lights: false, maxPixelRatio: 2, camera: { position: [0, 0.03, -1.55], lookAt: [0, 0, 0], fov: 34, near: 0.05, far: 10 } });
+    const stage = createMiiStage(host, {
+      drag: true,
+      animate: false,
+      lights: false,
+      maxPixelRatio: 2,
+      camera: { position: [0, 0.03, -1.55], lookAt: [0, 0, 0], fov: 34, near: 0.05, far: 10 },
+    });
     if (!stage) {
       setWebglError(true);
       return;
@@ -134,7 +142,13 @@ function MiiPreview({ spec, lang }: { spec: MiiFaceSpec; lang: Lang }) {
 
   return (
     <>
-      <div ref={hostRef} className="mii-preview" role="img" aria-label={lang === 'pt' ? 'Prévia 3D do Kwi' : '3D Kwi preview'} hidden={webglError} />
+      <div
+        ref={hostRef}
+        className="mii-preview"
+        role="img"
+        aria-label={lang === 'pt' ? 'Prévia 3D do Kwi' : '3D Kwi preview'}
+        hidden={webglError}
+      />
       {webglError && (
         <p role="alert" style={{ maxWidth: 320, padding: '0 16px', textAlign: 'center' }}>
           {lang === 'pt'
@@ -244,9 +258,15 @@ export function MiiCreator({ onClose }: { onClose: () => void }) {
     <section className="menu mii-editor" aria-label={tr('Editor de Kwi', 'Kwi editor')}>
       <header className="menu-header">
         <h1>{tr('Editor de Kwi', 'Kwi editor')}</h1>
-        <button type="button" className="logo-btn" onClick={onClose} aria-label={tr('Voltar ao menu de jogos', 'Return to the game menu')}>
+        <button
+          type="button"
+          className="logo-btn"
+          onClick={onClose}
+          aria-label={tr('Voltar ao menu de jogos', 'Return to the game menu')}
+        >
           <span className="logo">
-            <img className="brand-logo" src="/images/nevergear-logo.webp" alt="Nevergear" width={1200} height={234} /> <i>Sports</i>
+            <img className="brand-logo" src="/images/nevergear-logo.webp" alt="Nevergear" width={1200} height={234} />{' '}
+            <i>Sports</i>
           </span>
         </button>
       </header>
@@ -272,9 +292,24 @@ export function MiiCreator({ onClose }: { onClose: () => void }) {
           <div className="mii-options">
             {tab === 'face' && (
               <>
-                <Swatches label={tr('Pele', 'Skin')} palette={SKIN_PALETTE} value={spec.skin} onPick={(skin) => update({ skin })} />
-                <Styles label={faceStyleText('head', lang).label} names={faceStyleText('head', lang).names} value={spec.head} onPick={(head) => update({ head })} />
-                <Styles label={faceStyleText('beard', lang).label} names={faceStyleText('beard', lang).names} value={spec.beard} onPick={(beard) => update({ beard })} />
+                <Swatches
+                  label={tr('Pele', 'Skin')}
+                  palette={SKIN_PALETTE}
+                  value={spec.skin}
+                  onPick={(skin) => update({ skin })}
+                />
+                <Styles
+                  label={faceStyleText('head', lang).label}
+                  names={faceStyleText('head', lang).names}
+                  value={spec.head}
+                  onPick={(head) => update({ head })}
+                />
+                <Styles
+                  label={faceStyleText('beard', lang).label}
+                  names={faceStyleText('beard', lang).names}
+                  value={spec.beard}
+                  onPick={(beard) => update({ beard })}
+                />
               </>
             )}
             {tab === 'hair' && (
@@ -285,7 +320,12 @@ export function MiiCreator({ onClose }: { onClose: () => void }) {
                   value={spec.hairColor}
                   onPick={(hairColor) => update({ hairColor })}
                 />
-                <Styles label={faceStyleText('hair', lang).label} names={faceStyleText('hair', lang).names} value={spec.hair} onPick={(hair) => update({ hair })} />
+                <Styles
+                  label={faceStyleText('hair', lang).label}
+                  names={faceStyleText('hair', lang).names}
+                  value={spec.hair}
+                  onPick={(hair) => update({ hair })}
+                />
               </>
             )}
             {tab === 'eyes' && (
@@ -296,8 +336,19 @@ export function MiiCreator({ onClose }: { onClose: () => void }) {
                   value={spec.eyeColor}
                   onPick={(eyeColor) => update({ eyeColor })}
                 />
-                <Styles label={faceStyleText('eyes', lang).label} names={faceStyleText('eyes', lang).names} value={spec.eyes} onPick={(eyes) => update({ eyes })} />
-                <Slider label={faceSliderLabel('eyeY', lang)} min={42} max={62} value={spec.eyeY} onChange={(eyeY) => update({ eyeY })} />
+                <Styles
+                  label={faceStyleText('eyes', lang).label}
+                  names={faceStyleText('eyes', lang).names}
+                  value={spec.eyes}
+                  onPick={(eyes) => update({ eyes })}
+                />
+                <Slider
+                  label={faceSliderLabel('eyeY', lang)}
+                  min={42}
+                  max={62}
+                  value={spec.eyeY}
+                  onChange={(eyeY) => update({ eyeY })}
+                />
                 <Slider
                   label={faceSliderLabel('eyeSpacing', lang)}
                   min={12}
@@ -323,8 +374,19 @@ export function MiiCreator({ onClose }: { onClose: () => void }) {
             )}
             {tab === 'brows' && (
               <>
-                <Styles label={faceStyleText('brows', lang).label} names={faceStyleText('brows', lang).names} value={spec.brows} onPick={(brows) => update({ brows })} />
-                <Slider label={faceSliderLabel('browY', lang)} min={54} max={78} value={spec.browY} onChange={(browY) => update({ browY })} />
+                <Styles
+                  label={faceStyleText('brows', lang).label}
+                  names={faceStyleText('brows', lang).names}
+                  value={spec.brows}
+                  onPick={(brows) => update({ brows })}
+                />
+                <Slider
+                  label={faceSliderLabel('browY', lang)}
+                  min={54}
+                  max={78}
+                  value={spec.browY}
+                  onChange={(browY) => update({ browY })}
+                />
                 <Slider
                   label={faceSliderLabel('browTilt', lang)}
                   min={-16}
@@ -336,8 +398,19 @@ export function MiiCreator({ onClose }: { onClose: () => void }) {
             )}
             {tab === 'nose' && (
               <>
-                <Styles label={faceStyleText('nose', lang).label} names={faceStyleText('nose', lang).names} value={spec.nose} onPick={(nose) => update({ nose })} />
-                <Slider label={faceSliderLabel('noseY', lang)} min={30} max={50} value={spec.noseY} onChange={(noseY) => update({ noseY })} />
+                <Styles
+                  label={faceStyleText('nose', lang).label}
+                  names={faceStyleText('nose', lang).names}
+                  value={spec.nose}
+                  onPick={(nose) => update({ nose })}
+                />
+                <Slider
+                  label={faceSliderLabel('noseY', lang)}
+                  min={30}
+                  max={50}
+                  value={spec.noseY}
+                  onChange={(noseY) => update({ noseY })}
+                />
               </>
             )}
             {tab === 'mouth' && (
@@ -348,7 +421,12 @@ export function MiiCreator({ onClose }: { onClose: () => void }) {
                   value={spec.lipColor}
                   onPick={(lipColor) => update({ lipColor })}
                 />
-                <Styles label={faceStyleText('mouth', lang).label} names={faceStyleText('mouth', lang).names} value={spec.mouth} onPick={(mouth) => update({ mouth })} />
+                <Styles
+                  label={faceStyleText('mouth', lang).label}
+                  names={faceStyleText('mouth', lang).names}
+                  value={spec.mouth}
+                  onPick={(mouth) => update({ mouth })}
+                />
                 <Slider
                   label={faceSliderLabel('mouthY', lang)}
                   min={18}
@@ -415,7 +493,10 @@ export function MiiCreator({ onClose }: { onClose: () => void }) {
             {saveStatus === 'saved' && <strong role="status">{tr('Salvo!', 'Saved!')}</strong>}
             {saveStatus === 'session' && (
               <strong role="status" style={{ color: '#8a5a00' }}>
-                {tr('Salvo apenas nesta sessão: o armazenamento persistente não está disponível.', 'Saved for this session only: persistent storage is unavailable.')}
+                {tr(
+                  'Salvo apenas nesta sessão: o armazenamento persistente não está disponível.',
+                  'Saved for this session only: persistent storage is unavailable.',
+                )}
               </strong>
             )}
           </div>

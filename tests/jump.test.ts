@@ -11,7 +11,10 @@ function drive(riseSw: (time: number) => number, until = 8000, hipsHidden = fals
   const speeds: { time: number; speed: number }[] = [];
   for (let time = 0; time <= until; time += 33) {
     const frame = poseWithHipBounce(time, -riseSw(time) * WIDTH);
-    const hidden = { ...frame, landmarks: frame.landmarks.map((point, index) => (index >= 23 ? { ...point, visibility: 0.1 } : point)) };
+    const hidden = {
+      ...frame,
+      landmarks: frame.landmarks.map((point, index) => (index >= 23 ? { ...point, visibility: 0.1 } : point)),
+    };
     const result = pipeline.update(hipsHidden ? hidden : frame, calibration());
     if (result.events.some((event) => event.type === 'jump')) jumps.push(time);
     speeds.push({ time, speed: result.controls.sprintSpeed01 });
@@ -19,7 +22,8 @@ function drive(riseSw: (time: number) => number, until = 8000, hipsHidden = fals
   return { jumps, speeds };
 }
 
-const hop = (time: number, at: number, height = 0.7) => (time > at && time < at + 500 ? height * Math.sin((Math.PI * (time - at)) / 500) : 0);
+const hop = (time: number, at: number, height = 0.7) =>
+  time > at && time < at + 500 ? height * Math.sin((Math.PI * (time - at)) / 500) : 0;
 const stride = (time: number) => 0.09 * Math.sin((2 * Math.PI * 2.8 * time) / 1000);
 
 describe('jump from the shoulders', () => {
@@ -31,7 +35,9 @@ describe('jump from the shoulders', () => {
   it.each([550, 700, 900])('counts every hop of a non-stop series, one every %i ms', (period) => {
     const series = (time: number) => {
       const since = time - 2000;
-      return since >= 0 && since < 6 * period && since % period < 400 ? 0.7 * Math.sin((Math.PI * (since % period)) / 400) : 0;
+      return since >= 0 && since < 6 * period && since % period < 400
+        ? 0.7 * Math.sin((Math.PI * (since % period)) / 400)
+        : 0;
     };
     const { jumps, speeds } = drive(series, 2000 + 6 * period + 500);
     expect(jumps).toHaveLength(6);

@@ -75,7 +75,12 @@ export class HitImpulse {
     this.reducedMotion = reducedMotion;
   }
 
-  trigger(kind: HitKind, struck: 'opponent' | 'player', direction: -1 | 0 | 1 = 0, shape: PunchShape = 'straight'): void {
+  trigger(
+    kind: HitKind,
+    struck: 'opponent' | 'player',
+    direction: -1 | 0 | 1 = 0,
+    shape: PunchShape = 'straight',
+  ): void {
     this.shape = shape;
     this.kind = kind;
     this.direction = direction;
@@ -94,11 +99,21 @@ export class HitImpulse {
     return (1 - this.ageS / SETTLE_S) ** 2;
   }
 
-  private get lateral(): number { return this.shape === 'hook' ? HOOK_LATERAL : 1; }
-  private get vertical(): number { return this.shape === 'uppercut' ? UPPERCUT_VERTICAL : 1; }
-  get animationRate(): number { return this.slowLeftS > 0 ? SLOW_MOTION_RATE : 1; }
-  get recoilM(): number { return this.feel.recoilM * this.fade; }
-  get zoomDeg(): number { return this.reducedMotion ? 0 : this.feel.zoomDeg * this.fade; }
+  private get lateral(): number {
+    return this.shape === 'hook' ? HOOK_LATERAL : 1;
+  }
+  private get vertical(): number {
+    return this.shape === 'uppercut' ? UPPERCUT_VERTICAL : 1;
+  }
+  get animationRate(): number {
+    return this.slowLeftS > 0 ? SLOW_MOTION_RATE : 1;
+  }
+  get recoilM(): number {
+    return this.feel.recoilM * this.fade;
+  }
+  get zoomDeg(): number {
+    return this.reducedMotion ? 0 : this.feel.zoomDeg * this.fade;
+  }
 
   get shake(): { x: number; y: number } {
     const amount = this.reducedMotion ? 0 : this.feel.shakeM * this.fade;

@@ -13,9 +13,7 @@ export default function HomePage() {
   const { tr } = useLang();
   // Patent dates such as "1903 · filed" are rearranged for the English label; other dates stay as written.
   const yearLabel = (year: string) =>
-    year.endsWith(PENDING_SUFFIX)
-      ? tr(year, `filed ${year.slice(0, -PENDING_SUFFIX.length)}`)
-      : year;
+    year.endsWith(PENDING_SUFFIX) ? tr(year, `filed ${year.slice(0, -PENDING_SUFFIX.length)}`) : year;
   const [active, setActive] = useState(-1);
   useEffect(() => {
     // With reduced motion enabled, do not highlight cards automatically; only hover responds.
@@ -45,7 +43,10 @@ export default function HomePage() {
 
   return (
     <main className="home-stage" id="page-content" aria-label={tr('Nevergear, início', 'Nevergear, home')}>
-      <section className="archive-gallery" aria-label={tr('Marcos do corpo e do movimento como controle', 'Milestones of body and motion as input')}>
+      <section
+        className="archive-gallery"
+        aria-label={tr('Marcos do corpo e do movimento como controle', 'Milestones of body and motion as input')}
+      >
         {historicDrawings.map((drawing, index) => (
           <a
             className={`archive-card${index === active ? ' is-active' : ''}`}
@@ -72,7 +73,9 @@ export default function HomePage() {
                   {tr(drawing.artist.pt, drawing.artist.en)} · {yearLabel(drawing.year)}
                 </span>
               </span>
-              <span className="archive-source" aria-hidden="true">↗</span>
+              <span className="archive-source" aria-hidden="true">
+                ↗
+              </span>
             </span>
           </a>
         ))}

@@ -8,7 +8,10 @@ const TIPS: { pt: string; en: string }[] = [
   { pt: 'Mexa o corpo inteiro.', en: 'Move your whole body.' },
   { pt: 'Incline o tronco para trocar de raia.', en: 'Lean your torso to switch lanes.' },
   { pt: 'Corra no lugar, o corpo faz o resto.', en: 'Run in place, the body does the rest.' },
-  { pt: 'Fique parado quatro segundos e a câmera calibra.', en: 'Stand still for four seconds and the camera calibrates.' },
+  {
+    pt: 'Fique parado quatro segundos e a câmera calibra.',
+    en: 'Stand still for four seconds and the camera calibrates.',
+  },
   { pt: 'Uma raquetada vale mais que mil cliques.', en: 'One racket swing beats a thousand clicks.' },
   { pt: 'O vídeo nunca sai do seu dispositivo.', en: 'The video never leaves your device.' },
   { pt: 'Enquadre o corpo inteiro para correr.', en: 'Frame your whole body to run.' },
@@ -59,7 +62,10 @@ function findWord(x: number, y: number, target: EventTarget | null): Hit | null 
   for (let n: Node | null = first; n?.nodeType === Node.TEXT_NODE; n = n.nextSibling) run.push(n as Text);
   const starts: number[] = [];
   let text = '';
-  for (const n of run) { starts.push(text.length); text += n.data; }
+  for (const n of run) {
+    starts.push(text.length);
+    text += n.data;
+  }
   const at = run.indexOf(caret.node as Text);
   const isLetter = (c: string) => /\p{L}/u.test(c);
   let a = Math.min(starts[at] + caret.offset, text.length);
@@ -98,11 +104,18 @@ export default function DrawTip() {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const hit = findWord(e.clientX, e.clientY, e.target);
-        if (!hit) { keyRef.current = null; setTip((t) => (t ? null : t)); return; }
+        if (!hit) {
+          keyRef.current = null;
+          setTip((t) => (t ? null : t));
+          return;
+        }
         if (keyRef.current?.node === hit.node && keyRef.current.offset === hit.offset) return;
         keyRef.current = { node: hit.node, offset: hit.offset };
         let byOffset = assigned.current.get(hit.node);
-        if (!byOffset) { byOffset = new Map(); assigned.current.set(hit.node, byOffset); }
+        if (!byOffset) {
+          byOffset = new Map();
+          assigned.current.set(hit.node, byOffset);
+        }
         let index = byOffset.get(hit.offset);
         if (index === undefined) {
           index = used.current++ % TIPS.length;
@@ -113,7 +126,10 @@ export default function DrawTip() {
         setTip({ left, top: below ? hit.rect.bottom + 12 : hit.rect.top - 12, below, index });
       });
     };
-    const hide = () => { keyRef.current = null; setTip(null); };
+    const hide = () => {
+      keyRef.current = null;
+      setTip(null);
+    };
     document.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('pointerleave', hide);
     window.addEventListener('scroll', hide, { passive: true });

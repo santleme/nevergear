@@ -3,7 +3,12 @@ import { expect, it, vi } from 'vitest';
 import { AthleticsGame, type AthleticsHudState } from '../src/games/athletics/AthleticsGame';
 import { NO_BODY_ADVICE, type Race } from '../src/games/athletics/race';
 
-vi.mock('../src/games/core/GameLoop', () => ({ GameLoop: class { simulationClockMs = 0; dispose() {} } }));
+vi.mock('../src/games/core/GameLoop', () => ({
+  GameLoop: class {
+    simulationClockMs = 0;
+    dispose() {}
+  },
+}));
 
 function warmup() {
   const huds: AthleticsHudState[] = [];
@@ -12,7 +17,11 @@ function warmup() {
   state.introTime = 10;
   const clock = (game as unknown as { loop: { simulationClockMs: number } }).loop;
   // The publisher is rate-limited on the simulation clock.
-  const read = () => { clock.simulationClockMs += 100; state.publishHud(true); return huds.at(-1)!; };
+  const read = () => {
+    clock.simulationClockMs += 100;
+    state.publishHud(true);
+    return huds.at(-1)!;
+  };
   return { game, race: state.race, read };
 }
 
@@ -24,7 +33,12 @@ it('shows only the running guide and its instruction, and pauses it when the pla
     expect(read().banner).toMatchObject({ title: 'Boa posição', tone: 'defense' });
     race.phase = 'warmup';
     race.setFraming(undefined);
-    expect(read().banner).toMatchObject({ title: 'Corra no lugar!', detail: 'Repita o movimento.', cue: 'run', lost: false });
+    expect(read().banner).toMatchObject({
+      title: 'Corra no lugar!',
+      detail: 'Repita o movimento.',
+      cue: 'run',
+      lost: false,
+    });
     game.setFraming(undefined, true);
     expect(read().banner).toMatchObject({ detail: 'Mostre as mãos na câmera', lost: true });
     game.setFraming(NO_BODY_ADVICE);

@@ -1,4 +1,4 @@
-const SOURCE_GLYPHS = Array.from("$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:,\"^`'. ");
+const SOURCE_GLYPHS = Array.from('$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:,"^`\'. ');
 
 export type RankedGlyph = { character: string; darkness: number };
 
@@ -14,7 +14,10 @@ export function cssColor(element: Element, token: string, fallback: string) {
 export function parseRgb(color: string) {
   const hex = color.match(/^#([\da-f]{6})$/i)?.[1];
   if (hex) return [0, 2, 4].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16));
-  const values = color.match(/[\d.]+/g)?.slice(0, 3).map(Number);
+  const values = color
+    .match(/[\d.]+/g)
+    ?.slice(0, 3)
+    .map(Number);
   return values?.length === 3 ? values : [34, 35, 31];
 }
 
@@ -47,7 +50,8 @@ function rankGlyphsUncached(font: string, cellW: number, cellH: number): RankedG
   measure.width = Math.ceil(cellW);
   measure.height = Math.ceil(cellH);
   const context = measure.getContext('2d', { willReadFrequently: true });
-  if (!context) return SOURCE_GLYPHS.map((character, index) => ({ character, darkness: 1 - index / SOURCE_GLYPHS.length }));
+  if (!context)
+    return SOURCE_GLYPHS.map((character, index) => ({ character, darkness: 1 - index / SOURCE_GLYPHS.length }));
 
   context.font = font;
   context.textBaseline = 'top';
@@ -77,7 +81,14 @@ export function chooseGlyph(glyphs: RankedGlyph[], target: number) {
   return Math.abs(before.darkness - target) < Math.abs(after.darkness - target) ? before : after;
 }
 
-export function interpolateInto(output: number[], pixels: Uint8ClampedArray, width: number, height: number, x: number, y: number) {
+export function interpolateInto(
+  output: number[],
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number,
+  x: number,
+  y: number,
+) {
   const x0 = Math.max(0, Math.min(width - 1, Math.floor(x)));
   const y0 = Math.max(0, Math.min(height - 1, Math.floor(y)));
   const x1 = Math.min(width - 1, x0 + 1);
@@ -111,7 +122,15 @@ function inkOnLight(red: number, green: number, blue: number, maxLuminance = 0.2
 }
 
 /** Portrait palette (gold, skin, blue, white, ink) shared by the ASCII artwork. */
-export function portraitColor(red: number, green: number, blue: number, ink: string, muted: string, paper: number[], eyeDetail: boolean) {
+export function portraitColor(
+  red: number,
+  green: number,
+  blue: number,
+  ink: string,
+  muted: string,
+  paper: number[],
+  eyeDetail: boolean,
+) {
   const pixel = [red, green, blue];
   const lightBackground = luminance(paper) > 0.5;
   const sourceLightness = luminance(pixel);
@@ -120,7 +139,10 @@ export function portraitColor(red: number, green: number, blue: number, ink: str
   const warmSkin = red > green * 1.06 && green > blue * 1.04 && !goldHair;
 
   if (blueEye && eyeDetail) return lightBackground ? 'rgb(42, 83, 142)' : 'rgb(136, 181, 241)';
-  if (blueEye) return lightBackground ? inkOnLight(red, green, blue, 0.3, 1.6) : `rgb(${Math.round(red)}, ${Math.round(green)}, ${Math.round(blue)})`;
+  if (blueEye)
+    return lightBackground
+      ? inkOnLight(red, green, blue, 0.3, 1.6)
+      : `rgb(${Math.round(red)}, ${Math.round(green)}, ${Math.round(blue)})`;
   if (sourceLightness < 0.16) return ink;
   // Preserve blue tones outside the eye detail as well.
   const bluish = blue > red * 1.02 && blue > green;

@@ -3,8 +3,25 @@ import * as THREE from 'three';
 /** One shared, bounded draw call for footfalls and the player's finish celebration. */
 const CAPACITY = 120;
 const HIDDEN = -1000;
-interface Particle { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; r: number; g: number; b: number }
-interface EffectRunner { x: number; z: number; phase: number; speed: number }
+interface Particle {
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  age: number;
+  life: number;
+  r: number;
+  g: number;
+  b: number;
+}
+interface EffectRunner {
+  x: number;
+  z: number;
+  phase: number;
+  speed: number;
+}
 
 export class RaceEffects {
   readonly points: THREE.Points;
@@ -22,15 +39,25 @@ export class RaceEffects {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(this.positions, 3).setUsage(THREE.DynamicDrawUsage));
     geometry.setAttribute('color', new THREE.BufferAttribute(this.colors, 3).setUsage(THREE.DynamicDrawUsage));
-    this.points = new THREE.Points(geometry, new THREE.PointsMaterial({
-      size: 0.16, vertexColors: true, transparent: true, opacity: 0.8,
-      depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true,
-    }));
+    this.points = new THREE.Points(
+      geometry,
+      new THREE.PointsMaterial({
+        size: 0.16,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.8,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        sizeAttenuation: true,
+      }),
+    );
     this.points.frustumCulled = false;
     scene.add(this.points);
   }
 
-  setQuality(tier: number): void { this.quality = tier; }
+  setQuality(tier: number): void {
+    this.quality = tier;
+  }
 
   /** Called on fixed simulation steps. Particles are visual only and never affect race state. */
   update(dt: number, racing: boolean, runners: readonly EffectRunner[], playerFinished: boolean): void {
@@ -57,11 +84,17 @@ export class RaceEffects {
         this.positions[offset + 1] = HIDDEN;
         continue;
       }
-      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.z += p.vz * dt;
       p.vy -= 2 * dt;
-      this.positions[offset] = p.x; this.positions[offset + 1] = p.y; this.positions[offset + 2] = p.z;
+      this.positions[offset] = p.x;
+      this.positions[offset + 1] = p.y;
+      this.positions[offset + 2] = p.z;
       const fade = (1 - p.age / p.life) ** 2;
-      this.colors[offset] = p.r * fade; this.colors[offset + 1] = p.g * fade; this.colors[offset + 2] = p.b * fade;
+      this.colors[offset] = p.r * fade;
+      this.colors[offset + 1] = p.g * fade;
+      this.colors[offset + 2] = p.b * fade;
     }
     this.points.geometry.getAttribute('position').needsUpdate = true;
     this.points.geometry.getAttribute('color').needsUpdate = true;
@@ -75,8 +108,17 @@ export class RaceEffects {
       const spread = celebration ? 2.1 : 0.28;
       const life = celebration ? 0.9 + (n % 5) * 0.1 : 0.3 + (n % 3) * 0.05;
       this.particles[this.cursor] = {
-        x, y, z, vx: Math.cos(angle) * spread, vy: celebration ? 1.8 + (n % 4) * 0.3 : 0.35, vz: Math.sin(angle) * spread,
-        age: 0, life, r: ((color >> 16) & 255) / 255, g: ((color >> 8) & 255) / 255, b: (color & 255) / 255,
+        x,
+        y,
+        z,
+        vx: Math.cos(angle) * spread,
+        vy: celebration ? 1.8 + (n % 4) * 0.3 : 0.35,
+        vz: Math.sin(angle) * spread,
+        age: 0,
+        life,
+        r: ((color >> 16) & 255) / 255,
+        g: ((color >> 8) & 255) / 255,
+        b: (color & 255) / 255,
       };
       this.cursor = (this.cursor + 1) % CAPACITY;
     }

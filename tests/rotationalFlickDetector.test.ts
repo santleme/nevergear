@@ -18,7 +18,14 @@ function updateSeries(
 
 function impulse(
   detector: RotationalFlickDetector,
-  options: { startMs?: number; fromDeg?: number; stepDeg?: number; frames?: number; stepMs?: number; curl?: number } = {},
+  options: {
+    startMs?: number;
+    fromDeg?: number;
+    stepDeg?: number;
+    frames?: number;
+    stepMs?: number;
+    curl?: number;
+  } = {},
 ): RotationalFlickState[] {
   const frames = options.frames ?? 12;
   const stepDeg = options.stepDeg ?? 3;
@@ -143,7 +150,12 @@ describe('rotational flick detector — 25 deterministic scenarios', () => {
 
   it('13 keeps a static cupped hand idle', () => {
     const detector = new RotationalFlickDetector();
-    const states = updateSeries(detector, 0, Array.from({ length: 12 }, () => 15), 16);
+    const states = updateSeries(
+      detector,
+      0,
+      Array.from({ length: 12 }, () => 15),
+      16,
+    );
     expect(states.every((state) => state.phase === 'IDLE')).toBe(true);
     expect(Math.max(...states.map((state) => Math.abs(state.angularVelocityDegPerSec)))).toBeLessThan(1);
   });
@@ -171,8 +183,8 @@ describe('rotational flick detector — 25 deterministic scenarios', () => {
   it('17 measures 359°↔0° motion through relative rotations without a negative wrap spike', () => {
     const detector = new RotationalFlickDetector({ frameAngularDeadZoneDeg: 0 });
     detector.update(sample(0, 350));
-    const velocities = [355, 0, 5, 10].map((angle, index) =>
-      detector.update(sample(16 * (index + 1), angle)).rawAngularVelocityDegPerSec,
+    const velocities = [355, 0, 5, 10].map(
+      (angle, index) => detector.update(sample(16 * (index + 1), angle)).rawAngularVelocityDegPerSec,
     );
     expect(velocities.every((velocity) => velocity > 0)).toBe(true);
     expect(Math.max(...velocities) - Math.min(...velocities)).toBeLessThan(1);

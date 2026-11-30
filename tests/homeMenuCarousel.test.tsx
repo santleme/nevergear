@@ -11,12 +11,15 @@ import { HomeMenu } from '../src/ui/NevergearMenu';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 function mockReducedMotion() {
-  vi.stubGlobal('matchMedia', vi.fn((query: string) => ({
-    matches: query.includes('prefers-reduced-motion'),
-    media: query,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-  })));
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  );
 }
 
 function mockRaf() {
@@ -51,14 +54,20 @@ function renderHome(input: HandCursorInput, onPick = vi.fn(), onIronMan = vi.fn(
   const rotationGateRef = { current: false };
   const carouselDebugRef: { current: CarouselStepResult | undefined } = { current: undefined };
   act(() => {
-    root.render(createElement(LangProvider, null, createElement(HomeMenu, {
-      onPick,
-      onIronMan,
-      exit: null,
-      handStore,
-      rotationGateRef,
-      carouselDebugRef,
-    })));
+    root.render(
+      createElement(
+        LangProvider,
+        null,
+        createElement(HomeMenu, {
+          onPick,
+          onIronMan,
+          exit: null,
+          handStore,
+          rotationGateRef,
+          carouselDebugRef,
+        }),
+      ),
+    );
   });
   return { container, root, handStore, rotationGateRef, carouselDebugRef };
 }
@@ -131,7 +140,6 @@ describe('HomeMenu rotational carousel integration', () => {
     expect(rotationGateRef.current).toBe(false);
     expect(carouselDebugRef.current).toBeUndefined();
   });
-
 
   it('expires a stale rotating hand sample instead of driving forever', () => {
     mockReducedMotion();

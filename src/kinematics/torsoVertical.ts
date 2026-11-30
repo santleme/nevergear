@@ -60,10 +60,12 @@ export class TorsoVerticalChannel {
     const rightShoulder = l[12];
     if (!leftShoulder || !rightShoulder) return undefined;
     if (landmarkConfidence(leftShoulder, rightShoulder) < CORE_MIN_CONFIDENCE) return undefined;
-    const aspect = snapshot.frameHeight > 0 && snapshot.frameWidth > 0 ? snapshot.frameHeight / snapshot.frameWidth : 720 / 1280;
+    const aspect =
+      snapshot.frameHeight > 0 && snapshot.frameWidth > 0 ? snapshot.frameHeight / snapshot.frameWidth : 720 / 1280;
     const width = Math.hypot(leftShoulder.x - rightShoulder.x, (leftShoulder.y - rightShoulder.y) * aspect);
     const x = (leftShoulder.x + rightShoulder.x) / 2;
-    if (!Number.isFinite(width) || !Number.isFinite(x) || !Number.isFinite(leftShoulder.y + rightShoulder.y)) return undefined;
+    if (!Number.isFinite(width) || !Number.isFinite(x) || !Number.isFinite(leftShoulder.y + rightShoulder.y))
+      return undefined;
 
     if (this.widthScale !== undefined && width < this.widthScale * BROKEN_WIDTH_RATIO) {
       this.brokenSince ??= snapshot.timestampMs;
@@ -71,29 +73,31 @@ export class TorsoVerticalChannel {
       this.widthScale = undefined;
     }
     this.brokenSince = undefined;
-    if (width >= MIN_SHOULDER_WIDTH) this.widthScale = this.widthScale === undefined ? width : this.widthScale + (width - this.widthScale) * WIDTH_FOLLOW;
+    if (width >= MIN_SHOULDER_WIDTH)
+      this.widthScale =
+        this.widthScale === undefined ? width : this.widthScale + (width - this.widthScale) * WIDTH_FOLLOW;
     if (this.widthScale === undefined) return undefined;
 
     const leftHip = l[23];
     const rightHip = l[24];
-    const hipsValid = visibleImagePoint(leftHip, HIP_MIN_CONFIDENCE)
-      && visibleImagePoint(rightHip, HIP_MIN_CONFIDENCE)
-      && leftHip.y > leftShoulder.y
-      && rightHip.y > rightShoulder.y;
+    const hipsValid =
+      visibleImagePoint(leftHip, HIP_MIN_CONFIDENCE) &&
+      visibleImagePoint(rightHip, HIP_MIN_CONFIDENCE) &&
+      leftHip.y > leftShoulder.y &&
+      rightHip.y > rightShoulder.y;
     const hips = hipsValid ? ((leftHip.y + rightHip.y) / 2) * aspect : Number.NaN;
 
     const leftKnee = l[25];
     const rightKnee = l[26];
     // Allow knees to reach or pass hip height during high-knee running; confidence and in-frame
     // checks still reject off-frame hallucinated legs while preserving the signed knee lift peak.
-    const kneesValid = hipsValid
-      && visibleImagePoint(leftHip, KNEE_MIN_CONFIDENCE)
-      && visibleImagePoint(rightHip, KNEE_MIN_CONFIDENCE)
-      && visibleImagePoint(leftKnee, KNEE_MIN_CONFIDENCE)
-      && visibleImagePoint(rightKnee, KNEE_MIN_CONFIDENCE);
-    const kneeDelta = kneesValid
-      ? ((leftKnee.y - leftHip.y) - (rightKnee.y - rightHip.y)) * aspect
-      : Number.NaN;
+    const kneesValid =
+      hipsValid &&
+      visibleImagePoint(leftHip, KNEE_MIN_CONFIDENCE) &&
+      visibleImagePoint(rightHip, KNEE_MIN_CONFIDENCE) &&
+      visibleImagePoint(leftKnee, KNEE_MIN_CONFIDENCE) &&
+      visibleImagePoint(rightKnee, KNEE_MIN_CONFIDENCE);
+    const kneeDelta = kneesValid ? (leftKnee.y - leftHip.y - (rightKnee.y - rightHip.y)) * aspect : Number.NaN;
 
     return {
       timestampMs: snapshot.timestampMs,
@@ -113,5 +117,7 @@ export class TorsoVerticalChannel {
     };
   }
 
-  reset(): void { this.widthScale = this.brokenSince = undefined; }
+  reset(): void {
+    this.widthScale = this.brokenSince = undefined;
+  }
 }

@@ -15,7 +15,9 @@ export default function ArenaShell() {
   useEffect(() => {
     const siteTitle = document.title;
     document.title = 'Nevergear Sports — Arena';
-    return () => { document.title = siteTitle; };
+    return () => {
+      document.title = siteTitle;
+    };
   }, []);
 
   // Leaving reverses arrival: the arena flashes white while the site returns from far away to its normal size.
@@ -36,20 +38,32 @@ export default function ArenaShell() {
   };
 
   const exitLink = (
-    <Link className="arena-exit" style={{ zIndex: 30 }} to="/product" onClick={leave}>{tr('sair ↗', 'exit ↗')}</Link>
+    <Link className="arena-exit" style={{ zIndex: 30 }} to="/product" onClick={leave}>
+      {tr('sair ↗', 'exit ↗')}
+    </Link>
   );
 
   return (
-    <main className={`arena-page${leaving ? ' is-leaving' : ''}`} id="page-content" lang={lang === 'pt' ? 'pt-BR' : 'en'}>
+    <main
+      className={`arena-page${leaving ? ' is-leaving' : ''}`}
+      id="page-content"
+      lang={lang === 'pt' ? 'pt-BR' : 'en'}
+    >
       <div className="arena-flash" aria-hidden="true" />
       {leaving && <div className="arena-leave" aria-hidden="true" />}
       <fieldset className="arena-language">
         <legend className="sr-only">{tr('Idioma do jogo', 'Game language')}</legend>
-        <button type="button" aria-pressed={lang === 'pt'} onClick={() => setLang('pt')}>PT</button>
-        <button type="button" aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button>
+        <button type="button" aria-pressed={lang === 'pt'} onClick={() => setLang('pt')}>
+          PT
+        </button>
+        <button type="button" aria-pressed={lang === 'en'} onClick={() => setLang('en')}>
+          EN
+        </button>
       </fieldset>
       <div className="arena">
-        <Suspense fallback={null}><ArenaApp exit={exitLink} /></Suspense>
+        <Suspense fallback={null}>
+          <ArenaApp exit={exitLink} />
+        </Suspense>
       </div>
     </main>
   );

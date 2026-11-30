@@ -173,7 +173,10 @@ describe('hand cursor hand validation', () => {
       const centerX = snapshot.landmarks[9]!.x;
       return {
         ...snapshot,
-        landmarks: snapshot.landmarks.map((landmark) => ({ ...landmark, x: centerX + (landmark.x - centerX) * factor })),
+        landmarks: snapshot.landmarks.map((landmark) => ({
+          ...landmark,
+          x: centerX + (landmark.x - centerX) * factor,
+        })),
       };
     };
     for (const factor of [0.1, 10]) {
@@ -390,7 +393,17 @@ describe('hand cursor pinch click', () => {
       [1500, 0.2],
       [1600, 0.2],
     ]);
-    expect(states.map((state) => state.pinchRelease)).toEqual([false, false, true, false, false, false, false, false, true]);
+    expect(states.map((state) => state.pinchRelease)).toEqual([
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+    ]);
   });
 
   it('aspect-corrects vertical geometry instead of assuming square normalized coordinates', () => {
@@ -565,7 +578,8 @@ describe('hand cursor rotational flick arbitration', () => {
 
   it('keeps the rotational detector idle when rotationEnabled is false', () => {
     const detector = new HandCursorDetector();
-    for (let time = 0; time <= 200; time += 100) detector.update(rotationalMenuHand(time, 0, { rotationEnabled: false }));
+    for (let time = 0; time <= 200; time += 100)
+      detector.update(rotationalMenuHand(time, 0, { rotationEnabled: false }));
     const states = rotate(detector, 216, 12, { rotationEnabled: false });
     expect(states.every((state) => state.rotationPhase === 'IDLE')).toBe(true);
     expect(states.every((state) => state.rotationAngularVelocity === 0)).toBe(true);
@@ -747,7 +761,8 @@ describe('index tap from the pointing pose', () => {
     bends.map(([curl, indexCurl], i) => detector.update(hand(from + i * 40, { curl, indexCurl })));
   const clicks = (states: { pinchRelease: boolean }[]) => states.filter((state) => state.pinchRelease).length;
   const aim: [number, number][] = Array.from({ length: 8 }, () => [1, 0]);
-  const held = (indexCurl: number, count: number): [number, number][] => Array.from({ length: count }, () => [1, indexCurl]);
+  const held = (indexCurl: number, count: number): [number, number][] =>
+    Array.from({ length: count }, () => [1, indexCurl]);
 
   it.each([0.52, 0.7, 1])('clicks once with the index bent to %s, without going back', (depth) => {
     const detector = tapper();
@@ -762,7 +777,10 @@ describe('index tap from the pointing pose', () => {
 
   it('does not click when an open hand closes gradually, and still goes back', () => {
     const detector = tapper();
-    const closing: [number, number][] = [0, 0, 0.25, 0.5, 0.75, ...Array.from({ length: 20 }, () => 1)].map((c) => [c, c]);
+    const closing: [number, number][] = [0, 0, 0.25, 0.5, 0.75, ...Array.from({ length: 20 }, () => 1)].map((c) => [
+      c,
+      c,
+    ]);
     const states = play(detector, closing);
     expect(clicks(states)).toBe(0);
     expect(states.at(-1)!.backProgress).toBe(1);
@@ -770,7 +788,14 @@ describe('index tap from the pointing pose', () => {
 
   it('still goes back when the other fingers close just before the index', () => {
     const detector = tapper();
-    const states = play(detector, [[0, 0], [0, 0], [0, 0], [1, 0], [1, 0], ...Array.from({ length: 20 }, () => [1, 1] as [number, number])]);
+    const states = play(detector, [
+      [0, 0],
+      [0, 0],
+      [0, 0],
+      [1, 0],
+      [1, 0],
+      ...Array.from({ length: 20 }, () => [1, 1] as [number, number]),
+    ]);
     expect(clicks(states)).toBe(0);
     expect(states.at(-1)!.backProgress).toBe(1);
   });
@@ -818,7 +843,12 @@ describe('index tap in 3D', () => {
     play(detector, [0, 0]);
     play(detector, [50, 50, 50], 0, 1180);
     // The finger comes back straight but 30 degrees lower than before, and stays there.
-    play(detector, Array.from({ length: 20 }, () => 30), 0, 1300);
+    play(
+      detector,
+      Array.from({ length: 20 }, () => 30),
+      0,
+      1300,
+    );
     expect(clicks(play(detector, [75, 75, 75], 0, 2100))).toBe(1);
   });
 

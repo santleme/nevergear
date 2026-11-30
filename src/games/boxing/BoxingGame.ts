@@ -11,16 +11,46 @@ import type { Lang } from '../../i18n';
 import type { ProceduralAudio } from '../audio';
 import { GameLoop } from '../core/GameLoop';
 import type { QualityTier } from '../core/qualityGovernor';
-import { HUD_MIN_INTERVAL_MS, createThrottledHudPublisher, type GameHudState, type HudBanner, type HudFeedback } from '../core/hud';
+import {
+  HUD_MIN_INTERVAL_MS,
+  createThrottledHudPublisher,
+  type GameHudState,
+  type HudBanner,
+  type HudFeedback,
+} from '../core/hud';
 import { RestartGesture } from '../core/restartGesture';
 import { RunGate, type RunPhase } from '../core/runGate';
 import type { BoxingDiagnosticEvent, BoxingPunchSource } from './boxingDiagnostics';
-import { applyLatePunch, applyOpponentPunch, applyPlayerPunch, createBoxing, MAX_HP, ROUND_COUNT, tickRound, type BoxingState } from './boxingRules';
+import {
+  applyLatePunch,
+  applyOpponentPunch,
+  applyPlayerPunch,
+  createBoxing,
+  MAX_HP,
+  ROUND_COUNT,
+  tickRound,
+  type BoxingState,
+} from './boxingRules';
 import type { BoxingMode } from './boxingModes';
 import { type BoxingStepKind, BoxingTutorial, LEARNING_PUNCH_TRAVEL, PROOF_WARN_S } from './boxingTutorial';
 import { CameraRate } from './cameraRate';
-import { HEAVY_POWER01, HIT_FEEL, HitImpulse, type HitKind, type ImpactFlashTone, playerHitKind, type PunchShape } from './hitFeel';
-import { createImpactRing, createImpactSparkPool, createPunchTrail, type ImpactEffectKind, type ImpactSparkPool, type PunchTrailTone } from './impactEffects';
+import {
+  HEAVY_POWER01,
+  HIT_FEEL,
+  HitImpulse,
+  type HitKind,
+  type ImpactFlashTone,
+  playerHitKind,
+  type PunchShape,
+} from './hitFeel';
+import {
+  createImpactRing,
+  createImpactSparkPool,
+  createPunchTrail,
+  type ImpactEffectKind,
+  type ImpactSparkPool,
+  type PunchTrailTone,
+} from './impactEffects';
 import { createMiiBoxer, type MiiBoxer, type MiiBoxerFootwork, type MiiBoxerState } from './miiBoxer';
 import {
   avoids,
@@ -141,7 +171,7 @@ const BOXING_TEXT_EN: Readonly<Record<string, string>> = {
   'Prepare o ritmo': 'Get ready for the rhythm',
   'Leia o golpe': 'Read the punch',
   'Guarda alta': 'Keep your guard up',
-  'CÂMERA': 'CAMERA',
+  CÂMERA: 'CAMERA',
   'Entre no quadro para começar': 'Step into frame to start',
   'ISSO!': 'NICE!',
   'LONGE DEMAIS': 'TOO FAR',
@@ -153,15 +183,15 @@ const BOXING_TEXT_EN: Readonly<Record<string, string>> = {
   'CONTRA-ATAQUE!': 'COUNTERATTACK!',
   'EM CHEIO!': 'RIGHT ON TARGET!',
   'ACERTOU!': 'HIT!',
-  'BLOQUEADO': 'BLOCKED',
+  BLOQUEADO: 'BLOCKED',
   'Tutorial completo!': 'Tutorial complete!',
   'APRENDI!': 'GOT IT!',
   'Nova luta': 'New fight',
   'ESQUIVOU! AGORA!': 'DODGED! NOW!',
-  'DEFENDEU': 'BLOCKED',
+  DEFENDEU: 'BLOCKED',
   'NOCAUTE…': 'KNOCKOUT…',
   'LEVOU UM SOCO': 'YOU GOT PUNCHED',
-  'FRACO': 'WEAK',
+  FRACO: 'WEAK',
   'JÁ CONTADO': 'ALREADY COUNTED',
   'FORA DO RITMO': 'OFF BEAT',
   'PERDEU O RITMO': 'MISSED THE BEAT',
@@ -200,7 +230,8 @@ function boxingText(text: string, language: Lang): string {
   const callout = text.match(/^(JAB|CRUZADO) · (.*)$/);
   if (callout) return `${callout[1] === 'JAB' ? 'JAB' : 'CROSS'} · ${boxingText(callout[2]!, language)}`;
   const safeLane = text.match(/^Ocupe (a esquerda|a direita|o centro)$/);
-  if (safeLane) return `Move to ${safeLane[1] === 'a esquerda' ? 'the left' : safeLane[1] === 'a direita' ? 'the right' : 'the center'}`;
+  if (safeLane)
+    return `Move to ${safeLane[1] === 'a esquerda' ? 'the left' : safeLane[1] === 'a direita' ? 'the right' : 'the center'}`;
   const tally = text.match(/^(\d+) esquivas · (\d+) golpes sofridos$/);
   if (tally) return `${tally[1]} dodges · ${tally[2]} hits taken`;
   return text;
@@ -213,7 +244,13 @@ function createGloveGlow(boxer: MiiBoxer, hand: Hand): THREE.Mesh | undefined {
   if (!elbow) return undefined;
   const glow = new THREE.Mesh(
     new THREE.SphereGeometry(0.33, 16, 12),
-    new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }),
+    new THREE.MeshBasicMaterial({
+      color: 0xffd23f,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
   );
   glow.name = `glove-glow-${hand}`;
   glow.position.set(0, -0.34, -0.02);
@@ -224,7 +261,14 @@ function createGloveGlow(boxer: MiiBoxer, hand: Hand): THREE.Mesh | undefined {
 
 /** The player's own Mii, see-through so it never hides the opponent's punches. */
 function createPlayerBoxer(): MiiBoxer {
-  const boxer = createMiiBoxer({ face: loadPlayerMii(), shirtColor: 0x0f4c9e, trimColor: 0xffffff, shortsColor: 0x0b1f3d, gloveColor: 0x1565c0, punchSpeed: PLAYER_PUNCH_SPEED });
+  const boxer = createMiiBoxer({
+    face: loadPlayerMii(),
+    shirtColor: 0x0f4c9e,
+    trimColor: 0xffffff,
+    shortsColor: 0x0b1f3d,
+    gloveColor: 0x1565c0,
+    punchSpeed: PLAYER_PUNCH_SPEED,
+  });
   boxer.root.name = 'player-boxer';
   boxer.root.traverse((object) => {
     const material = (object as THREE.Mesh).material as THREE.Material | undefined;
@@ -302,8 +346,12 @@ export type BoxingHudState = GameHudState & {
 };
 
 interface QueuedPunch {
-  hand: Hand; power01: number; atMs: number; onsetMs: number;
-  kind: 'unknown' | 'straight' | 'hook' | 'uppercut'; target: 'unknown' | 'head' | 'body';
+  hand: Hand;
+  power01: number;
+  atMs: number;
+  onsetMs: number;
+  kind: 'unknown' | 'straight' | 'hook' | 'uppercut';
+  target: 'unknown' | 'head' | 'body';
   source: BoxingPunchSource;
   actionId: number | null;
   captureAtMs: number;
@@ -405,7 +453,9 @@ export class BoxingGame {
   private telegraphOffset = 0;
   private hitstop = { delayS: 0, leftS: 0 };
   /** A blow whose contact is still travelling: its impulse and visual effect fire together when the freeze starts. */
-  private pendingImpulse: { kind: HitKind; struck: 'opponent' | 'player'; direction: -1 | 0 | 1; effect?: () => void; shape: PunchShape } | undefined;
+  private pendingImpulse:
+    | { kind: HitKind; struck: 'opponent' | 'player'; direction: -1 | 0 | 1; effect?: () => void; shape: PunchShape }
+    | undefined;
   /** Which arm last struck each boxer, so the struck one reacts from the same side. */
   private opponentHitHand: Hand = 'right';
   private opponentHitState: 'hit' | 'bodyHit' = 'hit';
@@ -462,7 +512,10 @@ export class BoxingGame {
   private hipsHiddenSinceMs: number | undefined;
   private hipsHiddenForMs = 0;
   private feedback: HudFeedback | undefined;
-  private readonly hudPublisher = createThrottledHudPublisher<BoxingHudState>((state) => this.onHud(state), HUD_MIN_INTERVAL_MS);
+  private readonly hudPublisher = createThrottledHudPublisher<BoxingHudState>(
+    (state) => this.onHud(state),
+    HUD_MIN_INTERVAL_MS,
+  );
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -592,7 +645,12 @@ export class BoxingGame {
       this.avatarMotion.reset();
       this.avatarReceivedAtMs = Number.NEGATIVE_INFINITY;
       this.cameraGuardValid = this.cameraDuckValid = this.cameraZoneValid = false;
-      this.cameraGuardAtMs = this.cameraDuckAtMs = this.cameraZoneAtMs = this.cameraDepthAtMs = this.cameraDepthSpeedAtMs = Number.NEGATIVE_INFINITY;
+      this.cameraGuardAtMs =
+        this.cameraDuckAtMs =
+        this.cameraZoneAtMs =
+        this.cameraDepthAtMs =
+        this.cameraDepthSpeedAtMs =
+          Number.NEGATIVE_INFINITY;
     } else {
       this.cameraMissing = false;
     }
@@ -670,7 +728,8 @@ export class BoxingGame {
   setDepthSpeed(speed: number | undefined, _atMs?: number | null): void {
     if (typeof _atMs === 'number' && (_atMs <= this.cameraInvalidatedAtMs || _atMs < this.cameraDepthSpeedAtMs)) return;
     this.cameraDepthSpeedAtMs = typeof _atMs === 'number' ? _atMs : performance.now();
-    this.cameraDepthSpeed = _atMs !== null && speed !== undefined && Number.isFinite(speed) ? clampUnit(speed) : undefined;
+    this.cameraDepthSpeed =
+      _atMs !== null && speed !== undefined && Number.isFinite(speed) ? clampUnit(speed) : undefined;
   }
 
   /** A body hop sidesteps once when it appears; holding the value does nothing more. */
@@ -720,13 +779,16 @@ export class BoxingGame {
         return;
       }
       const active =
-        this.punchingActive() || (this.mode === 'dodge' && this.trainingActive()) || (this.mode === 'tutorial' && this.gate.phase === 'running');
+        this.punchingActive() ||
+        (this.mode === 'dodge' && this.trainingActive()) ||
+        (this.mode === 'tutorial' && this.gate.phase === 'running');
       if (!active) {
         this.reportDiagnostic({ ...start, type: 'start', accepted: false, reason: 'inactive' });
         return;
       }
       this.seenPunchStartIds.add(event.id);
-      if (this.seenPunchStartIds.size > 128) this.seenPunchStartIds.delete(this.seenPunchStartIds.values().next().value!);
+      if (this.seenPunchStartIds.size > 128)
+        this.seenPunchStartIds.delete(this.seenPunchStartIds.values().next().value!);
       this.startPunchAnimation(event.hand, this.mode !== 'dodge');
       this.audio?.whoosh(0.55);
       this.reportDiagnostic({ ...start, type: 'start', accepted: true });
@@ -762,7 +824,14 @@ export class BoxingGame {
         return;
       }
       const tutorial = this.tutorial;
-      if (this.mode !== 'tutorial' || !tutorial || tutorial.done || this.gate.phase !== 'running' || this.restartMsLeft > 0) return;
+      if (
+        this.mode !== 'tutorial' ||
+        !tutorial ||
+        tutorial.done ||
+        this.gate.phase !== 'running' ||
+        this.restartMsLeft > 0
+      )
+        return;
       const attempt = tutorial.punchAttempt(event.hand, event.reason, event.measurement);
       if (attempt === 'wrong-hand') this.setFeedback('ALTERNE OS BRAÇOS', 'bad');
       else if (attempt === 'reach') this.setFeedback('LEVE O PUNHO MAIS LONGE', 'bad');
@@ -794,9 +863,12 @@ export class BoxingGame {
       }
       const onsetAgeMs = Math.max(0, observedAtMs - event.onsetTimestampMs);
       const hit: QueuedPunch = {
-        hand: event.hand, power01: event.power01, atMs: this.fightMs - ageMs,
+        hand: event.hand,
+        power01: event.power01,
+        atMs: this.fightMs - ageMs,
         onsetMs: this.fightMs - onsetAgeMs,
-        kind: event.punchKind ?? 'unknown', target: event.punchTargetZone ?? 'unknown',
+        kind: event.punchKind ?? 'unknown',
+        target: event.punchTargetZone ?? 'unknown',
         source: 'camera',
         actionId: event.id,
         captureAtMs: event.timestampMs,
@@ -808,8 +880,7 @@ export class BoxingGame {
         this.punchVisual.wait(hit.hand);
         this.pendingImpact.punches.push(hit);
         this.reportDiagnostic({ ...this.diagnosticBase(hit, observedAtMs), type: 'queued', queue: 'opponent-impact' });
-      }
-      else {
+      } else {
         this.landPunch(hit);
       }
       return;
@@ -863,15 +934,19 @@ export class BoxingGame {
     if (!this.punchingActive()) return;
     if (this.punchVisual.miss(hand)) this.audio?.whoosh(0.2);
     const message =
-      reason === 'reach' ? 'NÃO CONTOU · ALCANCE MAIS'
+      reason === 'reach'
+        ? 'NÃO CONTOU · ALCANCE MAIS'
         : reason === 'extension'
-          ? 'NÃO CONTOU · ESTIQUE MAIS' : 'TRONCO EM MOVIMENTO · REPITA FIRME';
+          ? 'NÃO CONTOU · ESTIQUE MAIS'
+          : 'TRONCO EM MOVIMENTO · REPITA FIRME';
     this.setFeedback(message, 'bad');
     this.publishHud(true);
   }
 
   private tutorialAcceptsPunch(): boolean {
-    return this.tutorial !== undefined && !this.tutorial.done && this.gate.phase === 'running' && this.restartMsLeft <= 0;
+    return (
+      this.tutorial !== undefined && !this.tutorial.done && this.gate.phase === 'running' && this.restartMsLeft <= 0
+    );
   }
 
   /** A punch thrown during the warm-up, read by the camera or typed. */
@@ -903,7 +978,11 @@ export class BoxingGame {
 
   private fighting(): boolean {
     return (
-      this.mode === 'fight' && this.gate.phase === 'running' && this.breakMsLeft <= 0 && !this.match.winner && !this.pendingBell
+      this.mode === 'fight' &&
+      this.gate.phase === 'running' &&
+      this.breakMsLeft <= 0 &&
+      !this.match.winner &&
+      !this.pendingBell
     );
   }
 
@@ -1004,7 +1083,12 @@ export class BoxingGame {
       return;
     }
     const onset = this.latestZoneAtOrBefore(onsetMs);
-    if (onset && sample && onset.atMs < sample.atMs && evadedByFootwork(onset.playerPos, onset.opponentPos, sample.opponentPos)) {
+    if (
+      onset &&
+      sample &&
+      onset.atMs < sample.atMs &&
+      evadedByFootwork(onset.playerPos, onset.opponentPos, sample.opponentPos)
+    ) {
       this.setFeedback(`${callout}ADVERSÁRIO ESQUIVOU`, 'evaded');
       this.audio?.whoosh(0.6);
       this.reportDiagnostic({
@@ -1070,7 +1154,10 @@ export class BoxingGame {
       if (counter) this.counter = undefined; // one counter per dodge
       this.streak += 1;
       this.feelImpact(contact, 'opponent', hand, undefined, effect, shape);
-      this.setFeedback(`${callout}${result.ko ? 'NOCAUTE!' : counter ? 'CONTRA-ATAQUE!' : contact === 'heavy' ? 'EM CHEIO!' : 'ACERTOU!'}`, 'good');
+      this.setFeedback(
+        `${callout}${result.ko ? 'NOCAUTE!' : counter ? 'CONTRA-ATAQUE!' : contact === 'heavy' ? 'EM CHEIO!' : 'ACERTOU!'}`,
+        'good',
+      );
     } else {
       this.streak = 0;
       this.feelImpact(contact, 'opponent', hand, undefined, effect, shape);
@@ -1094,7 +1181,8 @@ export class BoxingGame {
       this.spawnBagImpact(power01);
       for (const event of events) {
         if (event.kind === 'hit') this.audio?.punchImpact(0.35 + 0.65 * event.strength01, false, handPan(hand));
-        else if (event.kind === 'punch-error') this.audio?.punchImpact(0.25 + 0.35 * event.strength01, true, handPan(hand));
+        else if (event.kind === 'punch-error')
+          this.audio?.punchImpact(0.25 + 0.35 * event.strength01, true, handPan(hand));
       }
     });
     this.applyBagEvents(events);
@@ -1142,7 +1230,13 @@ export class BoxingGame {
   }
 
   /** The player's punches freeze when the glove arrives; a punch taken freezes at once. */
-  private feelImpact(kind: HitKind, struck: 'opponent' | 'player', hand?: Hand, directionOverride?: -1 | 0 | 1, effect?: () => void, shape: PunchShape = 'straight',
+  private feelImpact(
+    kind: HitKind,
+    struck: 'opponent' | 'player',
+    hand?: Hand,
+    directionOverride?: -1 | 0 | 1,
+    effect?: () => void,
+    shape: PunchShape = 'straight',
   ): void {
     // A blow still travelling is about to be replaced: let its sound and sparks happen now, not never.
     this.pendingImpulse?.effect?.();
@@ -1157,7 +1251,12 @@ export class BoxingGame {
     }
   }
 
-  private triggerImpulse(kind: HitKind, struck: 'opponent' | 'player', direction: -1 | 0 | 1, effect?: () => void, shape: PunchShape = 'straight',
+  private triggerImpulse(
+    kind: HitKind,
+    struck: 'opponent' | 'player',
+    direction: -1 | 0 | 1,
+    effect?: () => void,
+    shape: PunchShape = 'straight',
   ): void {
     this.impulse.trigger(kind, struck, direction, shape);
     this.impactFlash = {
@@ -1385,12 +1484,19 @@ export class BoxingGame {
         if (sample.ducked) ducks += 1;
       }
     }
-    const stepped = stepOpponent(this.ai, this.fightMs, observed?.zoneKnown ? observed.zone : 0, this.rng, observed ? {
-      inRange: observed.inRange && (!this.cameraSeen || (this.cameraTracking && !this.requiresFreshZone)),
-      playerGuarding: observed.guarded,
-      style: this.profile.id,
-      habits: { samples: this.defenseHistory.length, slips, ducks },
-    } : { inRange: false, playerGuarding: false, style: this.profile.id },
+    const stepped = stepOpponent(
+      this.ai,
+      this.fightMs,
+      observed?.zoneKnown ? observed.zone : 0,
+      this.rng,
+      observed
+        ? {
+            inRange: observed.inRange && (!this.cameraSeen || (this.cameraTracking && !this.requiresFreshZone)),
+            playerGuarding: observed.guarded,
+            style: this.profile.id,
+            habits: { samples: this.defenseHistory.length, slips, ducks },
+          }
+        : { inRange: false, playerGuarding: false, style: this.profile.id },
     );
     this.ai = stepped.state;
     if (stepped.attack && this.pendingImpact) this.pendingImpact.attack = stepped.attack;
@@ -1461,12 +1567,20 @@ export class BoxingGame {
     const inRange = inPunchRange(this.playerPos, this.opponentPos);
     const wallNowMs = performance.now();
     this.zoneHistory.push({
-      atMs: this.fightMs, zone: this.zone, guarded: this.guarding(), ducked: this.ducking(), inRange,
-      playerPos: { ...this.playerPos }, opponentPos: { ...this.opponentPos },
+      atMs: this.fightMs,
+      zone: this.zone,
+      guarded: this.guarding(),
+      ducked: this.ducking(),
+      inRange,
+      playerPos: { ...this.playerPos },
+      opponentPos: { ...this.opponentPos },
       playerPunching: this.punchVisual.punching,
-      guardKnown: !this.cameraSeen || (this.cameraTracking && this.cameraGuardValid && wallNowMs - this.cameraGuardAtMs <= 500),
-      zoneKnown: !this.cameraSeen || (this.cameraTracking && this.cameraZoneValid && wallNowMs - this.cameraZoneAtMs <= 500),
-      duckKnown: !this.cameraSeen || (this.cameraTracking && this.cameraDuckValid && wallNowMs - this.cameraDuckAtMs <= 500),
+      guardKnown:
+        !this.cameraSeen || (this.cameraTracking && this.cameraGuardValid && wallNowMs - this.cameraGuardAtMs <= 500),
+      zoneKnown:
+        !this.cameraSeen || (this.cameraTracking && this.cameraZoneValid && wallNowMs - this.cameraZoneAtMs <= 500),
+      duckKnown:
+        !this.cameraSeen || (this.cameraTracking && this.cameraDuckValid && wallNowMs - this.cameraDuckAtMs <= 500),
     });
     while (this.zoneHistory[0] && this.zoneHistory[0].atMs < this.fightMs - ZONE_HISTORY_MS) this.zoneHistory.shift();
   }
@@ -1511,7 +1625,8 @@ export class BoxingGame {
       {
         phase: this.ai.phase.kind,
         skill: this.profile.skill,
-        playerPunching: (!this.cameraSeen || (this.cameraTracking && !this.requiresFreshZone)) && (observed?.playerPunching ?? false),
+        playerPunching:
+          (!this.cameraSeen || (this.cameraTracking && !this.requiresFreshZone)) && (observed?.playerPunching ?? false),
         observedPlayer: observed?.playerPos ?? this.playerPos,
       },
       dtMs / 1000,
@@ -1555,12 +1670,15 @@ export class BoxingGame {
 
   private resolveAttack(attack: OpponentAttack): void {
     // One pass over the history, through the same pure rule the tests cover.
-    const { dodged: moved, slipped, ducked, guarded, inRange, hasSamples, allDefensesKnown,
-    } = readDefense(
-      this.zoneHistory,
-      attack.impactAtMs,
-      IMPACT_GRACE_MS,
-      attack.targetZone);
+    const {
+      dodged: moved,
+      slipped,
+      ducked,
+      guarded,
+      inRange,
+      hasSamples,
+      allDefensesKnown,
+    } = readDefense(this.zoneHistory, attack.impactAtMs, IMPACT_GRACE_MS, attack.targetZone);
     // Range is judged as the fist arrives; the bell path may resolve before any sample.
     if (!(inRange ?? inPunchRange(this.playerPos, this.opponentPos))) {
       this.setFeedback('LONGE DEMAIS', 'neutral');
@@ -1595,7 +1713,10 @@ export class BoxingGame {
       this.streak = 0;
       this.feelImpact(result.ko ? 'ko' : 'taken', 'player', undefined, hitDir);
       // A dodge that was the wrong one says so, instead of reading as not seen.
-      const wrongDodge = moved ? defenseFor(attack.attackKind) === 'duck' ? 'ERA PARA ABAIXAR' : 'ERA PARA O LADO'
+      const wrongDodge = moved
+        ? defenseFor(attack.attackKind) === 'duck'
+          ? 'ERA PARA ABAIXAR'
+          : 'ERA PARA O LADO'
         : 'LEVOU UM SOCO';
       this.setFeedback(result.ko ? 'NOCAUTE…' : wrongDodge, 'bad');
       this.audio?.takenImpact(result.ko ? 1 : 0.8, hitDir * PAN);
@@ -1708,7 +1829,8 @@ export class BoxingGame {
   private endMatch(): void {
     this.restartMsLeft = MATCH_PAUSE_MS;
     this.dash = undefined;
-    this.status = this.match.winner === 'player' ? 'VOCÊ VENCEU!' : this.match.winner === 'draw' ? 'Empate' : 'Adversário venceu';
+    this.status =
+      this.match.winner === 'player' ? 'VOCÊ VENCEU!' : this.match.winner === 'draw' ? 'Empate' : 'Adversário venceu';
     this.audio?.bell('ko');
     if (this.match.winner === 'player') this.audio?.crowdReact(1);
   }
@@ -1722,7 +1844,8 @@ export class BoxingGame {
 
   private trainingFinished(): boolean {
     if (this.mode === 'bag') return this.bagTrainer?.snapshot.status === 'won';
-    if (this.mode === 'dodge') return this.dodgeChallenge !== undefined && this.dodgeChallenge.snapshot.status !== 'active';
+    if (this.mode === 'dodge')
+      return this.dodgeChallenge !== undefined && this.dodgeChallenge.snapshot.status !== 'active';
     if (this.mode === 'tutorial') return this.tutorial?.done === true;
     return false;
   }
@@ -1767,7 +1890,10 @@ export class BoxingGame {
       RING_CANVAS_Y - this.duck01 * DUCK_DROP_M,
       this.eye.z + right.z * this.dodgeOffset - (dz / distance) * playerRecoil,
     );
-    body.rotation.set(-this.duck01 * DUCK_BOW_RAD, Math.atan2(dx, dz) + Math.PI, -(this.dodgeOffset / ZONE_WIDTH) * LEAN_ROLL_RAD,
+    body.rotation.set(
+      -this.duck01 * DUCK_BOW_RAD,
+      Math.atan2(dx, dz) + Math.PI,
+      -(this.dodgeOffset / ZONE_WIDTH) * LEAN_ROLL_RAD,
     );
     const follow = this.dodgeOffset * CAMERA_DODGE_FOLLOW;
     const shake = this.impulse.shake;
@@ -1807,7 +1933,8 @@ export class BoxingGame {
         RING_CANVAS_Y - this.demoDrop * DUCK_DROP_M,
         opponentPos.z + right.z * sideways + (dz / distance) * opponentRecoil,
       );
-      this.opponentBoxer.root.rotation.y = Math.atan2(playerPos.x - opponentPos.x, playerPos.z - opponentPos.z) + Math.PI;
+      this.opponentBoxer.root.rotation.y =
+        Math.atan2(playerPos.x - opponentPos.x, playerPos.z - opponentPos.z) + Math.PI;
       this.opponentBoxer.root.rotation.z = this.demoSide * LEAN_ROLL_RAD;
     }
   }
@@ -1818,7 +1945,8 @@ export class BoxingGame {
     // Show, return to rest, show again.
     const showing = this.animTimeS % 2 < 1.3;
     const attackIn = this.tutorial?.attackInS;
-    if (attackIn !== undefined) return { state: attackIn <= 0.22 ? 'punch' : 'windup', side: 0, drop: 0, warning: true };
+    if (attackIn !== undefined)
+      return { state: attackIn <= 0.22 ? 'punch' : 'windup', side: 0, drop: 0, warning: true };
     return {
       state: step === 'punch' && this.animTimeS % 0.8 < 0.34 ? 'punch' : 'guard',
       side: showing && step === 'left' ? -1 : showing && step === 'right' ? 1 : 0,
@@ -1828,7 +1956,8 @@ export class BoxingGame {
   }
 
   private opponentAnimationState(): MiiBoxerState {
-    if (this.tutorial && !this.tutorial.done) return this.opponentHitS > 0 ? this.opponentHitState : this.demonstration().state;
+    if (this.tutorial && !this.tutorial.done)
+      return this.opponentHitS > 0 ? this.opponentHitState : this.demonstration().state;
     if (this.mode === 'dodge') {
       const snapshot = this.dodgeChallenge?.snapshot;
       if (!snapshot) return 'guard';
@@ -1860,7 +1989,8 @@ export class BoxingGame {
     const player = this.playerAnimationState();
     this.playerBoxer.setState(player.state, player.hand);
     this.playerBoxer.setArms(this.liveAvatar());
-    this.playerBoxer.setPunchHeld(player.state === 'punch' && player.hand !== undefined && this.punchVisual.held(player.hand),
+    this.playerBoxer.setPunchHeld(
+      player.state === 'punch' && player.hand !== undefined && this.punchVisual.held(player.hand),
     );
     this.playerBoxer.animate(this.animTimeS);
     if (this.opponentBoxer) {
@@ -1875,9 +2005,10 @@ export class BoxingGame {
       for (const hand of HANDS) {
         const glow = this.gloveGlows[hand];
         if (!glow) continue;
-        glow.visible = this.tutorial && !this.tutorial.done
-          ? this.demonstration().warning && hand === 'right'
-          : attacking && phase.hand === hand;
+        glow.visible =
+          this.tutorial && !this.tutorial.done
+            ? this.demonstration().warning && hand === 'right'
+            : attacking && phase.hand === hand;
         glow.scale.setScalar(1 + 0.18 * Math.sin(this.animTimeS * 18));
       }
       this.opponentBoxer.animate(this.animTimeS, this.opponentFootwork());
@@ -1895,7 +2026,11 @@ export class BoxingGame {
     };
   }
 
-  private spawnOpponentImpact(power01: number, kind: ImpactEffectKind, target: 'unknown' | 'head' | 'body' = 'unknown'): void {
+  private spawnOpponentImpact(
+    power01: number,
+    kind: ImpactEffectKind,
+    target: 'unknown' | 'head' | 'body' = 'unknown',
+  ): void {
     const point = this.impactSurface(target === 'body' ? 0.98 : 1.35, 0.32);
     const dx = this.opponentPos.x - this.playerPos.x;
     const dz = this.opponentPos.z - this.playerPos.z;
@@ -1962,7 +2097,8 @@ export class BoxingGame {
     const tutorial = this.tutorial;
     if (!tutorial) return banner;
     const { text } = tutorial;
-    if (this.gate.phase === 'paused' && !tutorial.done) return { ...banner!, cue: text.cue, tone: text.tone, mirror: text.mirror, lost: true };
+    if (this.gate.phase === 'paused' && !tutorial.done)
+      return { ...banner!, cue: text.cue, tone: text.tone, mirror: text.mirror, lost: true };
     if (this.gate.phase !== 'running') return banner;
     // Nothing but punches counts while the hips are out of view: the warm-up says why instead of waiting.
     if (tutorial.done || this.hipsHiddenForMs < HIPS_HINT_AFTER_MS) return text;
@@ -1976,58 +2112,80 @@ export class BoxingGame {
     const finished = this.mode === 'fight' ? this.match.winner !== undefined : this.trainingFinished();
     const tutorial = this.tutorial;
     const tutorialRunning = tutorial !== undefined && this.gate.phase === 'running';
-    const cameraNotice = tutorialRunning && (this.cameraRate.slow || this.slowHintUntilMs > this.loop.simulationClockMs)
-      ? display(SLOW_CAMERA_HINT)
-      : undefined;
-    const countdownDetail = this.mode === 'bag' ? 'Prepare o ritmo' : this.mode === 'dodge' ? 'Leia o golpe' : this.mode === 'tutorial' ? 'Defesa, soco e esquiva' : 'Guarda alta';
-    const banner = this.gate.waiting ? { title: display('CÂMERA'), detail: display('Entre no quadro para começar') }
-      : this.gate.phase === 'countdown' ? { title: String(this.gate.count), detail: display(this.cameraRate.slow ? SLOW_CAMERA_HINT : countdownDetail) }
-      : this.gate.phase === 'paused' ? { title: display('PAUSA'), detail: display('Volte para a câmera') }
-      : finished ? { title: display(this.status) }
-      : this.hipsHiddenForMs >= HIPS_HINT_AFTER_MS && !(this.mode === 'fight' && this.ai.phase.kind === 'windup')
-        ? { title: display('Afaste-se um pouco'), detail: display('Mostre os quadris para esquivar de lado') }
-      : this.slowHintUntilMs > this.loop.simulationClockMs && !(this.mode === 'fight' && this.ai.phase.kind === 'windup') ? { title: display(SLOW_CAMERA_HINT) }
-      : this.mode === 'fight' && this.breakMsLeft > 0 ? { title: `ROUND ${this.match.round}`, detail: display('Intervalo') }
-      : this.mode === 'fight' && !this.pendingBell && this.ai.phase.kind === 'windup'
-        ? { title: display(this.dodgeCall(this.ai.phase.attackKind)) }
+    const cameraNotice =
+      tutorialRunning && (this.cameraRate.slow || this.slowHintUntilMs > this.loop.simulationClockMs)
+        ? display(SLOW_CAMERA_HINT)
         : undefined;
+    const countdownDetail =
+      this.mode === 'bag'
+        ? 'Prepare o ritmo'
+        : this.mode === 'dodge'
+          ? 'Leia o golpe'
+          : this.mode === 'tutorial'
+            ? 'Defesa, soco e esquiva'
+            : 'Guarda alta';
+    const banner = this.gate.waiting
+      ? { title: display('CÂMERA'), detail: display('Entre no quadro para começar') }
+      : this.gate.phase === 'countdown'
+        ? { title: String(this.gate.count), detail: display(this.cameraRate.slow ? SLOW_CAMERA_HINT : countdownDetail) }
+        : this.gate.phase === 'paused'
+          ? { title: display('PAUSA'), detail: display('Volte para a câmera') }
+          : finished
+            ? { title: display(this.status) }
+            : this.hipsHiddenForMs >= HIPS_HINT_AFTER_MS && !(this.mode === 'fight' && this.ai.phase.kind === 'windup')
+              ? { title: display('Afaste-se um pouco'), detail: display('Mostre os quadris para esquivar de lado') }
+              : this.slowHintUntilMs > this.loop.simulationClockMs &&
+                  !(this.mode === 'fight' && this.ai.phase.kind === 'windup')
+                ? { title: display(SLOW_CAMERA_HINT) }
+                : this.mode === 'fight' && this.breakMsLeft > 0
+                  ? { title: `ROUND ${this.match.round}`, detail: display('Intervalo') }
+                  : this.mode === 'fight' && !this.pendingBell && this.ai.phase.kind === 'windup'
+                    ? { title: display(this.dodgeCall(this.ai.phase.attackKind)) }
+                    : undefined;
     const selectionOpen = this.gate.phase === 'countdown' || finished;
-    this.hudPublisher.publish({
-      score: training?.score ?? this.match.opponentHp,
-      label: training ? String(training.score) : `${this.match.playerHp} × ${this.match.opponentHp}`,
-      speed01: 0,
-      status: display(this.status),
-      feedback: this.feedback ? { ...this.feedback, text: display(this.feedback.text) } : undefined,
-      banner: this.tutorialBanner(banner, display),
-      notice: cameraNotice,
-      learn: this.tutorial && !this.tutorial.done && this.gate.phase === 'running'
-        ? {
-          progress01: Math.round(this.tutorial.progress01 * 50) / 50,
-          step: this.tutorial.stepIndex + 1,
-          matching: this.tutorial.matching,
-          steps: this.tutorial.stepCount,
-          skip01: Math.round(this.skipGesture.progress01 * 20) / 20,
-          ...(this.tutorial.attackInS !== undefined ? { timing01: Math.round((1 - this.tutorial.attackInS / PROOF_WARN_S) * 50) / 50 } : {}),
-        }
-        : undefined,
-      boxing: {
-        streak: this.streak,
-        ...(this.counterActive() ? { counterActive: true } : {}),
-        playerHp: this.match.playerHp,
-        opponentHp: this.match.opponentHp,
-        maxHp: MAX_HP,
-        round: this.match.round,
-        rounds: ROUND_COUNT,
-        secondsLeft: this.pendingBell ? 0 : Math.ceil(this.match.roundMsLeft / 1000),
-        // `match.round` advances with the bell, so a segment that ends with the round reports the
-        // round that just played while the break is still on screen.
-        segmentRound: this.breakMsLeft > 0 ? Math.max(1, this.match.round - 1) : this.match.round,
-        ...(selectionOpen ? { selectionOpen: true } : {}),
-        ...(this.mode === 'fight' && this.match.winner ? { winner: this.match.winner } : {}),
-        ...(training ? { training } : {}),
+    this.hudPublisher.publish(
+      {
+        score: training?.score ?? this.match.opponentHp,
+        label: training ? String(training.score) : `${this.match.playerHp} × ${this.match.opponentHp}`,
+        speed01: 0,
+        status: display(this.status),
+        feedback: this.feedback ? { ...this.feedback, text: display(this.feedback.text) } : undefined,
+        banner: this.tutorialBanner(banner, display),
+        notice: cameraNotice,
+        learn:
+          this.tutorial && !this.tutorial.done && this.gate.phase === 'running'
+            ? {
+                progress01: Math.round(this.tutorial.progress01 * 50) / 50,
+                step: this.tutorial.stepIndex + 1,
+                matching: this.tutorial.matching,
+                steps: this.tutorial.stepCount,
+                skip01: Math.round(this.skipGesture.progress01 * 20) / 20,
+                ...(this.tutorial.attackInS !== undefined
+                  ? { timing01: Math.round((1 - this.tutorial.attackInS / PROOF_WARN_S) * 50) / 50 }
+                  : {}),
+              }
+            : undefined,
+        boxing: {
+          streak: this.streak,
+          ...(this.counterActive() ? { counterActive: true } : {}),
+          playerHp: this.match.playerHp,
+          opponentHp: this.match.opponentHp,
+          maxHp: MAX_HP,
+          round: this.match.round,
+          rounds: ROUND_COUNT,
+          secondsLeft: this.pendingBell ? 0 : Math.ceil(this.match.roundMsLeft / 1000),
+          // `match.round` advances with the bell, so a segment that ends with the round reports the
+          // round that just played while the break is still on screen.
+          segmentRound: this.breakMsLeft > 0 ? Math.max(1, this.match.round - 1) : this.match.round,
+          ...(selectionOpen ? { selectionOpen: true } : {}),
+          ...(this.mode === 'fight' && this.match.winner ? { winner: this.match.winner } : {}),
+          ...(training ? { training } : {}),
+        },
+        ...(this.impactFlash ? { impact: this.impactFlash } : {}),
       },
-      ...(this.impactFlash ? { impact: this.impactFlash } : {}),
-    }, this.loop.simulationClockMs, immediate ? { immediate: true } : undefined);
+      this.loop.simulationClockMs,
+      immediate ? { immediate: true } : undefined,
+    );
   }
 
   dispose(): void {

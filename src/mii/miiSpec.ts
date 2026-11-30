@@ -262,7 +262,7 @@ export function loadPlayerMii(): MiiFaceSpec {
     }
     return { ...pending.spec };
   }
-  return { ...((pending?.spec ?? sessionPlayerMii) ?? DEFAULT_MII_FACE_SPEC) };
+  return { ...(pending?.spec ?? sessionPlayerMii ?? DEFAULT_MII_FACE_SPEC) };
 }
 
 /** Returns true only when the face was actually persisted; it always lives on in session memory either way. */

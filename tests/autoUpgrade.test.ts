@@ -23,7 +23,11 @@ describe('auto-upgrade inbox', () => {
   });
 
   it('stores a posted match under a name it chooses', async () => {
-    const response = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"a":1}' });
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{"a":1}',
+    });
     expect(response.status).toBe(204);
     const [file, ...rest] = await readdir(inbox);
     expect(rest).toEqual([]);

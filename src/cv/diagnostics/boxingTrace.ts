@@ -165,7 +165,9 @@ export class BoxingTraceRecorder {
     captureAtMs: number | null,
   ): void {
     for (const hand of ['left', 'right'] as const) {
-      const rawCounters = Object.fromEntries(COUNTER_KEYS.map((key) => [key, diagnostics[hand][key]])) as CounterSnapshot;
+      const rawCounters = Object.fromEntries(
+        COUNTER_KEYS.map((key) => [key, diagnostics[hand][key]]),
+      ) as CounterSnapshot;
       const previousRaw = this.previousCounters[hand];
       const rolledBack = previousRaw !== undefined && COUNTER_KEYS.some((key) => rawCounters[key] < previousRaw[key]);
       if (!this.counterBaselines[hand] || rolledBack) {
@@ -174,10 +176,13 @@ export class BoxingTraceRecorder {
       }
 
       const baseline = this.counterBaselines[hand]!;
-      const counters = Object.fromEntries(COUNTER_KEYS.map((key) => [key, rawCounters[key] - baseline[key]])) as CounterSnapshot;
+      const counters = Object.fromEntries(
+        COUNTER_KEYS.map((key) => [key, rawCounters[key] - baseline[key]]),
+      ) as CounterSnapshot;
       const previousSession = this.previousSessionCounters[hand];
       this.previousCounters[hand] = rawCounters;
-      if (previousSession && !rolledBack && COUNTER_KEYS.every((key) => previousSession[key] === counters[key])) continue;
+      if (previousSession && !rolledBack && COUNTER_KEYS.every((key) => previousSession[key] === counters[key]))
+        continue;
       this.previousSessionCounters[hand] = counters;
       this.append({
         stream: 'detector',

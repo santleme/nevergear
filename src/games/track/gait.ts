@@ -24,7 +24,12 @@ export function nextPace(speed01: number): number {
 }
 
 export type PaceOwner = 'camera' | 'keyboard';
-export interface Pace { owner: PaceOwner; speed01: number; cadenceSpm: number; cameraTracking?: TrackingState }
+export interface Pace {
+  owner: PaceOwner;
+  speed01: number;
+  cadenceSpm: number;
+  cameraTracking?: TrackingState;
+}
 
 /** A measured step is the player's body asking to drive the run: it hands pace to the camera. */
 export function applyStep(pace: Pace): Pace {
@@ -36,8 +41,13 @@ export function applyStep(pace: Pace): Pace {
  * standstill frames and the residual positive cadence the tracker keeps reporting for a
  * while after the last step — ownership moves on real steps, not on decaying measurements.
  */
-export function applySprint(pace: Pace, event: { speed01: number; cadenceSpm: number; trackingState?: TrackingState }): Pace {
-  return pace.owner === 'camera' ? { ...pace, speed01: event.speed01, cadenceSpm: event.cadenceSpm, cameraTracking: event.trackingState } : pace;
+export function applySprint(
+  pace: Pace,
+  event: { speed01: number; cadenceSpm: number; trackingState?: TrackingState },
+): Pace {
+  return pace.owner === 'camera'
+    ? { ...pace, speed01: event.speed01, cadenceSpm: event.cadenceSpm, cameraTracking: event.trackingState }
+    : pace;
 }
 
 /** How long the last camera input stays usable, for adjudication and for visual coasting alike. */

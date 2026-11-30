@@ -232,11 +232,7 @@ function createCrowd(): THREE.InstancedMesh {
     new THREE.SphereGeometry(0.18, 7, 5).translate(0, 0.88, 0),
   ]);
   const capacity = CROWD_ROWS * CROWD_SEATS * CROWD_SIDES;
-  const mesh = new THREE.InstancedMesh(
-    person,
-    new THREE.MeshLambertMaterial({ color: 0xffffff }),
-    capacity,
-  );
+  const mesh = new THREE.InstancedMesh(person, new THREE.MeshLambertMaterial({ color: 0xffffff }), capacity);
   mesh.name = 'boxing-crowd';
   mesh.frustumCulled = false;
 

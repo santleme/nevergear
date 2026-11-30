@@ -122,7 +122,8 @@ describe('BoxingTraceRecorder', () => {
     const recorder = new BoxingTraceRecorder();
     const detector = new PunchDetector('right');
     detector.update(pose(0), calibration());
-    const snapshot = () => ({ left: counters(0), right: detector.diagnostics }) satisfies Readonly<Record<Hand, PunchDiagnostics>>;
+    const snapshot = () =>
+      ({ left: counters(0), right: detector.diagnostics }) satisfies Readonly<Record<Hand, PunchDiagnostics>>;
     recorder.recordDetectorCounters(snapshot(), 100, 100);
     detector.reset();
     recorder.recordDetectorCounters(snapshot(), 110, null);
@@ -153,8 +154,8 @@ describe('BoxingTraceRecorder', () => {
     const right = recording.events.filter((event) => event.stream === 'detector' && event.hand === 'right');
     expect(left).toHaveLength(2);
     expect(right).toHaveLength(2);
-    expect(left.map((event) => event.stream === 'detector' ? event.counters.confirmed : -1)).toEqual([0, 1]);
-    expect(right.map((event) => event.stream === 'detector' ? event.counters.confirmed : -1)).toEqual([0, 1]);
+    expect(left.map((event) => (event.stream === 'detector' ? event.counters.confirmed : -1))).toEqual([0, 1]);
+    expect(right.map((event) => (event.stream === 'detector' ? event.counters.confirmed : -1))).toEqual([0, 1]);
     expect(left[0]).toMatchObject({ captureAtMs: null, epoch: 0, counters: { onsets: 0, confirmed: 0 } });
     expect(left[1]).toMatchObject({ epoch: 0, counters: { onsets: 1, confirmed: 1 } });
     expect(right[0]).toMatchObject({ captureAtMs: null, epoch: 0, counters: { onsets: 0, confirmed: 0 } });

@@ -34,20 +34,26 @@ export default function VisionPage() {
   const signoff = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const segments: Array<{ element: HTMLElement; text: string; pace: number }> = [];
-    if (titleLineOne.current) segments.push({ element: titleLineOne.current, text: tr(TITLE_ONE.pt, TITLE_ONE.en), pace: 62 });
-    if (titleLineTwo.current) segments.push({ element: titleLineTwo.current, text: tr(TITLE_TWO.pt, TITLE_TWO.en), pace: 62 });
+    if (titleLineOne.current)
+      segments.push({ element: titleLineOne.current, text: tr(TITLE_ONE.pt, TITLE_ONE.en), pace: 62 });
+    if (titleLineTwo.current)
+      segments.push({ element: titleLineTwo.current, text: tr(TITLE_TWO.pt, TITLE_TWO.en), pace: 62 });
     PARAGRAPHS.forEach((paragraph, index) => {
       const element = paragraphRefs.current[index];
       if (element) segments.push({ element, text: tr(paragraph.pt, paragraph.en), pace: 32 });
     });
     if (signoff.current) segments.push({ element: signoff.current, text: tr(SIGNOFF.pt, SIGNOFF.en), pace: 34 });
     // When the language changes, clear the typed text and reveal blur before typing the new copy.
-    segments.forEach(({ element }) => { element.textContent = ''; });
+    segments.forEach(({ element }) => {
+      element.textContent = '';
+    });
 
     const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const reducedMotion = motionPreference.matches;
     if (reducedMotion) {
-      segments.forEach(({ element, text }) => { element.textContent = text; });
+      segments.forEach(({ element, text }) => {
+        element.textContent = text;
+      });
       return;
     }
 
@@ -73,7 +79,13 @@ export default function VisionPage() {
         element.append(mist);
         mists.push(mist);
       });
-      requestAnimationFrame(() => requestAnimationFrame(() => mists.forEach((mist) => { mist.classList.add('is-clear'); })));
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() =>
+          mists.forEach((mist) => {
+            mist.classList.add('is-clear');
+          }),
+        ),
+      );
     };
 
     const RESISTANCE = 260;
@@ -84,14 +96,18 @@ export default function VisionPage() {
       if (distance <= 0) return;
       travel += distance;
       window.clearTimeout(idle);
-      idle = window.setTimeout(() => { travel = 0; }, 450);
+      idle = window.setTimeout(() => {
+        travel = 0;
+      }, 450);
       if (travel >= RESISTANCE) reveal();
     };
     const onWheel = (event: WheelEvent) => {
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1;
       push(event.deltaY * unit);
     };
-    const onTouchStart = (event: TouchEvent) => { lastTouchY = event.touches[0].clientY; };
+    const onTouchStart = (event: TouchEvent) => {
+      lastTouchY = event.touches[0].clientY;
+    };
     const onTouchMove = (event: TouchEvent) => {
       const y = event.touches[0].clientY;
       push(lastTouchY - y);
@@ -101,7 +117,9 @@ export default function VisionPage() {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       if (['PageDown', 'End', ' ', 'ArrowDown'].includes(event.key)) push(event.key === 'ArrowDown' ? 60 : RESISTANCE);
     };
-    const onScroll = () => { if (window.scrollY > 700) reveal(); };
+    const onScroll = () => {
+      if (window.scrollY > 700) reveal();
+    };
     window.addEventListener('wheel', onWheel, { passive: true });
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: true });
@@ -119,7 +137,9 @@ export default function VisionPage() {
     const writeNext = () => {
       if (motionPreference.matches) {
         removeIntent();
-        segments.forEach(({ element, text }) => { element.textContent = text; });
+        segments.forEach(({ element, text }) => {
+          element.textContent = text;
+        });
         return;
       }
       const segment = segments[segmentIndex];
@@ -134,14 +154,22 @@ export default function VisionPage() {
       const letter = segment.text[letterIndex];
       segment.element.append(document.createTextNode(letter));
       letterIndex += 1;
-      const pause = letter === '.' || letter === '!' || letter === '?' ? 310
-        : letter === ',' ? 150
-          : letter === ';' || letter === ':' || letter === '—' ? 190 : 0;
+      const pause =
+        letter === '.' || letter === '!' || letter === '?'
+          ? 310
+          : letter === ','
+            ? 150
+            : letter === ';' || letter === ':' || letter === '—'
+              ? 190
+              : 0;
       timer = window.setTimeout(writeNext, (letter === ' ' ? 12 : segment.pace) + pause);
     };
 
     timer = window.setTimeout(writeNext, 1200);
-    return () => { window.clearTimeout(timer); removeIntent(); };
+    return () => {
+      window.clearTimeout(timer);
+      removeIntent();
+    };
   }, [tr]);
 
   const titleText = `${tr(TITLE_ONE.pt, TITLE_ONE.en)} ${tr(TITLE_TWO.pt, TITLE_TWO.en)}`;
@@ -163,7 +191,12 @@ export default function VisionPage() {
           return (
             <p key={text}>
               <span className="sr-only">{text}</span>
-              <span aria-hidden="true" ref={(element) => { paragraphRefs.current[index] = element; }} />
+              <span
+                aria-hidden="true"
+                ref={(element) => {
+                  paragraphRefs.current[index] = element;
+                }}
+              />
             </p>
           );
         })}

@@ -13,7 +13,13 @@ describe('showcase arrow pause', () => {
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
     const container = document.createElement('div');
     const root = createRoot(container);
-    await act(async () => root.render(<LangProvider><GameplayVideo sport="tennis" name={{ pt: 'Tênis', en: 'Tennis' }} /></LangProvider>));
+    await act(async () =>
+      root.render(
+        <LangProvider>
+          <GameplayVideo sport="tennis" name={{ pt: 'Tênis', en: 'Tennis' }} />
+        </LangProvider>,
+      ),
+    );
 
     const button = container.querySelector<HTMLButtonElement>('.gameplay-video-control');
     expect(button?.dataset.paused).toBe('false');

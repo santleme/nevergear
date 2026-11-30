@@ -385,7 +385,12 @@ describe('ProceduralAudio tennis placement', () => {
     class PanContext extends FakeAudioContext {
       createStereoPanner() {
         const pan = { value: 0 };
-        return { pan, connect: vi.fn(() => { pans.push(pan.value); }) };
+        return {
+          pan,
+          connect: vi.fn(() => {
+            pans.push(pan.value);
+          }),
+        };
       }
     }
     vi.stubGlobal('AudioContext', PanContext);

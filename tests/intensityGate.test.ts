@@ -10,7 +10,14 @@ function wavingBody(t: number): Body {
 
 function runningBody(t: number): Body {
   const phase = Math.sin(t / 120);
-  return { head: 0.3 + phase * 0.03, shoulders: 0.5 + phase * 0.03, width: 0.25, x: 0, leftWrist: 0.5 + phase * 0.15, rightWrist: 0.5 - phase * 0.15 };
+  return {
+    head: 0.3 + phase * 0.03,
+    shoulders: 0.5 + phase * 0.03,
+    width: 0.25,
+    x: 0,
+    leftWrist: 0.5 + phase * 0.15,
+    rightWrist: 0.5 - phase * 0.15,
+  };
 }
 
 describe('intensity bounce gate', () => {

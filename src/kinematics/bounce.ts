@@ -57,9 +57,14 @@ type Sample = { t: number; left: number; right: number; head: number; hips: numb
 /** Removes the straight-line trend, so walking nearer or settling does not count as bouncing. */
 function detrend(times: readonly number[], values: readonly number[]): number[] {
   const mean = (list: readonly number[]) => list.reduce((sum, value) => sum + value, 0) / list.length;
-  const t0 = mean(times), v0 = mean(values);
-  let top = 0, bottom = 0;
-  for (const [i, t] of times.entries()) { top += (t - t0) * (values[i]! - v0); bottom += (t - t0) ** 2; }
+  const t0 = mean(times),
+    v0 = mean(values);
+  let top = 0,
+    bottom = 0;
+  for (const [i, t] of times.entries()) {
+    top += (t - t0) * (values[i]! - v0);
+    bottom += (t - t0) ** 2;
+  }
   const slope = bottom > 0 ? top / bottom : 0;
   return values.map((value, i) => value - v0 - slope * (times[i]! - t0));
 }
@@ -92,7 +97,9 @@ function auxiliaryStats(
   }
   const aux = detrend(subTimes, subVals);
   const mid = detrend(subTimes, subMids);
-  let aa = 0, mm = 0, am = 0;
+  let aa = 0,
+    mm = 0,
+    am = 0;
   for (let i = 0; i < aux.length; i += 1) {
     const a = aux[i]!;
     const m = mid[i]!;
@@ -158,37 +165,66 @@ export class BounceDetector {
       };
     }
     const times = this.samples.map((sample) => sample.t);
-    const l = detrend(times, this.samples.map((sample) => sample.left));
-    const r = detrend(times, this.samples.map((sample) => sample.right));
+    const l = detrend(
+      times,
+      this.samples.map((sample) => sample.left),
+    );
+    const r = detrend(
+      times,
+      this.samples.map((sample) => sample.right),
+    );
     const mids = this.samples.map((sample) => (sample.left + sample.right) / 2);
-    let lr = 0, ll = 0, rr = 0, mid = 0;
-    for (const [i, a] of l.entries()) { const b = r[i]!; lr += a * b; ll += a * a; rr += b * b; mid += ((a + b) / 2) ** 2; }
+    let lr = 0,
+      ll = 0,
+      rr = 0,
+      mid = 0;
+    for (const [i, a] of l.entries()) {
+      const b = r[i]!;
+      lr += a * b;
+      ll += a * a;
+      rr += b * b;
+      mid += ((a + b) / 2) ** 2;
+    }
     const spread = Math.sqrt(mid / l.length) / width;
     const together = ll > 0 && rr > 0 ? lr / Math.sqrt(ll * rr) : 0;
     const sideBalance = Math.max(ll, rr) > 0 ? Math.sqrt(Math.min(ll, rr) / Math.max(ll, rr)) : 0;
     const recent = this.samples.filter((sample) => t - sample.t <= QUIET_WINDOW_MS);
-    const headStats = auxiliaryStats(times, mids, this.samples.map((sample) => sample.head), width);
-    const hipStats = auxiliaryStats(times, mids, this.samples.map((sample) => sample.hips), width);
+    const headStats = auxiliaryStats(
+      times,
+      mids,
+      this.samples.map((sample) => sample.head),
+      width,
+    );
+    const hipStats = auxiliaryStats(
+      times,
+      mids,
+      this.samples.map((sample) => sample.hips),
+      width,
+    );
 
-    const rollCorroborated = (Number.isFinite(headStats.midCorr) && headStats.midCorr >= MIN_ROLL_MID_CORR)
-      || (Number.isFinite(hipStats.midCorr) && hipStats.midCorr >= MIN_ROLL_MID_CORR);
-    const coherent = together >= MIN_TOGETHER
-      || (together >= MIN_ROLL_TOGETHER && sideBalance >= MIN_ROLL_BALANCE && rollCorroborated);
+    const rollCorroborated =
+      (Number.isFinite(headStats.midCorr) && headStats.midCorr >= MIN_ROLL_MID_CORR) ||
+      (Number.isFinite(hipStats.midCorr) && hipStats.midCorr >= MIN_ROLL_MID_CORR);
+    const coherent =
+      together >= MIN_TOGETHER ||
+      (together >= MIN_ROLL_TOGETHER && sideBalance >= MIN_ROLL_BALANCE && rollCorroborated);
 
     // A head that cannot be read (NaN) does not veto: the shoulders still decide. When the runner
     // stabilizes their gaze against the monitor, in-phase hip bounce can still corroborate the torso.
     const headConfirmed = !(headStats.spread < MIN_HEAD_SPREAD_SW) && !(headStats.spread < spread * MIN_HEAD_RATIO);
-    const hipConfirmed = Number.isFinite(hipStats.spread)
-      && hipStats.spread >= MIN_SPREAD_SW
-      && hipStats.spread >= spread * MIN_HEAD_RATIO
-      && hipStats.midCorr >= MIN_HIP_MID_CORR;
+    const hipConfirmed =
+      Number.isFinite(hipStats.spread) &&
+      hipStats.spread >= MIN_SPREAD_SW &&
+      hipStats.spread >= spread * MIN_HEAD_RATIO &&
+      hipStats.midCorr >= MIN_HIP_MID_CORR;
     const corroborated = headConfirmed || hipConfirmed;
 
     const gentleHead = !(headStats.spread < MIN_GENTLE_AUX_SPREAD_SW) && !(headStats.spread < spread * MIN_HEAD_RATIO);
-    const gentleHip = Number.isFinite(hipStats.spread)
-      && hipStats.spread >= MIN_GENTLE_AUX_SPREAD_SW
-      && hipStats.spread >= spread * MIN_HEAD_RATIO
-      && hipStats.midCorr >= MIN_HIP_MID_CORR;
+    const gentleHip =
+      Number.isFinite(hipStats.spread) &&
+      hipStats.spread >= MIN_GENTLE_AUX_SPREAD_SW &&
+      hipStats.spread >= spread * MIN_HEAD_RATIO &&
+      hipStats.midCorr >= MIN_HIP_MID_CORR;
     const gentleCorroborated = gentleHead || gentleHip;
 
     const recentMovedSw = moved(recent) / width;
@@ -204,10 +240,14 @@ export class BounceDetector {
     }
 
     const recentTimes = recent.map((sample) => sample.t);
-    const recentMid = detrend(recentTimes, recent.map((sample) => (sample.left + sample.right) / 2));
-    const rawRecentSpread = recentMid.length > 0
-      ? Math.sqrt(recentMid.reduce((sum, value) => sum + value * value, 0) / recentMid.length) / width
-      : 0;
+    const recentMid = detrend(
+      recentTimes,
+      recent.map((sample) => (sample.left + sample.right) / 2),
+    );
+    const rawRecentSpread =
+      recentMid.length > 0
+        ? Math.sqrt(recentMid.reduce((sum, value) => sum + value * value, 0) / recentMid.length) / width
+        : 0;
     // Two or three frames straddling a tracking hole look flat after detrending, so they prove
     // neither quietness nor absence of bounce; fall back to the full-window spread until enough
     // recent samples arrive.
@@ -218,16 +258,21 @@ export class BounceDetector {
 
     // One step per rise through the window's middle (image y falls as the body rises).
     const height = -(l.at(-1)! + r.at(-1)!) / 2 / width;
-    let rise = false, witnessed = false, riseAt = t;
+    let rise = false,
+      witnessed = false,
+      riseAt = t;
     if (!this.above && height > spread / 2) {
       this.above = true;
       // The previous frame, read against this window's trend and threshold.
       const before = -(l.at(-2)! + r.at(-2)!) / 2 / width;
       witnessed = before <= spread / 2;
-      if (witnessed) riseAt = times.at(-2)! + (t - times.at(-2)!) * (spread / 2 - before) / (height - before);
+      if (witnessed) riseAt = times.at(-2)! + ((t - times.at(-2)!) * (spread / 2 - before)) / (height - before);
       // Spaced on the same basis cadence is measured on: frame times can bunch two real strides closer
       // than the floor. An unwitnessed crossing falls back to its frame time.
-      if (spread >= MIN_SPREAD_SW && riseAt - this.lastRiseAt >= MIN_STEP_INTERVAL_MS) { rise = true; this.lastRiseAt = riseAt; }
+      if (spread >= MIN_SPREAD_SW && riseAt - this.lastRiseAt >= MIN_STEP_INTERVAL_MS) {
+        rise = true;
+        this.lastRiseAt = riseAt;
+      }
     } else if (this.above && height < -spread / 2) this.above = false;
     return {
       moving: this.isMoving(t),
@@ -243,7 +288,9 @@ export class BounceDetector {
     };
   }
 
-  isMoving(t: number): boolean { return t <= this.until && t > this.blockedUntil; }
+  isMoving(t: number): boolean {
+    return t <= this.until && t > this.blockedUntil;
+  }
 
   /**
    * A jump was recognised: its flight must not linger in the window or keep the run locked out.

@@ -33,13 +33,22 @@ function score(frames: readonly PoseSnapshot[], step: number, phase: number) {
   return { windows: windows.size, ghosts };
 }
 
-const recordings = Object.entries(import.meta.glob<string>('./recordings/boxe-*.json', { query: '?raw', import: 'default', eager: true }));
+const recordings = Object.entries(
+  import.meta.glob<string>('./recordings/boxe-*.json', { query: '?raw', import: 'default', eager: true }),
+);
 
 describe.skipIf(recordings.length === 0)('boxing punch scoreboard', () => {
   it('prints windows with a punch / ghost punches per session', () => {
     const asked = BOXING_RECORDING_SCRIPT.filter((segment) => PUNCHES.includes(segment.kind)).length;
-    const sessions = recordings.map(([path, raw]) => ({ path, frames: parsePoseRecording(JSON.parse(raw)).frames.map((frame) => frame.snapshot) }));
-    for (const [name, step, phase] of [['full rate', 1, 0], ['half rate, even', 2, 0], ['half rate, odd', 2, 1]] as const) {
+    const sessions = recordings.map(([path, raw]) => ({
+      path,
+      frames: parsePoseRecording(JSON.parse(raw)).frames.map((frame) => frame.snapshot),
+    }));
+    for (const [name, step, phase] of [
+      ['full rate', 1, 0],
+      ['half rate, even', 2, 0],
+      ['half rate, odd', 2, 1],
+    ] as const) {
       let windows = 0;
       let ghosts = 0;
       const rows = sessions.map(({ path, frames }) => {
@@ -48,7 +57,9 @@ describe.skipIf(recordings.length === 0)('boxing punch scoreboard', () => {
         ghosts += result.ghosts;
         return `  ${path}: ${result.windows}/${result.ghosts}`;
       });
-      process.stdout.write(`${name}: windows ${windows}/${asked * sessions.length}, ghosts ${ghosts}\n${rows.join('\n')}\n`);
+      process.stdout.write(
+        `${name}: windows ${windows}/${asked * sessions.length}, ghosts ${ghosts}\n${rows.join('\n')}\n`,
+      );
     }
   }, 120_000);
 });

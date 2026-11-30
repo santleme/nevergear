@@ -6,7 +6,13 @@ import { calibration, pose, poseWithHipBounce } from './fixtures/syntheticPose';
 import { cadenceHarness } from './fixtures/torsoHarness';
 
 /** Feeds the pipeline with torso bounce at 150 spm between `from` and `until` — the run-in-place signal. */
-function driveBounce(pipeline: ActionPipeline, profile: ReturnType<typeof calibration>, from: number, until: number, startAt = 0) {
+function driveBounce(
+  pipeline: ActionPipeline,
+  profile: ReturnType<typeof calibration>,
+  from: number,
+  until: number,
+  startAt = 0,
+) {
   const hz = 150 / 60;
   for (let time = startAt; time <= until; time += 33) {
     const units = time >= from ? 0.04 * Math.sin((2 * Math.PI * hz * (time - from)) / 1000) : 0;
@@ -18,7 +24,9 @@ function driveBounce(pipeline: ActionPipeline, profile: ReturnType<typeof calibr
 function withWorldConfidence(snapshot: ReturnType<typeof pose>, index: number, visibility: number, presence: number) {
   return {
     ...snapshot,
-    worldLandmarks: snapshot.worldLandmarks.map((point, pointIndex) => pointIndex === index ? { ...point, visibility, presence } : point),
+    worldLandmarks: snapshot.worldLandmarks.map((point, pointIndex) =>
+      pointIndex === index ? { ...point, visibility, presence } : point,
+    ),
   };
 }
 
@@ -118,8 +126,13 @@ describe('action pipeline tracking gate', () => {
     const profile = calibration();
     const events = Array.from({ length: 90 }, (_, index) => {
       const jitter = index % 2 === 0 ? 0.015 : -0.015;
-      return pipeline.update(pose(index * 33, { kneeLeft: jitter, kneeRight: -jitter, wristLateral: jitter / 10 }), profile).events;
-    }).flat().filter((event) => event.type !== 'sprint');
+      return pipeline.update(
+        pose(index * 33, { kneeLeft: jitter, kneeRight: -jitter, wristLateral: jitter / 10 }),
+        profile,
+      ).events;
+    })
+      .flat()
+      .filter((event) => event.type !== 'sprint');
     expect(events).toHaveLength(0);
   });
 
@@ -127,8 +140,15 @@ describe('action pipeline tracking gate', () => {
     const pipeline = new ActionPipeline();
     const profile = calibration();
     const visible = [pose(0), pose(33), pose(66)];
-    visible.forEach((frame) => { pipeline.update(frame, profile); });
-    const lost = [pose(100, { confidence: 0.1 }), pose(133, { confidence: 0.1 }), pose(166, { confidence: 0.1 }), pose(199, { confidence: 0.1 })];
+    visible.forEach((frame) => {
+      pipeline.update(frame, profile);
+    });
+    const lost = [
+      pose(100, { confidence: 0.1 }),
+      pose(133, { confidence: 0.1 }),
+      pose(166, { confidence: 0.1 }),
+      pose(199, { confidence: 0.1 }),
+    ];
     expect(lost.flatMap((frame) => pipeline.update(frame, profile).events)).toHaveLength(0);
   });
 
@@ -136,7 +156,9 @@ describe('action pipeline tracking gate', () => {
     const pipeline = new ActionPipeline();
     const profile = calibration();
     const hiddenKnees = { hiddenLandmarks: [25, 26] } as const;
-    [0, 33, 66].forEach((time) => { pipeline.update(pose(time, hiddenKnees), profile); });
+    [0, 33, 66].forEach((time) => {
+      pipeline.update(pose(time, hiddenKnees), profile);
+    });
     pipeline.update(pose(100, { ...hiddenKnees, wristLateral: -0.3 }), profile);
     const result = pipeline.update(pose(133, { ...hiddenKnees, wristLateral: 0.2 }), profile);
     expect(result.snapshot.trackingState).toBe('tracked');
@@ -172,7 +194,8 @@ describe('action pipeline tracking gate', () => {
     // A sustained blackout — past the gate's 800 ms window — ends in 'lost' with the
     // sprint fully stopped (the coast has long decayed by then).
     const blackout = [];
-    for (let time = 1112; time <= 2000; time += 33) blackout.push(pipeline.update(pose(time, { hiddenLandmarks: [11, 12] }), profile));
+    for (let time = 1112; time <= 2000; time += 33)
+      blackout.push(pipeline.update(pose(time, { hiddenLandmarks: [11, 12] }), profile));
     const lost = blackout.at(-1)!;
     expect(lost.controls).toMatchObject({ sprintSpeed01: 0, cadenceSpm: 0, trackingState: 'lost' });
   });
@@ -195,8 +218,7 @@ describe('action pipeline tracking gate', () => {
     // degraded early in the blackout, lost once the blackout is sustained.
     if (cause === 'reset') {
       expect(stops[0]).toMatchObject({ timestampMs: 1112, speed01: 0, cadenceSpm: 0, trackingState: state });
-    }
-    else expect(stops[0]?.trackingState).not.toBe('tracked');
+    } else expect(stops[0]?.trackingState).not.toBe('tracked');
   });
 
   it('coasts the sprint with damping through a brief blackout instead of dropping it in a step', () => {
@@ -208,7 +230,9 @@ describe('action pipeline tracking gate', () => {
     expect(speedBefore).toBeGreaterThan(0.3);
     // A ~200 ms blur burst: the speed must decay smoothly, never hitting zero — and no
     // stop event may fire.
-    const burst = [1112, 1145, 1178, 1211, 1244, 1277].map((time) => pipeline.update(pose(time, { hiddenLandmarks: [11, 12] }), profile));
+    const burst = [1112, 1145, 1178, 1211, 1244, 1277].map((time) =>
+      pipeline.update(pose(time, { hiddenLandmarks: [11, 12] }), profile),
+    );
     const speeds = burst.map((result) => result.controls.sprintSpeed01);
     expect(speeds.every((speed) => speed > 0)).toBe(true);
     expect(speeds[0]!).toBeLessThan(speedBefore);
@@ -216,7 +240,9 @@ describe('action pipeline tracking gate', () => {
     // Half-life 150 ms: ~230 ms into the blackout the carried speed sits at roughly a third.
     expect(speeds.at(-1)!).toBeGreaterThan(speedBefore * 0.2);
     expect(speeds.at(-1)!).toBeLessThan(speedBefore * 0.6);
-    expect(burst.flatMap((result) => result.events).filter((event) => event.type === 'sprint' && event.speed01 === 0)).toHaveLength(0);
+    expect(
+      burst.flatMap((result) => result.events).filter((event) => event.type === 'sprint' && event.speed01 === 0),
+    ).toHaveLength(0);
     expect(burst.every((result) => result.controls.trackingState === 'degraded')).toBe(true);
   });
 
@@ -224,7 +250,8 @@ describe('action pipeline tracking gate', () => {
     const pipeline = new ActionPipeline();
     const profile = calibration();
     const hz = 150 / 60;
-    const bounceAt = (time: number) => poseWithHipBounce(time, 0.04 * Math.sin((2 * Math.PI * hz * (time - 66)) / 1000) * 0.4);
+    const bounceAt = (time: number) =>
+      poseWithHipBounce(time, 0.04 * Math.sin((2 * Math.PI * hz * (time - 66)) / 1000) * 0.4);
     driveBounce(pipeline, profile, 66, 1046);
     pipeline.update(bounceAt(1079), profile);
     // The player keeps running through a ~300 ms blackout the camera cannot see.
@@ -249,8 +276,11 @@ describe('action pipeline tracking gate', () => {
     // Beyond the 600 ms coast timeout the runner must be fully stopped — and the zero
     // emitted exactly once even though bad frames keep coming.
     const blackout = [];
-    for (let time = 1112; time <= 1750; time += 33) blackout.push(pipeline.update(pose(time, { hiddenLandmarks: [11, 12] }), profile));
-    const stops = blackout.flatMap((result) => result.events).filter((event) => event.type === 'sprint' && event.speed01 === 0);
+    for (let time = 1112; time <= 1750; time += 33)
+      blackout.push(pipeline.update(pose(time, { hiddenLandmarks: [11, 12] }), profile));
+    const stops = blackout
+      .flatMap((result) => result.events)
+      .filter((event) => event.type === 'sprint' && event.speed01 === 0);
     expect(stops).toHaveLength(1);
     expect(blackout.at(-1)!.controls.sprintSpeed01).toBe(0);
     // 600+ ms is still inside the gate's 800 ms blackout window: degraded, not lost —
@@ -262,13 +292,16 @@ describe('action pipeline tracking gate', () => {
     const pipeline = new ActionPipeline();
     const profile = calibration();
     const hz = 150 / 60;
-    const bounceAt = (time: number) => poseWithHipBounce(time, 0.04 * Math.sin((2 * Math.PI * hz * (time - 66)) / 1000) * 0.4);
+    const bounceAt = (time: number) =>
+      poseWithHipBounce(time, 0.04 * Math.sin((2 * Math.PI * hz * (time - 66)) / 1000) * 0.4);
     for (let time = 0; time <= 1046; time += 33) pipeline.update(bounceAt(time), profile);
 
     const frames = [1079, 1112, 1145].map((time) => pipeline.update(bounceAt(time)));
     expect(frames.every((frame) => frame.controls.trackingState === 'tracked')).toBe(true);
     expect(frames.at(-1)!.controls.sprintSpeed01).toBeGreaterThan(0);
-    expect(frames.flatMap((frame) => frame.events).filter((event) => event.type === 'sprint' && event.speed01 === 0)).toHaveLength(0);
+    expect(
+      frames.flatMap((frame) => frame.events).filter((event) => event.type === 'sprint' && event.speed01 === 0),
+    ).toHaveLength(0);
   });
 
   it('keeps the sprint going when the knees leave the camera frame', () => {
@@ -282,13 +315,17 @@ describe('action pipeline tracking gate', () => {
       // Knees and ankles are out of frame the whole time — irrelevant for torso-driven cadence.
       const hiddenLegs = {
         ...snapshot,
-        landmarks: snapshot.landmarks.map((point, index) => (index >= 25 ? { ...point, visibility: 0, presence: 0 } : point)),
+        landmarks: snapshot.landmarks.map((point, index) =>
+          index >= 25 ? { ...point, visibility: 0, presence: 0 } : point,
+        ),
       };
       events.push(...pipeline.update(hiddenLegs, profile).events);
     }
     const steps = events.filter((event) => event.type === 'step');
     expect(steps.length).toBeGreaterThan(3);
-    expect(events.filter((event) => event.type === 'sprint').every((event) => event.trackingState === 'tracked')).toBe(true);
+    expect(events.filter((event) => event.type === 'sprint').every((event) => event.trackingState === 'tracked')).toBe(
+      true,
+    );
   });
 
   it('stamps sprint events with the torso gate state of their own frame, not a fixed tracked', () => {
@@ -299,7 +336,8 @@ describe('action pipeline tracking gate', () => {
     const weakHip = (time: number, bounce: number) => {
       const snapshot = poseWithHipBounce(time, bounce);
       snapshot.landmarks = snapshot.landmarks.map((point, index) =>
-        index === 24 ? { ...point, visibility: 0.4, presence: 0.4 } : point);
+        index === 24 ? { ...point, visibility: 0.4, presence: 0.4 } : point,
+      );
       return snapshot;
     };
     const stamps: string[] = [];
@@ -329,11 +367,16 @@ describe('action pipeline tracking gate', () => {
   it('keeps the swing arc across a brief wrist occlusion and reports the gate confidence', () => {
     const pipeline = new ActionPipeline();
     const profile = calibration();
-    [0, 33, 66].forEach((time) => { pipeline.update(pose(time), profile); });
+    [0, 33, 66].forEach((time) => {
+      pipeline.update(pose(time), profile);
+    });
     pipeline.update(withWorldConfidence(pose(99, { wristLateral: -0.3 }), 11, 0.6, 0.6), profile);
     pipeline.update(withWorldConfidence(pose(132, { wristLateral: -0.3 }), 16, 0.1, 0.1), profile);
-    const events = [pose(165, { wristLateral: 0.2 }), pose(198, { wristLateral: 0.2 }), pose(231, { wristLateral: 0.2 })]
-      .flatMap((frame) => pipeline.update(frame, profile).events);
+    const events = [
+      pose(165, { wristLateral: 0.2 }),
+      pose(198, { wristLateral: 0.2 }),
+      pose(231, { wristLateral: 0.2 }),
+    ].flatMap((frame) => pipeline.update(frame, profile).events);
     const swing = events.find((event) => event.type === 'swing');
     expect(swing).toMatchObject({ type: 'swing', confidence: 0.6 });
     expect(swing?.timestampMs).toBe(165);
@@ -357,11 +400,16 @@ describe('action pipeline tracking gate', () => {
   it('uses peak-frame confidence even when confidence is lower at confirmation time', () => {
     const pipeline = new ActionPipeline();
     const profile = calibration();
-    [0, 33, 66].forEach((time) => { pipeline.update(pose(time), profile); });
+    [0, 33, 66].forEach((time) => {
+      pipeline.update(pose(time), profile);
+    });
     pipeline.update(pose(99, { wristLateral: -0.3 }), profile);
     pipeline.update(withWorldConfidence(pose(132, { wristLateral: -0.3 }), 16, 0.1, 0.1), profile);
-    const events = [pose(165, { wristLateral: 0.2 }), pose(198, { wristLateral: 0.2 }), withWorldConfidence(pose(231, { wristLateral: 0.2 }), 11, 0.6, 0.6)]
-      .flatMap((frame) => pipeline.update(frame, profile).events);
+    const events = [
+      pose(165, { wristLateral: 0.2 }),
+      pose(198, { wristLateral: 0.2 }),
+      withWorldConfidence(pose(231, { wristLateral: 0.2 }), 11, 0.6, 0.6),
+    ].flatMap((frame) => pipeline.update(frame, profile).events);
     const swing = events.find((event) => event.type === 'swing');
     expect(swing).toMatchObject({ type: 'swing', confidence: 0.95, timestampMs: 165, peakTimestampMs: 99 });
   });
@@ -369,8 +417,11 @@ describe('action pipeline tracking gate', () => {
   it('uses landmark presence as well as visibility to gate a swing', () => {
     const pipeline = new ActionPipeline();
     const profile = calibration();
-    const lowPresence = (time: number, wristLateral = 0) => withWorldConfidence(pose(time, { wristLateral }), 11, 0.95, 0.4);
-    [0, 33, 66].forEach((time) => { pipeline.update(lowPresence(time), profile); });
+    const lowPresence = (time: number, wristLateral = 0) =>
+      withWorldConfidence(pose(time, { wristLateral }), 11, 0.95, 0.4);
+    [0, 33, 66].forEach((time) => {
+      pipeline.update(lowPresence(time), profile);
+    });
     pipeline.update(lowPresence(99, -0.3), profile);
     const result = pipeline.update(lowPresence(132, 0.2), profile);
     expect(result.events.filter((event) => event.type === 'swing')).toHaveLength(0);
@@ -381,10 +432,14 @@ describe('action pipeline tracking gate', () => {
     const profile = calibration();
     const missingHips = (time: number, wristLateral = 0) => {
       const snapshot = pose(time, { wristLateral });
-      snapshot.landmarks = snapshot.landmarks.map((point, index) => [23, 24].includes(index) ? { ...point, visibility: 0.1, presence: 0.1 } : point);
+      snapshot.landmarks = snapshot.landmarks.map((point, index) =>
+        [23, 24].includes(index) ? { ...point, visibility: 0.1, presence: 0.1 } : point,
+      );
       return snapshot;
     };
-    [0, 33, 66].forEach((time) => { pipeline.update(missingHips(time), profile); });
+    [0, 33, 66].forEach((time) => {
+      pipeline.update(missingHips(time), profile);
+    });
     pipeline.update(missingHips(99, -0.3), profile);
     const recovery = pipeline.update(missingHips(132, 0.2), profile);
     const swing = recovery.events.find((event) => event.type === 'swing');
@@ -394,18 +449,33 @@ describe('action pipeline tracking gate', () => {
 });
 
 describe('racket hand', () => {
-  it.each(['wristLateral', 'leftWristLateral'] as const)('recognizes the stroke without choosing a hand (%s)', (wrist) => {
-    const pipeline = new ActionPipeline();
-    const profile = calibration();
-    const frames = [pose(0), pose(33), pose(66), pose(99), pose(132, { [wrist]: -0.3 }), pose(165, { [wrist]: 0.2 }), pose(198, { [wrist]: 0.2 })];
-    const swings = frames.flatMap((frame) => pipeline.update(frame, profile).events).filter((event) => event.type === 'swing');
-    expect(swings).toHaveLength(1);
-  });
+  it.each(['wristLateral', 'leftWristLateral'] as const)(
+    'recognizes the stroke without choosing a hand (%s)',
+    (wrist) => {
+      const pipeline = new ActionPipeline();
+      const profile = calibration();
+      const frames = [
+        pose(0),
+        pose(33),
+        pose(66),
+        pose(99),
+        pose(132, { [wrist]: -0.3 }),
+        pose(165, { [wrist]: 0.2 }),
+        pose(198, { [wrist]: 0.2 }),
+      ];
+      const swings = frames
+        .flatMap((frame) => pipeline.update(frame, profile).events)
+        .filter((event) => event.type === 'swing');
+      expect(swings).toHaveLength(1);
+    },
+  );
 
   it('holds confirmation while the other hand is still in flight and lets the stronger stroke win', () => {
     const pipeline = new ActionPipeline();
     const profile = calibration();
-    [0, 33, 66].forEach((time) => { pipeline.update(pose(time), profile); });
+    [0, 33, 66].forEach((time) => {
+      pipeline.update(pose(time), profile);
+    });
     // Weak right arc reverses and confirms fast; the left wrist starts a strong arc in the
     // same frame, so the right's confirmation is held instead of locking the left out.
     pipeline.update(pose(99, { wristLateral: -0.15 }), profile);
@@ -424,7 +494,9 @@ describe('racket hand', () => {
     const pipeline = new ActionPipeline();
     const ready = { ...calibration(), readiness: { scale01: 1, neutral01: 1 } };
     const unready = { ...calibration(), readiness: { scale01: 0, neutral01: 1 } };
-    [0, 33, 66].forEach((time) => { pipeline.update(pose(time), ready); });
+    [0, 33, 66].forEach((time) => {
+      pipeline.update(pose(time), ready);
+    });
     pipeline.update(pose(99, { wristLateral: -0.15 }), ready);
     const held = pipeline.update(pose(132, { wristLateral: 0.05, leftWristLateral: 0.35 }), ready);
     expect(held.events.filter((event) => event.type === 'swing')).toHaveLength(0);
@@ -438,7 +510,9 @@ describe('racket hand', () => {
   it('releases a held stroke when the rival hand loses tracking without confirming', () => {
     const pipeline = new ActionPipeline();
     const profile = calibration();
-    [0, 33, 66].forEach((time) => { pipeline.update(pose(time), profile); });
+    [0, 33, 66].forEach((time) => {
+      pipeline.update(pose(time), profile);
+    });
     pipeline.update(pose(99, { wristLateral: -0.3, leftWristLateral: 0.3 }), profile);
     const held = pipeline.update(pose(132, { wristLateral: 0.1, leftWristLateral: 0.5 }), profile);
     expect(held.events.filter((event) => event.type === 'swing')).toHaveLength(0);
@@ -447,7 +521,9 @@ describe('racket hand', () => {
     const frames = [];
     for (let time = 165; time <= 1100; time += 33) frames.push(time);
     const swings = frames
-      .flatMap((time) => pipeline.update(withWorldConfidence(pose(time, { wristLateral: 0.1 }), 15, 0, 0), profile).events)
+      .flatMap(
+        (time) => pipeline.update(withWorldConfidence(pose(time, { wristLateral: 0.1 }), 15, 0, 0), profile).events,
+      )
       .filter((event) => event.type === 'swing');
     expect(swings).toHaveLength(1);
   });
@@ -455,46 +531,58 @@ describe('racket hand', () => {
   it('stops waiting when the opponent becomes degraded without confirming or losing tracking', () => {
     const pipeline = new ActionPipeline();
     const profile = calibration();
-    [0, 33, 66].forEach((time) => { pipeline.update(pose(time), profile); });
+    [0, 33, 66].forEach((time) => {
+      pipeline.update(pose(time), profile);
+    });
     pipeline.update(pose(99, { wristLateral: -0.3, leftWristLateral: 0.3 }), profile);
     const held = pipeline.update(pose(132, { wristLateral: 0.1, leftWristLateral: 0.5 }), profile);
     expect(held.events.filter((event) => event.type === 'swing')).toHaveLength(0);
     // 3 bad + 1 good keeps the rival gate forever degraded: its pending arc is never updated,
     // never confirmed and never reset — only the hold bound frees the waiting swing.
-    const flapping = (time: number) => (Math.floor((time - 165) / 33) % 4 === 3
-      ? pose(time, { wristLateral: 0.1 })
-      : withWorldConfidence(pose(time, { wristLateral: 0.1 }), 15, 0, 0));
+    const flapping = (time: number) =>
+      Math.floor((time - 165) / 33) % 4 === 3
+        ? pose(time, { wristLateral: 0.1 })
+        : withWorldConfidence(pose(time, { wristLateral: 0.1 }), 15, 0, 0);
     const frames = Array.from({ length: 15 }, (_, i) => 165 + i * 33);
-    const swings = frames.flatMap((time) => pipeline.update(flapping(time), profile).events).filter((event) => event.type === 'swing');
+    const swings = frames
+      .flatMap((time) => pipeline.update(flapping(time), profile).events)
+      .filter((event) => event.type === 'swing');
     expect(swings).toHaveLength(1);
   });
 
   it('discards confirmation during the cooldown instead of letting it compete later', () => {
     const pipeline = new ActionPipeline();
     const profile = calibration();
-    [0, 33, 66].forEach((time) => { pipeline.update(pose(time), profile); });
+    [0, 33, 66].forEach((time) => {
+      pipeline.update(pose(time), profile);
+    });
     pipeline.update(pose(99, { wristLateral: -0.3 }), profile);
     const first = pipeline.update(pose(132, { wristLateral: 0.2 }), profile);
     expect(first.events.filter((event) => event.type === 'swing')).toHaveLength(1);
     // The other arm swings and confirms inside the 400 ms block: dropped for good.
-    const later = [165, 198, 231, 264, 297, 330, 600, 633].flatMap((time) => pipeline.update(
-      pose(time, { wristLateral: 0.2, leftWristLateral: time >= 198 ? 0.5 : 0 }),
-      profile,
-    ).events);
+    const later = [165, 198, 231, 264, 297, 330, 600, 633].flatMap(
+      (time) =>
+        pipeline.update(pose(time, { wristLateral: 0.2, leftWristLateral: time >= 198 ? 0.5 : 0 }), profile).events,
+    );
     expect(later.filter((event) => event.type === 'swing')).toHaveLength(0);
   });
 
   it('discards a held stroke when its own wrist loses tracking', () => {
     const pipeline = new ActionPipeline();
     const profile = calibration();
-    [0, 33, 66].forEach((time) => { pipeline.update(pose(time), profile); });
+    [0, 33, 66].forEach((time) => {
+      pipeline.update(pose(time), profile);
+    });
     pipeline.update(pose(99, { wristLateral: -0.15, leftWristLateral: 0.15 }), profile);
     const held = pipeline.update(pose(132, { wristLateral: 0.05, leftWristLateral: 0.35 }), profile);
     expect(held.events.filter((event) => event.type === 'swing')).toHaveLength(0);
     // Both wrists vanish: the held swing's own basis is gone — it must be dropped, not released.
-    const lost = (time: number) => withWorldConfidence(withWorldConfidence(pose(time, { wristLateral: 0.05 }), 15, 0, 0), 16, 0, 0);
+    const lost = (time: number) =>
+      withWorldConfidence(withWorldConfidence(pose(time, { wristLateral: 0.05 }), 15, 0, 0), 16, 0, 0);
     const frames = Array.from({ length: 10 }, (_, index) => 165 + index * 33);
-    const swings = frames.flatMap((time) => pipeline.update(lost(time), profile).events).filter((event) => event.type === 'swing');
+    const swings = frames
+      .flatMap((time) => pipeline.update(lost(time), profile).events)
+      .filter((event) => event.type === 'swing');
     expect(swings).toHaveLength(0);
   });
 });
@@ -505,8 +593,12 @@ describe('action pipeline (upper-body only)', () => {
     const snapshot = poseWithHipBounce(time, hipYOffset);
     return {
       ...snapshot,
-      landmarks: snapshot.landmarks.map((point, index) => (index >= 25 || index === 15 || index === 16 ? { ...point, visibility: 0, presence: 0 } : point)),
-      worldLandmarks: snapshot.worldLandmarks.map((point, index) => (index >= 25 || index === 15 || index === 16 ? { ...point, visibility: 0, presence: 0 } : point)),
+      landmarks: snapshot.landmarks.map((point, index) =>
+        index >= 25 || index === 15 || index === 16 ? { ...point, visibility: 0, presence: 0 } : point,
+      ),
+      worldLandmarks: snapshot.worldLandmarks.map((point, index) =>
+        index >= 25 || index === 15 || index === 16 ? { ...point, visibility: 0, presence: 0 } : point,
+      ),
     };
   };
 
@@ -533,7 +625,10 @@ describe('action pipeline (upper-body only)', () => {
       const t = timeMs - 3000;
       if (t < 0) return 0;
       if (t < 250) return -0.1 * Math.sin((Math.PI * t) / 250) * 0.5 - (0.1 * t) / 500;
-      if (t < 430) { const u = (t - 250) / 180; return -0.1 + 0.35 * u * u; }
+      if (t < 430) {
+        const u = (t - 250) / 180;
+        return -0.1 + 0.35 * u * u;
+      }
       if (t < 700) return 0.25;
       if (t < 1000) return 0.25 * (1 - (t - 700) / 300);
       return 0;
@@ -561,7 +656,12 @@ it('keeps the effort timestamp through low confidence and collapsed shoulders un
     const base = pose(time, options);
     const dy = 0.016 * Math.sin((2 * Math.PI * 2.5 * time) / 1000);
     const dx = 0.04 * Math.cos((2 * Math.PI * 2.5 * time) / 1000);
-    return { ...base, landmarks: base.landmarks.map((point, index) => [0, 11, 12, 23, 24].includes(index) ? { ...point, y: point.y + dy, x: point.x + dx } : point) };
+    return {
+      ...base,
+      landmarks: base.landmarks.map((point, index) =>
+        [0, 11, 12, 23, 24].includes(index) ? { ...point, y: point.y + dy, x: point.x + dx } : point,
+      ),
+    };
   };
   for (let time = 0; time <= 1200; time += 33) pipeline.update(bouncing(time));
   for (const time of [1233, 1266, 1299, 1332]) pipeline.update(bouncing(time));

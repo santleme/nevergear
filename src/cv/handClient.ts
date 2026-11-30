@@ -1,4 +1,9 @@
-import { type Delegate, HandClient as CoreHandClient, type HandClientAssets, type HandClientCallbacks } from '@nevergear/spatial-core';
+import {
+  type Delegate,
+  HandClient as CoreHandClient,
+  type HandClientAssets,
+  type HandClientCallbacks,
+} from '@nevergear/spatial-core';
 import { preferredDelegate } from './delegate';
 import { handModelUrl, visionWasmUrl, warmVisionAssets } from './mediapipeAssets';
 

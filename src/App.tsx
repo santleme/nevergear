@@ -5,7 +5,12 @@ import { PoseClient, type PoseClientCallbacks } from './cv/poseClient';
 import { BoxingTraceRecorder } from './cv/diagnostics/boxingTrace';
 import { boxingTraceEnabled, diagnosticsEnabled } from './cv/diagnostics/flags';
 import { type Photo, PhotoTrail } from './cv/diagnostics/photoTrail';
-import { BOXING_ARMS_SCRIPT, RECORDING_SCRIPT_IDENTITIES, TENNIS_RECORDING_SCRIPT, TRACK_RECORDING_SCRIPT } from './cv/diagnostics/recordingScript';
+import {
+  BOXING_ARMS_SCRIPT,
+  RECORDING_SCRIPT_IDENTITIES,
+  TENNIS_RECORDING_SCRIPT,
+  TRACK_RECORDING_SCRIPT,
+} from './cv/diagnostics/recordingScript';
 import { downloadRecording, PoseRecorder, rememberFrame, serializeRecording } from './cv/diagnostics/poseRecorder';
 import type { RecordedPoseFrame } from './cv/diagnostics/recordingDiagnostics';
 import { PUNCH_THRESHOLDS } from './kinematics/punchDetector';
@@ -44,9 +49,7 @@ interface PendingExport {
   prefix: string;
   photos: readonly Photo[];
 }
-type RecordingPromptState =
-  | { kind: 'starting' }
-  | { kind: 'segment'; prompt: Bilingual; seconds: number };
+type RecordingPromptState = { kind: 'starting' } | { kind: 'segment'; prompt: Bilingual; seconds: number };
 
 const STARTING_RECORDING_PROMPT: RecordingPromptState = { kind: 'starting' };
 
@@ -137,35 +140,49 @@ export default function App({ exit }: { exit?: ReactNode }) {
   const autoUpgradeRef = useRef(autoUpgrade);
   autoUpgradeRef.current = autoUpgrade;
   const segmentRef = useRef({ frames: [] as RecordedPoseFrame[], events: [] as SportActionEvent[] });
-  const takeSegment = useCallback(() => { const segment = segmentRef.current; segmentRef.current = { frames: [], events: [] }; return segment; }, []);
+  const takeSegment = useCallback(() => {
+    const segment = segmentRef.current;
+    segmentRef.current = { frames: [], events: [] };
+    return segment;
+  }, []);
 
   useEffect(() => {
     audioRef.current.setMuted(muted);
   }, [muted]);
 
   useEffect(() => {
-    void navigator.permissions?.query({ name: 'camera' as PermissionName }).then((permission) => {
-      if (permission.state !== 'granted') return;
-      // The app opens on the hand-driven menu; both models share the same WASM.
-      HandClient.warmVisionAssets();
-      PoseClient.warmVisionAssets();
-    }).catch(() => undefined);
+    void navigator.permissions
+      ?.query({ name: 'camera' as PermissionName })
+      .then((permission) => {
+        if (permission.state !== 'granted') return;
+        // The app opens on the hand-driven menu; both models share the same WASM.
+        HandClient.warmVisionAssets();
+        PoseClient.warmVisionAssets();
+      })
+      .catch(() => undefined);
     return () => {
       cameraAttemptRef.current += 1;
       captureStartedRef.current = undefined;
       poseClientRef.current?.dispose();
       handClientRef.current?.dispose();
-      streamRef.current?.getTracks().forEach((track) => { track.stop(); });
+      streamRef.current?.getTracks().forEach((track) => {
+        track.stop();
+      });
       streamRef.current = undefined;
       audioRef.current.dispose();
     };
   }, []);
 
-  const onEngine = useCallback((engine: GameEngineHandle | null) => { engineRef.current = engine; }, []);
-  const onBoxingDiagnosticEvent = useCallback((event: BoxingDiagnosticEvent) => {
-    if (!boxingTraceActiveRef.current) return;
-    boxingTrace.recordGameEvent(event);
-  }, [boxingTrace]);
+  const onEngine = useCallback((engine: GameEngineHandle | null) => {
+    engineRef.current = engine;
+  }, []);
+  const onBoxingDiagnosticEvent = useCallback(
+    (event: BoxingDiagnosticEvent) => {
+      if (!boxingTraceActiveRef.current) return;
+      boxingTrace.recordGameEvent(event);
+    },
+    [boxingTrace],
+  );
   const saveBoxingTrace = useCallback(() => {
     const json = boxingTrace.serialize(performance.now());
     const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
@@ -182,7 +199,10 @@ export default function App({ exit }: { exit?: ReactNode }) {
     engine: () => engineRef.current,
     overlay: () => ({ canvas: overlayRef.current, video: videoRef.current }),
   });
-  const perceive = useCallback((raw: PoseSnapshot) => perceptionRef.current.update(raw, sportRef.current, intakeRef.current), []);
+  const perceive = useCallback(
+    (raw: PoseSnapshot) => perceptionRef.current.update(raw, sportRef.current, intakeRef.current),
+    [],
+  );
   const readSwingDiagnostics = useCallback(() => perceptionRef.current.swingDiagnostics, []);
   const readTennisSwingDiagnostics = useCallback(
     () => engineRef.current?.getTennisSwingDiagnostics?.() ?? EMPTY_TENNIS_SWING_DIAGNOSTICS,
@@ -212,7 +232,9 @@ export default function App({ exit }: { exit?: ReactNode }) {
     photoTrailRef.current.clear();
     poseClientRef.current?.pauseCapture();
     handClientRef.current?.pauseCapture();
-    streamRef.current?.getTracks().forEach((track) => { track.stop(); });
+    streamRef.current?.getTracks().forEach((track) => {
+      track.stop();
+    });
     streamRef.current = undefined;
     if (videoRef.current) videoRef.current.srcObject = null;
     setCameraOn(false);
@@ -241,7 +263,11 @@ export default function App({ exit }: { exit?: ReactNode }) {
     setRecordingPrompt(undefined);
     const delegate = poseClientRef.current?.delegate;
     if (!recorder?.frameCount || !delegate) return;
-    void downloadRecording(recorder, delegate, sport === 'tennis' ? 'tenis' : sport === 'boxing' ? 'bracos' : 'corrida').catch((error: unknown) => {
+    void downloadRecording(
+      recorder,
+      delegate,
+      sport === 'tennis' ? 'tenis' : sport === 'boxing' ? 'bracos' : 'corrida',
+    ).catch((error: unknown) => {
       setCameraStatus(error instanceof Error ? error.message : 'Não foi possível salvar a gravação.');
     });
   }, [sport]);
@@ -257,10 +283,20 @@ export default function App({ exit }: { exit?: ReactNode }) {
     if (screen !== 'play' || !delegate) return;
     const found: PendingExport[] = [];
     if (recorderRef.current?.frameCount) {
-      found.push({ delegate, recorder: recorderRef.current, prefix: sport === 'tennis' ? 'tenis' : sport === 'boxing' ? 'bracos' : 'corrida', photos: [] });
+      found.push({
+        delegate,
+        recorder: recorderRef.current,
+        prefix: sport === 'tennis' ? 'tenis' : sport === 'boxing' ? 'bracos' : 'corrida',
+        photos: [],
+      });
     }
     if (diagnosticsEnabled() && recentFramesRef.current.length) {
-      found.push({ delegate, recorder: new PoseRecorder(recentFramesRef.current, { captureMode: 'rolling' }), prefix: sport === 'tennis' ? 'tenis-erro' : 'erro', photos: photoTrailRef.current.all });
+      found.push({
+        delegate,
+        recorder: new PoseRecorder(recentFramesRef.current, { captureMode: 'rolling' }),
+        prefix: sport === 'tennis' ? 'tenis-erro' : 'erro',
+        photos: photoTrailRef.current.all,
+      });
     }
     if (found.length) setPendingExports((pending) => [...pending, ...found]);
   };
@@ -285,7 +321,9 @@ export default function App({ exit }: { exit?: ReactNode }) {
 
   // A segment left unfinished, or recorded before the button was turned off, is never sent.
   // biome-ignore lint/correctness/useExhaustiveDependencies: these changes are what discard the segment.
-  useEffect(() => { takeSegment(); }, [screen, sport, autoUpgrade]);
+  useEffect(() => {
+    takeSegment();
+  }, [screen, sport, autoUpgrade]);
 
   const sendSegment = useCallback(() => {
     const { frames, events } = takeSegment();
@@ -294,7 +332,11 @@ export default function App({ exit }: { exit?: ReactNode }) {
     void serializeRecording(new PoseRecorder(frames, { captureMode: 'unknown' }), delegate)
       .then(async (text) => {
         const body = JSON.stringify({ ...JSON.parse(text), autoUpgrade: { sport: sportRef.current, events } });
-        const response = await fetch('/__auto-upgrade', { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+        const response = await fetch('/__auto-upgrade', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body,
+        });
         if (!response.ok) throw new Error(String(response.status));
       })
       .catch(() => setCameraStatus('Auto-upgrade: the segment could not be sent.'));
@@ -307,16 +349,28 @@ export default function App({ exit }: { exit?: ReactNode }) {
     const toggle = (event: KeyboardEvent) => {
       const delegate = poseClientRef.current?.delegate;
       if (event.key.toLowerCase() === 'e' && !event.repeat && delegate && recentFramesRef.current.length) {
-        void downloadRecording(new PoseRecorder(recentFramesRef.current, { captureMode: 'rolling' }), delegate, sport === 'tennis' ? 'tenis-erro' : 'erro', photoTrailRef.current.all).catch(() => setCameraStatus('Não foi possível salvar o trecho.'));
+        void downloadRecording(
+          new PoseRecorder(recentFramesRef.current, { captureMode: 'rolling' }),
+          delegate,
+          sport === 'tennis' ? 'tenis-erro' : 'erro',
+          photoTrailRef.current.all,
+        ).catch(() => setCameraStatus('Não foi possível salvar o trecho.'));
         return;
       }
       if (event.key.toLowerCase() !== 'g' || event.repeat) return;
-      if (recorderRef.current) { finishRecording(); return; }
+      if (recorderRef.current) {
+        finishRecording();
+        return;
+      }
       resetPerception();
-      const script = sport === 'tennis' ? TENNIS_RECORDING_SCRIPT : sport === 'boxing' ? BOXING_ARMS_SCRIPT : TRACK_RECORDING_SCRIPT;
-      const scriptIdentity = sport === 'tennis'
-        ? RECORDING_SCRIPT_IDENTITIES.tennis
-        : sport === 'boxing' ? RECORDING_SCRIPT_IDENTITIES.boxingArms : RECORDING_SCRIPT_IDENTITIES.track;
+      const script =
+        sport === 'tennis' ? TENNIS_RECORDING_SCRIPT : sport === 'boxing' ? BOXING_ARMS_SCRIPT : TRACK_RECORDING_SCRIPT;
+      const scriptIdentity =
+        sport === 'tennis'
+          ? RECORDING_SCRIPT_IDENTITIES.tennis
+          : sport === 'boxing'
+            ? RECORDING_SCRIPT_IDENTITIES.boxingArms
+            : RECORDING_SCRIPT_IDENTITIES.track;
       recorderRef.current = new PoseRecorder([], {
         captureMode: 'guided',
         script,
@@ -341,24 +395,23 @@ export default function App({ exit }: { exit?: ReactNode }) {
     return previous;
   }, []);
 
-  const isCurrentVisionActivation = useCallback((attempt: number, activation: number, mode: VisionMode) =>
-    cameraAttemptRef.current === attempt &&
-    visionActivationRef.current === activation &&
-    activeVisionModeRef.current === mode &&
-    modeForScreen(screenRef.current) === mode,
-  []);
+  const isCurrentVisionActivation = useCallback(
+    (attempt: number, activation: number, mode: VisionMode) =>
+      cameraAttemptRef.current === attempt &&
+      visionActivationRef.current === activation &&
+      activeVisionModeRef.current === mode &&
+      modeForScreen(screenRef.current) === mode,
+    [],
+  );
 
-  const failVisionActivation = useCallback((
-    attempt: number,
-    activation: number,
-    mode: VisionMode,
-    error: unknown,
-    fallback: string,
-  ) => {
-    if (!isCurrentVisionActivation(attempt, activation, mode)) return;
-    stopCamera();
-    setCameraStatus(error instanceof Error ? error.message : fallback);
-  }, [isCurrentVisionActivation, stopCamera]);
+  const failVisionActivation = useCallback(
+    (attempt: number, activation: number, mode: VisionMode, error: unknown, fallback: string) => {
+      if (!isCurrentVisionActivation(attempt, activation, mode)) return;
+      stopCamera();
+      setCameraStatus(error instanceof Error ? error.message : fallback);
+    },
+    [isCurrentVisionActivation, stopCamera],
+  );
 
   const poseCallbacksRef = useRef<PoseClientCallbacks | undefined>(undefined);
   poseCallbacksRef.current = {
@@ -377,7 +430,8 @@ export default function App({ exit }: { exit?: ReactNode }) {
       if (keepPhotos) photoTrailRef.current.add(receivedAtMs, videoRef.current, raw.timestampMs);
       const frame = perceive(raw);
       if (sportRef.current === 'boxing' && boxingTraceActiveRef.current) {
-        if (frame.punchDiagnostics) boxingTrace.recordDetectorCounters(frame.punchDiagnostics, receivedAtMs, raw.timestampMs);
+        if (frame.punchDiagnostics)
+          boxingTrace.recordDetectorCounters(frame.punchDiagnostics, receivedAtMs, raw.timestampMs);
         for (const suppression of frame.punchSuppressions) boxingTrace.recordSuppression(suppression, receivedAtMs);
         for (const event of frame.events) boxingTrace.recordAction(event, receivedAtMs);
       }
@@ -413,98 +467,110 @@ export default function App({ exit }: { exit?: ReactNode }) {
     },
   };
 
-  const startHandCapture = useCallback(async (video: HTMLVideoElement, attempt: number, activation: number) => {
-    const stale = () => !isCurrentVisionActivation(attempt, activation, 'hand');
-    handClientRef.current ??= new HandClient();
-    const handClient = handClientRef.current;
-    await handClient.init({
-      onStatus: (status, detail) => {
-        if (stale()) return;
-        setCameraStatus(detail);
-        if (status === 'error') {
-          stopCamera();
+  const startHandCapture = useCallback(
+    async (video: HTMLVideoElement, attempt: number, activation: number) => {
+      const stale = () => !isCurrentVisionActivation(attempt, activation, 'hand');
+      handClientRef.current ??= new HandClient();
+      const handClient = handClientRef.current;
+      await handClient.init({
+        onStatus: (status, detail) => {
+          if (stale()) return;
           setCameraStatus(detail);
-        }
-      },
-    });
-    if (stale() || !handClient.isReady || !streamRef.current || activeVisionModeRef.current !== 'hand') return;
-    handClient.beginCapture(video, (snapshot, aspectY) => {
-      if (stale()) return;
-      const deliveredAtMs = performance.now();
-      const previousDeliveryAtMs = lastHandDeliveryAtRef.current;
-      lastHandDeliveryAtRef.current = deliveredAtMs;
-      const handInferenceMs = Math.max(0, deliveredAtMs - snapshot.timestampMs);
-      const workerFps =
-        previousDeliveryAtMs === undefined ? undefined : 1000 / Math.max(deliveredAtMs - previousDeliveryAtMs, 0.01);
-      const primary = snapshot.hands[0];
-      const state = handDetectorRef.current.update({
-        timestampMs: snapshot.timestampMs,
-        landmarks: primary?.landmarks ?? [],
-        worldLandmarks: primary?.worldLandmarks,
-        handedness: primary?.handedness,
-        aspectY,
-        rotationEnabled: screenRef.current === 'home' && homeRotationGateRef.current,
-        handInferenceMs,
-        workerFps,
+          if (status === 'error') {
+            stopCamera();
+            setCameraStatus(detail);
+          }
+        },
       });
-      handStore.publish({
-        visible: state.visible,
-        x: state.x * window.innerWidth,
-        y: state.y * window.innerHeight,
-        syncProgress: state.syncProgress,
-        synced: state.synced,
-        pinching: state.pinching,
-        pinchState: state.pinchState,
-        freezeReason: state.freezeReason,
-        pinchRelease: state.pinchRelease,
-        backProgress: state.backProgress,
-        swipeDirection: state.swipeDirection,
-        swipeMoving: state.swipeMoving,
-        handInferenceMs: state.handInferenceMs,
-        workerFps: state.workerFps,
-        capturedAtMs: snapshot.timestampMs,
-        rotationPhase: state.rotationPhase,
-        rotationAngularVelocity: state.rotationAngularVelocity,
-        rotationDirection: state.rotationDirection,
-        rotationFilteredAngularVelocity: state.rotationFilteredAngularVelocity,
-        rotationRawAngularVelocity: state.rotationRawAngularVelocity,
-        rotationCurvature: state.rotationCurvature,
-        rotationHandShape: state.rotationHandShape,
-        rotationRejectReason: state.rotationRejectReason,
-        rotationDtMs: state.rotationDtMs,
-        rotationOrientation: state.rotationOrientation,
-      });
-    }, (error) => {
-      if (!stale()) setCameraStatus(error.message);
-    });
-  }, [isCurrentVisionActivation, handStore, stopCamera]);
+      if (stale() || !handClient.isReady || !streamRef.current || activeVisionModeRef.current !== 'hand') return;
+      handClient.beginCapture(
+        video,
+        (snapshot, aspectY) => {
+          if (stale()) return;
+          const deliveredAtMs = performance.now();
+          const previousDeliveryAtMs = lastHandDeliveryAtRef.current;
+          lastHandDeliveryAtRef.current = deliveredAtMs;
+          const handInferenceMs = Math.max(0, deliveredAtMs - snapshot.timestampMs);
+          const workerFps =
+            previousDeliveryAtMs === undefined
+              ? undefined
+              : 1000 / Math.max(deliveredAtMs - previousDeliveryAtMs, 0.01);
+          const primary = snapshot.hands[0];
+          const state = handDetectorRef.current.update({
+            timestampMs: snapshot.timestampMs,
+            landmarks: primary?.landmarks ?? [],
+            worldLandmarks: primary?.worldLandmarks,
+            handedness: primary?.handedness,
+            aspectY,
+            rotationEnabled: screenRef.current === 'home' && homeRotationGateRef.current,
+            handInferenceMs,
+            workerFps,
+          });
+          handStore.publish({
+            visible: state.visible,
+            x: state.x * window.innerWidth,
+            y: state.y * window.innerHeight,
+            syncProgress: state.syncProgress,
+            synced: state.synced,
+            pinching: state.pinching,
+            pinchState: state.pinchState,
+            freezeReason: state.freezeReason,
+            pinchRelease: state.pinchRelease,
+            backProgress: state.backProgress,
+            swipeDirection: state.swipeDirection,
+            swipeMoving: state.swipeMoving,
+            handInferenceMs: state.handInferenceMs,
+            workerFps: state.workerFps,
+            capturedAtMs: snapshot.timestampMs,
+            rotationPhase: state.rotationPhase,
+            rotationAngularVelocity: state.rotationAngularVelocity,
+            rotationDirection: state.rotationDirection,
+            rotationFilteredAngularVelocity: state.rotationFilteredAngularVelocity,
+            rotationRawAngularVelocity: state.rotationRawAngularVelocity,
+            rotationCurvature: state.rotationCurvature,
+            rotationHandShape: state.rotationHandShape,
+            rotationRejectReason: state.rotationRejectReason,
+            rotationDtMs: state.rotationDtMs,
+            rotationOrientation: state.rotationOrientation,
+          });
+        },
+        (error) => {
+          if (!stale()) setCameraStatus(error.message);
+        },
+      );
+    },
+    [isCurrentVisionActivation, handStore, stopCamera],
+  );
 
-  const startPoseCapture = useCallback(async (video: HTMLVideoElement, attempt: number, activation: number) => {
-    const stale = () => !isCurrentVisionActivation(attempt, activation, 'pose');
-    poseClientRef.current ??= new PoseClient();
-    const poseClient = poseClientRef.current;
-    await poseClient.init({
-      onStatus: (status, detail) => {
-        if (stale()) return;
-        poseCallbacksRef.current?.onStatus(status, detail);
-      },
-      onPose: (raw) => {
-        if (stale()) return;
-        poseCallbacksRef.current?.onPose(raw);
-      },
-    });
-    if (stale() || !poseClient.isReady || !streamRef.current || activeVisionModeRef.current !== 'pose') return;
-    poseClient.beginCapture(video, {
-      onStatus: (status, detail) => {
-        if (stale()) return;
-        poseCallbacksRef.current?.onStatus(status, detail);
-      },
-      onPose: (raw) => {
-        if (stale()) return;
-        poseCallbacksRef.current?.onPose(raw);
-      },
-    });
-  }, [isCurrentVisionActivation]);
+  const startPoseCapture = useCallback(
+    async (video: HTMLVideoElement, attempt: number, activation: number) => {
+      const stale = () => !isCurrentVisionActivation(attempt, activation, 'pose');
+      poseClientRef.current ??= new PoseClient();
+      const poseClient = poseClientRef.current;
+      await poseClient.init({
+        onStatus: (status, detail) => {
+          if (stale()) return;
+          poseCallbacksRef.current?.onStatus(status, detail);
+        },
+        onPose: (raw) => {
+          if (stale()) return;
+          poseCallbacksRef.current?.onPose(raw);
+        },
+      });
+      if (stale() || !poseClient.isReady || !streamRef.current || activeVisionModeRef.current !== 'pose') return;
+      poseClient.beginCapture(video, {
+        onStatus: (status, detail) => {
+          if (stale()) return;
+          poseCallbacksRef.current?.onStatus(status, detail);
+        },
+        onPose: (raw) => {
+          if (stale()) return;
+          poseCallbacksRef.current?.onPose(raw);
+        },
+      });
+    },
+    [isCurrentVisionActivation],
+  );
 
   // Menus use hand tracking; adaptive body calibration runs continuously during play.
   useEffect(() => {
@@ -530,7 +596,8 @@ export default function App({ exit }: { exit?: ReactNode }) {
     if (
       captureStartedRef.current?.cameraAttempt === attempt &&
       captureStartedRef.current.visionActivation === activation
-    ) return;
+    )
+      return;
     captureStartedRef.current = { cameraAttempt: attempt, visionActivation: activation };
 
     if (next === 'hand') {
@@ -561,7 +628,10 @@ export default function App({ exit }: { exit?: ReactNode }) {
           onStatus: (status, detail) => {
             if (!isCurrentVisionActivation(attempt, activation, 'hand')) return;
             setCameraStatus(detail);
-            if (status === 'error') { stopCamera(); setCameraStatus(detail); }
+            if (status === 'error') {
+              stopCamera();
+              setCameraStatus(detail);
+            }
           },
         });
       } else {
@@ -586,16 +656,25 @@ export default function App({ exit }: { exit?: ReactNode }) {
         // Pose inference runs below 20 poses a second, so frames past 30 are only decoded to be dropped.
         video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
       });
-      if (stale()) { stream.getTracks().forEach((track) => { track.stop(); }); return; }
+      if (stale()) {
+        stream.getTracks().forEach((track) => {
+          track.stop();
+        });
+        return;
+      }
       streamRef.current = stream;
       // A dead track stops delivering frames without any other signal, leaving the game on its last input.
       for (const track of stream.getVideoTracks()) {
-        track.addEventListener('ended', () => {
-          if (streamRef.current !== stream) return;
-          keepRecordingsRef.current();
-          stopCamera();
-          setCameraStatus('camera-disconnected');
-        }, { once: true });
+        track.addEventListener(
+          'ended',
+          () => {
+            if (streamRef.current !== stream) return;
+            keepRecordingsRef.current();
+            stopCamera();
+            setCameraStatus('camera-disconnected');
+          },
+          { once: true },
+        );
       }
       const video = videoRef.current;
       if (!video) throw new Error('Prévia da câmera não está disponível.');
@@ -632,8 +711,12 @@ export default function App({ exit }: { exit?: ReactNode }) {
     void startCamera();
   }, [startCamera]);
 
-  const onStrokeTravel = useCallback((travel: number) => { perceptionRef.current.setStrokeTravel(travel); }, []);
-  const onPunchTravel = useCallback((travel: number, hand?: Hand) => { perceptionRef.current.setPunchTravel(travel, hand); }, []);
+  const onStrokeTravel = useCallback((travel: number) => {
+    perceptionRef.current.setStrokeTravel(travel);
+  }, []);
+  const onPunchTravel = useCallback((travel: number, hand?: Hand) => {
+    perceptionRef.current.setPunchTravel(travel, hand);
+  }, []);
   const beginTennisDiagnosticsSession = useCallback(() => {
     perceptionRef.current.resetSwings();
     perceptionRef.current.resetSwingDiagnostics();
@@ -705,84 +788,199 @@ export default function App({ exit }: { exit?: ReactNode }) {
 
   const menu = inHandMenu(screen);
 
-  return <section
-    className="stage"
-    ref={stageRef}
-    tabIndex={-1}
-    aria-label={screen === 'play' ? tr('Área do jogo', 'Game area') : tr('Área principal', 'Main area')}
-  >
-    {screen === 'play' && <GameCanvas key={`${sport}-${goal}`} sport={sport} goal={goal} onEngine={onEngine} tracking={tracking} audio={audioRef.current} boxingSetup={boxingSetup} onBoxingSetup={setBoxingSetup} crossedPose={crossedPoseRef} onExit={exitGame} ironMan={ironResults ? { onComplete: finishIronStage } : undefined} onStrokeTravel={onStrokeTravel} onPunchTravel={onPunchTravel} onCheckpoint={sendSegment} onRunRestart={restartRun} onBoxingDiagnosticEvent={boxingTraceActive ? onBoxingDiagnosticEvent : undefined} />}
-    {screen === 'home' && (
-      <HomeMenu
-        exit={exit}
-        onPick={openGame}
-        onIronMan={() => { void audioRef.current.unlock(); go('ironman'); }}
-        handStore={handStore}
-        rotationGateRef={homeRotationGateRef}
-        carouselDebugRef={carouselDebugRef}
-        onMii={() => setScreen('mii')}
+  return (
+    <section
+      className="stage"
+      ref={stageRef}
+      tabIndex={-1}
+      aria-label={screen === 'play' ? tr('Área do jogo', 'Game area') : tr('Área principal', 'Main area')}
+    >
+      {screen === 'play' && (
+        <GameCanvas
+          key={`${sport}-${goal}`}
+          sport={sport}
+          goal={goal}
+          onEngine={onEngine}
+          tracking={tracking}
+          audio={audioRef.current}
+          boxingSetup={boxingSetup}
+          onBoxingSetup={setBoxingSetup}
+          crossedPose={crossedPoseRef}
+          onExit={exitGame}
+          ironMan={ironResults ? { onComplete: finishIronStage } : undefined}
+          onStrokeTravel={onStrokeTravel}
+          onPunchTravel={onPunchTravel}
+          onCheckpoint={sendSegment}
+          onRunRestart={restartRun}
+          onBoxingDiagnosticEvent={boxingTraceActive ? onBoxingDiagnosticEvent : undefined}
+        />
+      )}
+      {screen === 'home' && (
+        <HomeMenu
+          exit={exit}
+          onPick={openGame}
+          onIronMan={() => {
+            void audioRef.current.unlock();
+            go('ironman');
+          }}
+          handStore={handStore}
+          rotationGateRef={homeRotationGateRef}
+          carouselDebugRef={carouselDebugRef}
+          onMii={() => setScreen('mii')}
+        />
+      )}
+
+      {screen === 'mii' && <MiiCreator onClose={() => setScreen('home')} />}
+      {screen === 'lobby' && (
+        <GameLobby
+          sport={sport}
+          goal={goal}
+          onGoal={setGoal}
+          boxingSetup={boxingSetup}
+          onBoxingSetup={setBoxingSetup}
+          onPlay={() => {
+            play(sport, goal, false);
+            go('play');
+          }}
+          onBack={() => go('home')}
+        />
+      )}
+
+      {screen === 'ironman' && <IronManLobby onPlay={startIronMan} onBack={() => go('home')} />}
+
+      {screen === 'summary' && ironResults && (
+        <section className="menu iron-summary" aria-label={tr('Resumo do Iron Man', 'Iron Man summary')}>
+          <div className="iron-summary-card">
+            <span className="iron-eyebrow">Nevergear Sports</span>
+            <h1>{tr('Iron Man concluído!', 'Iron Man complete!')}</h1>
+            <p>{tr('Você completou as três modalidades.', 'You completed all three events.')}</p>
+            <ol>
+              {ironResults.map((result) => (
+                <li key={result.sport}>
+                  <strong>
+                    {result.sport === 'athletics'
+                      ? tr('Atletismo · 100 m', 'Athletics · 100 m')
+                      : result.sport === 'tennis'
+                        ? tr('Tênis', 'Tennis')
+                        : tr('Boxe', 'Boxing')}
+                  </strong>
+                  <span>{result.detail}</span>
+                </li>
+              ))}
+            </ol>
+            <button type="button" className="nevergear-btn" onClick={exitGame}>
+              {tr('Voltar ao menu', 'Return to menu')}
+            </button>
+          </div>
+        </section>
+      )}
+      {screen === 'play' && ironResults && (
+        <div className="iron-progress">
+          {tr('IRON MAN · ETAPA', 'IRON MAN · STAGE')} {ironResults.length + 1} {tr('DE', 'OF')} 3
+        </div>
+      )}
+      {screen === 'play' && headCut && (
+        <div className="framing-hint" role="alert">
+          {tr(
+            'Sua cabeça saiu do quadro · incline a câmera para cima ou afaste-se',
+            'Your head is out of frame · tilt the camera up or move farther away',
+          )}
+        </div>
+      )}
+      {screen === 'play' && keepPhotos && (
+        <div className="photo-notice">
+          {tr('● guardando fotos dos últimos 20 s · E salva', '● keeping photos from the last 20 s · press E to save')}
+        </div>
+      )}
+      {recordingPrompt && (
+        <div className="recording-prompt" role="status">
+          ●{' '}
+          {recordingPrompt.kind === 'starting'
+            ? tr('Gravando…', 'Recording…')
+            : `${recordingPrompt.prompt[lang]} · ${recordingPrompt.seconds}`}
+        </div>
+      )}
+
+      {pendingExports.length > 0 && (
+        <button type="button" className="dock-btn recovery-save" onClick={saveNextExport}>
+          {tr('Salvar o que foi gravado antes da queda', 'Save footage from before the disconnect')} (
+          {pendingExports.length})
+        </button>
+      )}
+
+      {screen === 'play' && (
+        <div className="hud-dock">
+          <button type="button" className="dock-btn" onClick={exitGame}>
+            {ironResults ? tr('‹ Sair do Iron Man', '‹ Leave Iron Man') : tr('‹ Menu', '‹ Menu')}
+          </button>
+          <button
+            type="button"
+            className="dock-btn round"
+            onClick={toggleMute}
+            title={muted ? tr('Áudio desligado', 'Audio off') : tr('Áudio ligado', 'Audio on')}
+          >
+            {muted ? '×' : '♫'}
+          </button>
+          {boxingTraceActive && sport === 'boxing' && (
+            <button
+              type="button"
+              className="dock-btn"
+              onClick={(event) => {
+                saveBoxingTrace();
+                // Pointer exports return focus to gameplay; keyboard activation keeps its visible button focus.
+                if (event.detail > 0) stageRef.current?.focus({ preventScroll: true });
+              }}
+              title={tr(
+                'Baixa localmente os últimos 20 s de eventos do boxe, sem poses ou fotos',
+                'Downloads the last 20 s of boxing events locally, without poses or photos',
+              )}
+            >
+              {tr('Salvar trace', 'Save trace')}
+            </button>
+          )}
+          {autoUpgradeOffered && (
+            <button
+              type="button"
+              className="dock-btn"
+              aria-pressed={autoUpgrade}
+              onClick={() => setAutoUpgrade((on) => !on)}
+              title={tr(
+                'Envia os pontos do corpo de cada rodada ou ponto para a IA do terminal',
+                "Sends each round's or point's body points to the terminal AI",
+              )}
+            >
+              {autoUpgrade
+                ? tr('● Auto aprimoramento', '● Auto improve')
+                : tr('○ Auto aprimoramento', '○ Auto improve')}
+            </button>
+          )}
+        </div>
+      )}
+
+      <HandCursor store={handStore} active={menu && cameraOn} onBack={handBack} />
+      {menu && cameraOn && <HandDebugOverlay store={handStore} carouselRef={carouselDebugRef} />}
+      {screen === 'play' && sport === 'tennis' && showSwingDebug && (
+        <SwingDebugOverlay
+          key={swingDebugSession?.startedAtPerformanceMs ?? 'unstarted'}
+          active={cameraOn}
+          readDiagnostics={readSwingDiagnostics}
+          readAdjudications={readTennisSwingDiagnostics}
+          session={swingDebugSession}
+        />
+      )}
+
+      <CameraPip
+        videoRef={videoRef}
+        canvasRef={overlayRef}
+        cameraOn={cameraOn}
+        status={cameraStatus}
+        tracking={tracking}
+        onStart={() => void startCamera()}
+        onStop={stopCamera}
       />
-    )}
-
-    {screen === 'mii' && <MiiCreator onClose={() => setScreen('home')} />}
-    {screen === 'lobby' && <GameLobby sport={sport} goal={goal} onGoal={setGoal} boxingSetup={boxingSetup} onBoxingSetup={setBoxingSetup} onPlay={() => { play(sport, goal, false); go('play'); }} onBack={() => go('home')} />}
-
-    {screen === 'ironman' && <IronManLobby onPlay={startIronMan} onBack={() => go('home')} />}
-
-    {screen === 'summary' && ironResults && <section className="menu iron-summary" aria-label={tr('Resumo do Iron Man', 'Iron Man summary')}>
-      <div className="iron-summary-card">
-        <span className="iron-eyebrow">Nevergear Sports</span>
-        <h1>{tr('Iron Man concluído!', 'Iron Man complete!')}</h1>
-        <p>{tr('Você completou as três modalidades.', 'You completed all three events.')}</p>
-        <ol>{ironResults.map((result) => <li key={result.sport}>
-          <strong>{result.sport === 'athletics' ? tr('Atletismo · 100 m', 'Athletics · 100 m') : result.sport === 'tennis' ? tr('Tênis', 'Tennis') : tr('Boxe', 'Boxing')}</strong>
-          <span>{result.detail}</span>
-        </li>)}</ol>
-        <button type="button" className="nevergear-btn" onClick={exitGame}>{tr('Voltar ao menu', 'Return to menu')}</button>
-      </div>
-    </section>}
-    {screen === 'play' && ironResults && <div className="iron-progress">{tr('IRON MAN · ETAPA', 'IRON MAN · STAGE')} {ironResults.length + 1} {tr('DE', 'OF')} 3</div>}
-    {screen === 'play' && headCut && <div className="framing-hint" role="alert">{tr('Sua cabeça saiu do quadro · incline a câmera para cima ou afaste-se', 'Your head is out of frame · tilt the camera up or move farther away')}</div>}
-    {screen === 'play' && keepPhotos && <div className="photo-notice">{tr('● guardando fotos dos últimos 20 s · E salva', '● keeping photos from the last 20 s · press E to save')}</div>}
-    {recordingPrompt && (
-      <div className="recording-prompt" role="status">
-        ● {recordingPrompt.kind === 'starting' ? tr('Gravando…', 'Recording…') : `${recordingPrompt.prompt[lang]} · ${recordingPrompt.seconds}`}
-      </div>
-    )}
-
-    {pendingExports.length > 0 && (
-      <button type="button" className="dock-btn recovery-save" onClick={saveNextExport}>
-        {tr('Salvar o que foi gravado antes da queda', 'Save footage from before the disconnect')} ({pendingExports.length})
-      </button>
-    )}
-
-    {screen === 'play' && <div className="hud-dock">
-      <button type="button" className="dock-btn" onClick={exitGame}>{ironResults ? tr('‹ Sair do Iron Man', '‹ Leave Iron Man') : tr('‹ Menu', '‹ Menu')}</button>
-      <button type="button" className="dock-btn round" onClick={toggleMute} title={muted ? tr('Áudio desligado', 'Audio off') : tr('Áudio ligado', 'Audio on')}>{muted ? '×' : '♫'}</button>
-      {boxingTraceActive && sport === 'boxing' && <button type="button" className="dock-btn" onClick={(event) => {
-        saveBoxingTrace();
-        // Pointer exports return focus to gameplay; keyboard activation keeps its visible button focus.
-        if (event.detail > 0) stageRef.current?.focus({ preventScroll: true });
-      }} title={tr('Baixa localmente os últimos 20 s de eventos do boxe, sem poses ou fotos', 'Downloads the last 20 s of boxing events locally, without poses or photos')}>{tr('Salvar trace', 'Save trace')}</button>}
-      {autoUpgradeOffered && <button type="button" className="dock-btn" aria-pressed={autoUpgrade} onClick={() => setAutoUpgrade((on) => !on)} title={tr('Envia os pontos do corpo de cada rodada ou ponto para a IA do terminal', "Sends each round's or point's body points to the terminal AI")}>{autoUpgrade ? tr('● Auto aprimoramento', '● Auto improve') : tr('○ Auto aprimoramento', '○ Auto improve')}</button>}
-    </div>}
-
-    <HandCursor store={handStore} active={menu && cameraOn} onBack={handBack} />
-    {menu && cameraOn && <HandDebugOverlay store={handStore} carouselRef={carouselDebugRef} />}
-    {screen === 'play' && sport === 'tennis' && showSwingDebug && <SwingDebugOverlay
-      key={swingDebugSession?.startedAtPerformanceMs ?? 'unstarted'}
-      active={cameraOn}
-      readDiagnostics={readSwingDiagnostics}
-      readAdjudications={readTennisSwingDiagnostics}
-      session={swingDebugSession}
-    />}
-
-    <CameraPip
-      videoRef={videoRef} canvasRef={overlayRef} cameraOn={cameraOn} status={cameraStatus} tracking={tracking}
-      onStart={() => void startCamera()} onStop={stopCamera}
-    />
-    {showPerf && <PerfMeter videoRef={videoRef} poseFrames={poseFramesRef} poseDelay={poseDelayRef} />}
-    {veil}
-    {splash && <NevergearSplash onDone={endSplash} />}
-  </section>;
+      {showPerf && <PerfMeter videoRef={videoRef} poseFrames={poseFramesRef} poseDelay={poseDelayRef} />}
+      {veil}
+      {splash && <NevergearSplash onDone={endSplash} />}
+    </section>
+  );
 }

@@ -192,15 +192,17 @@ export function adjudicateContact(query: AdjudicationQuery): ContactOutcome {
   const normalizedTiming = clampSigned(timingErrorMs / geo.timingSpanMs);
   const sideMirror = swing.side === 'forehand' ? 1 : -1;
   const measurement = swing.measurement;
-  const directionConfidence = measurement
-    && measurement.sampleCount >= 2
-    && Number.isFinite(measurement.direction.x)
-    && Number.isFinite(measurement.directionConfidence)
-    ? clamp01(measurement.directionConfidence)
-    : 0;
-  const gestureAim = directionConfidence > 0 && measurement
-    ? clampSigned((-sideMirror * measurement.direction.x) / GESTURE_FULL_AIM_TRAVEL_SW)
-    : 0;
+  const directionConfidence =
+    measurement &&
+    measurement.sampleCount >= 2 &&
+    Number.isFinite(measurement.direction.x) &&
+    Number.isFinite(measurement.directionConfidence)
+      ? clamp01(measurement.directionConfidence)
+      : 0;
+  const gestureAim =
+    directionConfidence > 0 && measurement
+      ? clampSigned((-sideMirror * measurement.direction.x) / GESTURE_FULL_AIM_TRAVEL_SW)
+      : 0;
   const disagreement = gestureAim * normalizedTiming < 0 ? Math.abs(normalizedTiming) : 0;
   const agreementWeight = clamp01(1 - GESTURE_DISAGREEMENT_FADE * disagreement);
   const gestureWeight = MAX_GESTURE_DIRECTION_WEIGHT * directionConfidence * agreementWeight;
@@ -219,23 +221,22 @@ export function adjudicateContact(query: AdjudicationQuery): ContactOutcome {
   const qualityCap = 0.7 + 0.3 * quality01;
   const power = quantizedSwingPower(swing.power01);
   const powerCap = movementCap * qualityCap * (smash ? 1.2 : 1);
-  const forwardSpeed =
-    geo.minForwardSpeed + (geo.maxForwardSpeed - geo.minForwardSpeed) * power.value01 * powerCap;
+  const forwardSpeed = geo.minForwardSpeed + (geo.maxForwardSpeed - geo.minForwardSpeed) * power.value01 * powerCap;
 
   // Depth follows pace: harder shots land deeper; flight time is imposed by the pace.
   const depthT = clamp01((forwardSpeed - geo.minForwardSpeed) / (geo.maxForwardSpeed - geo.minForwardSpeed));
   // Where the stroke finished shapes the arc: above the head lobs deep, below the chest skims the net.
   const height = strokeHeight(swing.contactY, swing.side);
-  const targetZ = height === 'high' ? geo.deepTargetZ : geo.shallowTargetZ + (geo.deepTargetZ - geo.shallowTargetZ) * depthT;
-  const flightTime = ((ballAtPeak.position.z - targetZ) / forwardSpeed) * (height === 'high' ? 1.5 : height === 'low' ? 0.85 : 1);
+  const targetZ =
+    height === 'high' ? geo.deepTargetZ : geo.shallowTargetZ + (geo.deepTargetZ - geo.shallowTargetZ) * depthT;
+  const flightTime =
+    ((ballAtPeak.position.z - targetZ) / forwardSpeed) * (height === 'high' ? 1.5 : height === 'low' ? 0.85 : 1);
 
   const clearance = height === 'high' ? 2.8 : height === 'low' ? 1.05 : 1.25;
-  const measuredVerticalArc = measurement
-    && directionConfidence > 0
-    && Number.isFinite(measurement.direction.y)
-    ? measurement.direction.y
-    : 0;
-  const spinSignal = Math.abs(measuredVerticalArc) >= SPIN_DIRECTION_THRESHOLD_SW ? measuredVerticalArc : swing.verticalSpeed / 3;
+  const measuredVerticalArc =
+    measurement && directionConfidence > 0 && Number.isFinite(measurement.direction.y) ? measurement.direction.y : 0;
+  const spinSignal =
+    Math.abs(measuredVerticalArc) >= SPIN_DIRECTION_THRESHOLD_SW ? measuredVerticalArc : swing.verticalSpeed / 3;
   const spin = spinSignal >= SPIN_DIRECTION_THRESHOLD_SW ? 1 : spinSignal <= -SPIN_DIRECTION_THRESHOLD_SW ? -1 : 0;
   const outgoing = solveOverNet(ballAtPeak.position, { x: aimX, z: targetZ }, flightTime, clearance, spin);
 

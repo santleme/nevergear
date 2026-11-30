@@ -14,12 +14,16 @@ const bundle = readdirSync(join(siteDir, 'dist/assets'))
   .join('\n');
 
 const titleOf = (path) => {
-  const line = readFileSync(path, 'utf8').split('\n').find((l) => l.startsWith('# '));
+  const line = readFileSync(path, 'utf8')
+    .split('\n')
+    .find((l) => l.startsWith('# '));
   return line ? line.slice(2).trim() : null;
 };
 
 const missing = [];
-const check = (name, haystack) => { if (!bundle.includes(haystack)) missing.push(name); };
+const check = (name, haystack) => {
+  if (!bundle.includes(haystack)) missing.push(name);
+};
 
 const pt = readdirSync(portugueseArticlesDir).filter((f) => /^\d\d-.*\.md$/.test(f));
 const en = readdirSync(join(siteDir, 'src/data/articles-en')).filter((f) => f.endsWith('.md'));

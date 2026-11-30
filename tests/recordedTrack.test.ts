@@ -13,7 +13,11 @@ const SCRIPT_MS = TRACK_RECORDING_SCRIPT.reduce((total, segment) => total + segm
 // Local, gitignored recordings: the scoreboard prints only when there is something to measure.
 // The one `corrida-GPU-…` scores low on running (26%) because of framing, not thresholds: the nose was
 // above the picture in 189 of its 297 running frames and the tracker lost the body (37 empty, 54 upside down).
-const recordings = import.meta.glob('./recordings/{corrida,erro}-*.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const recordings = import.meta.glob('./recordings/{corrida,erro}-*.json', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
 
 /**
  * Floors per recording, a little under what the detector scored when they were set: percent of frames
@@ -26,7 +30,9 @@ const recordings = import.meta.glob('./recordings/{corrida,erro}-*.json', { quer
  * the movement. Only clips someone has checked as arm movement with no running are listed here.
  */
 const ARMS_ONLY_CLIPS = ['erro-CPU-1795803374564'];
-const armsOnlyClips = Object.entries(recordings).filter(([path]) => ARMS_ONLY_CLIPS.some((clip) => path.endsWith(`/${clip}.json`)));
+const armsOnlyClips = Object.entries(recordings).filter(([path]) =>
+  ARMS_ONLY_CLIPS.some((clip) => path.endsWith(`/${clip}.json`)),
+);
 /**
  * Clips someone has checked as real running attempts, however flat the jog: the bar must fill
  * through them. Floors are wide because the clips mix starting, stopping and frame-rate noise —
@@ -41,9 +47,18 @@ const RUNNING_CLIPS: Record<string, { peak: number; mean: number; effortFrames: 
   // the fix they read 0.67, and the whole clip: peak 0.87 / mean 0.32 / 62% of frames.
   'erro-CPU-1795816707547': { peak: 0.5, mean: 0.15, effortFrames: 0.45, tailMean: 0.3 },
 };
-const runningClips = Object.entries(recordings).filter(([path]) => Object.keys(RUNNING_CLIPS).some((clip) => path.endsWith(`/${clip}.json`)));
+const runningClips = Object.entries(recordings).filter(([path]) =>
+  Object.keys(RUNNING_CLIPS).some((clip) => path.endsWith(`/${clip}.json`)),
+);
 
-interface Floor { run: number; arms: number; side: number; stop: number; runJump?: number; walk?: number }
+interface Floor {
+  run: number;
+  arms: number;
+  side: number;
+  stop: number;
+  runJump?: number;
+  walk?: number;
+}
 const FLOORS: Record<string, Floor> = {
   'corrida-CPU-1795731825430': { run: 85, arms: 3, side: 20, stop: 12 },
   'corrida-CPU-1795734053676': { run: 95, arms: 3, side: 5, stop: 5 },
@@ -63,7 +78,11 @@ describe('recording script and replay', () => {
       script: TRACK_RECORDING_SCRIPT,
       scriptIdentity: RECORDING_SCRIPT_IDENTITIES.track,
     });
-    const frame = (timestampMs: number): RecordedPoseFrame => ({ snapshot: pose(timestampMs), receivedAtMs: timestampMs + 60, avatarPose: null });
+    const frame = (timestampMs: number): RecordedPoseFrame => ({
+      snapshot: pose(timestampMs),
+      receivedAtMs: timestampMs + 60,
+      avatarPose: null,
+    });
     for (let time = 5000; time < 5000 + SCRIPT_MS; time += 100) expect(recorder.push(frame(time))).toBeDefined();
     expect(recorder.push(frame(5000 + SCRIPT_MS))).toBeUndefined();
     expect(recorder.frameCount).toBe(SCRIPT_MS / 100);
@@ -116,7 +135,11 @@ describe.skipIf(Object.keys(recordings).length === 0)('scoreboard for real recor
     const pipeline = new ActionPipeline();
     const calibrator = new AdaptiveCalibrator();
     let profile: CalibrationProfile | undefined;
-    let peak = 0, sum = 0, withEffort = 0, tailSum = 0, tailN = 0;
+    let peak = 0,
+      sum = 0,
+      withEffort = 0,
+      tailSum = 0,
+      tailN = 0;
     const first = frames[0]!.timestampMs;
     const endS = (frames.at(-1)!.timestampMs - first) / 1000;
     for (const snapshot of frames) {
@@ -125,7 +148,10 @@ describe.skipIf(Object.keys(recordings).length === 0)('scoreboard for real recor
       peak = Math.max(peak, effort);
       sum += effort;
       if (effort > 0.01) withEffort++;
-      if ((snapshot.timestampMs - first) / 1000 >= endS - 4) { tailSum += effort; tailN++; }
+      if ((snapshot.timestampMs - first) / 1000 >= endS - 4) {
+        tailSum += effort;
+        tailN++;
+      }
     }
     const floor = RUNNING_CLIPS[Object.keys(RUNNING_CLIPS).find((clip) => _name.endsWith(`/${clip}.json`))!]!;
     expect(peak, 'running barely registered').toBeGreaterThanOrEqual(floor.peak);
@@ -133,7 +159,10 @@ describe.skipIf(Object.keys(recordings).length === 0)('scoreboard for real recor
     expect(withEffort / frames.length, 'the fill was intermittent').toBeGreaterThanOrEqual(floor.effortFrames);
     // A run that dies while the player is still going barely moves its global averages: the tail
     // is where the death shows.
-    if (floor.tailMean !== undefined) expect(tailSum / tailN, 'the fill died while the player was still running').toBeGreaterThanOrEqual(floor.tailMean);
+    if (floor.tailMean !== undefined)
+      expect(tailSum / tailN, 'the fill died while the player was still running').toBeGreaterThanOrEqual(
+        floor.tailMean,
+      );
   });
 
   it.each(Object.entries(recordings))('%s', (name, raw) => {
@@ -156,11 +185,13 @@ describe.skipIf(Object.keys(recordings).length === 0)('scoreboard for real recor
     // body's weight, and the gate needs both. Broken-framing clips (floor.run below 50) cannot
     // score run effort because the tracker loses the body.
     expect(summary.armsEffort, 'arms alone fed the race effort').toBeLessThanOrEqual(0.03);
-    if (floor.run >= 50) expect(summary.runEffort, 'running no longer feeds the race effort').toBeGreaterThanOrEqual(0.1);
+    if (floor.run >= 50)
+      expect(summary.runEffort, 'running no longer feeds the race effort').toBeGreaterThanOrEqual(0.1);
     expect(summary.side, 'changing lanes moved the runner').toBeLessThanOrEqual(floor.side);
     expect(summary.stop, 'the runner kept going after the stop').toBeLessThanOrEqual(floor.stop);
     expect(summary.run, 'running was missed').toBeGreaterThanOrEqual(floor.run);
     if (floor.walk !== undefined) expect(summary.walk, 'walking was missed').toBeGreaterThanOrEqual(floor.walk);
-    if (floor.runJump !== undefined) expect(summary.runJump, 'running was lost around jumps').toBeGreaterThanOrEqual(floor.runJump);
+    if (floor.runJump !== undefined)
+      expect(summary.runJump, 'running was lost around jumps').toBeGreaterThanOrEqual(floor.runJump);
   });
 });

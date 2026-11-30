@@ -19,9 +19,17 @@ export interface MiiRunner {
   animate(stridePhase: number, speed01: number, lean: number, celebration01?: number, measuredForm?: RunnerForm): void;
 }
 
-interface RunnerStyle { accent: number; shoes: number; stride: number; }
+interface RunnerStyle {
+  accent: number;
+  shoes: number;
+  stride: number;
+}
 
-export function createMiiRunner(shirtColor = 0xffffff, face: MiiFaceSpec = DEFAULT_MII_FACE_SPEC, style: RunnerStyle = { accent: 0x2f9be8, shoes: 0xff8a2a, stride: 1 }): MiiRunner {
+export function createMiiRunner(
+  shirtColor = 0xffffff,
+  face: MiiFaceSpec = DEFAULT_MII_FACE_SPEC,
+  style: RunnerStyle = { accent: 0x2f9be8, shoes: 0xff8a2a, stride: 1 },
+): MiiRunner {
   const { accent } = style;
   const skin = SKIN_PALETTE[face.skin];
   const root = new THREE.Group();
@@ -66,7 +74,11 @@ export function createMiiRunner(shirtColor = 0xffffff, face: MiiFaceSpec = DEFAU
   part(createMiiNoseGeometry(face), skin, 2.04, body);
   // The headband follows wider head shapes so the head does not clip through the cap.
   const [headX, , headZ] = miiHeadScale(face);
-  const band = new THREE.CylinderGeometry(0.41, 0.41, 0.11, 24, 1, true).scale(Math.max(1, headX), 1, Math.max(1, headZ));
+  const band = new THREE.CylinderGeometry(0.41, 0.41, 0.11, 24, 1, true).scale(
+    Math.max(1, headX),
+    1,
+    Math.max(1, headZ),
+  );
   part(band, accent, 2.2, body);
   // Curved brim: a flat sector of a disc centred on the head, pointing forwards (-Z).
   part(new THREE.CylinderGeometry(0.62, 0.62, 0.035, 24, 1, false, Math.PI * 0.74, Math.PI * 0.52), accent, 2.16, body);
@@ -106,7 +118,8 @@ export function createMiiRunner(shirtColor = 0xffffff, face: MiiFaceSpec = DEFAU
     facePatch,
     animate(stridePhase, speed01, lean, celebration01 = 0, measuredForm?: RunnerForm) {
       const effort = Math.min(1, speed01 * 1.4);
-      const channelVisible = (channel: 'torso01' | 'arms01' | 'legs01') => (measuredForm?.visibility?.[channel] ?? 1) >= 0.5;
+      const channelVisible = (channel: 'torso01' | 'arms01' | 'legs01') =>
+        (measuredForm?.visibility?.[channel] ?? 1) >= 0.5;
       const legsMeasured = measuredForm && channelVisible('legs01');
       const armsMeasured = measuredForm && channelVisible('arms01');
       const torsoMeasured = measuredForm && channelVisible('torso01');

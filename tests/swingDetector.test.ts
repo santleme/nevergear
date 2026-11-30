@@ -5,12 +5,18 @@ import { pose, rotateWorldYaw } from './fixtures/syntheticPose';
 type Key = 'wristLateral' | 'leftWristLateral';
 
 /** Wrist positions (world units, 0.4 = one shoulder width) at 33 ms per frame. */
-function run(positions: number[], key: Key = 'wristLateral', detector = new SwingDetector(key === 'wristLateral' ? 'right' : 'left')) {
+function run(
+  positions: number[],
+  key: Key = 'wristLateral',
+  detector = new SwingDetector(key === 'wristLateral' ? 'right' : 'left'),
+) {
   return positions.map((value, frame) => detector.update(pose(frame * 33, { [key]: value })));
 }
 
-const strokes = (outputs: (SwingOutput | undefined)[]) => outputs.flatMap((output) => (output?.kind === 'confirmed' ? [output] : []));
-const ramp = (from: number, to: number, frames: number) => Array.from({ length: frames }, (_, i) => from + ((to - from) * (i + 1)) / frames);
+const strokes = (outputs: (SwingOutput | undefined)[]) =>
+  outputs.flatMap((output) => (output?.kind === 'confirmed' ? [output] : []));
+const ramp = (from: number, to: number, frames: number) =>
+  Array.from({ length: frames }, (_, i) => from + ((to - from) * (i + 1)) / frames);
 const rest = (value: number) => Array<number>(8).fill(value);
 // Several shoulder widths in 165 ms.
 const fast = (from: number, to: number) => [...rest(from), ...ramp(from, to, 5), ...rest(to)];
@@ -18,7 +24,9 @@ const fast = (from: number, to: number) => [...rest(from), ...ramp(from, to, 5),
 describe('swing detector', () => {
   it('announces the onset before confirming one stroke', () => {
     const outputs = run(fast(0.5, -0.5));
-    expect(outputs.findIndex((o) => o?.kind === 'onset')).toBeLessThan(outputs.findIndex((o) => o?.kind === 'confirmed'));
+    expect(outputs.findIndex((o) => o?.kind === 'onset')).toBeLessThan(
+      outputs.findIndex((o) => o?.kind === 'confirmed'),
+    );
     expect(outputs.filter((o) => o?.kind === 'onset')).toHaveLength(1);
     expect(strokes(outputs)).toHaveLength(1);
   });
@@ -35,7 +43,13 @@ describe('swing detector', () => {
   });
 
   it('reads two strokes with a slow return between them', () => {
-    const outputs = run([...rest(0.5), ...ramp(0.5, -0.5, 5), ...ramp(-0.5, 0.5, 70), ...ramp(0.5, -0.5, 5), ...rest(-0.5)]);
+    const outputs = run([
+      ...rest(0.5),
+      ...ramp(0.5, -0.5, 5),
+      ...ramp(-0.5, 0.5, 70),
+      ...ramp(0.5, -0.5, 5),
+      ...rest(-0.5),
+    ]);
     expect(strokes(outputs).map((s) => s.side)).toEqual(['forehand', 'forehand']);
   });
 
@@ -51,10 +65,12 @@ describe('swing detector', () => {
     // 1.5 shoulder widths sideways; the rise adds 1.5 more.
     const stroke = (rise: number) => {
       const detector = new SwingDetector('right');
-      return strokes(Array.from({ length: 20 }, (_, i) => {
-        const t = Math.min(1, Math.max(0, (i - 7) / 6));
-        return detector.update(pose(i * 33, { wristLateral: 0.1 - 0.21 * t, wristVertical: rise * t }));
-      })).length;
+      return strokes(
+        Array.from({ length: 20 }, (_, i) => {
+          const t = Math.min(1, Math.max(0, (i - 7) / 6));
+          return detector.update(pose(i * 33, { wristLateral: 0.1 - 0.21 * t, wristVertical: rise * t }));
+        }),
+      ).length;
     };
     expect(stroke(0.6)).toBe(1);
     expect(stroke(0)).toBe(0);
@@ -63,7 +79,9 @@ describe('swing detector', () => {
 
   it('keeps a stroke through one blurred frame in the middle of it', () => {
     const detector = new SwingDetector('right');
-    const outputs = fast(0.5, -0.5).map((value, frame) => detector.update(pose(frame * 33, { wristLateral: value, hiddenLandmarks: frame === 10 ? [16] : [] })));
+    const outputs = fast(0.5, -0.5).map((value, frame) =>
+      detector.update(pose(frame * 33, { wristLateral: value, hiddenLandmarks: frame === 10 ? [16] : [] })),
+    );
     expect(strokes(outputs)).toMatchObject([{ side: 'forehand' }]);
   });
 
@@ -71,7 +89,8 @@ describe('swing detector', () => {
     const detector = new SwingDetector('right');
     detector.update(pose(0, { wristLateral: 0.5 }));
     expect(detector.update(pose(3000, { wristLateral: -0.5 }))).toBeUndefined();
-    for (let time = 3033; time <= 3400; time += 33) expect(detector.update(pose(time, { wristLateral: -0.5, hiddenLandmarks: [16] }))).toBeUndefined();
+    for (let time = 3033; time <= 3400; time += 33)
+      expect(detector.update(pose(time, { wristLateral: -0.5, hiddenLandmarks: [16] }))).toBeUndefined();
     expect(detector.update(pose(3433, { wristLateral: 0.5 }))).toBeUndefined();
   });
 
@@ -102,9 +121,9 @@ describe('swing detector', () => {
   it('keeps the lateral gesture signal stable when the torso turns in world space', () => {
     const measure = (yaw: number) => {
       const detector = new SwingDetector('right');
-      const outputs = fast(0.5, -0.5).map((value, frame) => (
-        detector.update(rotateWorldYaw(pose(frame * 33, { wristLateral: value, wristDepth: 0.2 }), yaw))
-      ));
+      const outputs = fast(0.5, -0.5).map((value, frame) =>
+        detector.update(rotateWorldYaw(pose(frame * 33, { wristLateral: value, wristDepth: 0.2 }), yaw)),
+      );
       return strokes(outputs)[0]!.measurement.direction.x;
     };
 

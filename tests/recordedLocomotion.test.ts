@@ -4,7 +4,11 @@ import { AdaptiveCalibrator } from '../src/cv/adaptiveCalibrator';
 import type { CalibrationProfile } from '../src/cv/protocol';
 import { ActionPipeline } from '../src/kinematics/actionPipeline';
 
-const recordings = import.meta.glob('./recordings/erro-CPU-*.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const recordings = import.meta.glob('./recordings/erro-CPU-*.json', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
 
 function recordingNamed(name: string): string | undefined {
   return Object.entries(recordings).find(([path]) => path.endsWith(`/${name}.json`))?.[1];
@@ -49,7 +53,9 @@ describe.skipIf(Object.keys(recordings).length === 0)('recorded locomotion caden
     const runCoverage = readings.filter((reading) => reading.gait === 'run').length / readings.length;
 
     expect(cadenceCoverage, 'cadence was present for too little of the hard-running clip').toBeGreaterThanOrEqual(0.5);
-    expect(runCoverage, 'the run state was present for too little of the hard-running clip').toBeGreaterThanOrEqual(0.45);
+    expect(runCoverage, 'the run state was present for too little of the hard-running clip').toBeGreaterThanOrEqual(
+      0.45,
+    );
     expect(meanIntensity, 'hard running still reads as weak intermittent locomotion').toBeGreaterThanOrEqual(0.35);
     expect(
       longestZeroCadenceGapMs(readings),
@@ -62,7 +68,13 @@ describe.skipIf(Object.keys(recordings).length === 0)('recorded locomotion caden
     expect(raw, 'the arm-only negative-control recording is missing').toBeDefined();
     const readings = replay(raw!);
 
-    expect(readings.some((reading) => reading.gait === 'run'), 'arm anti-phase alone proved running').toBe(false);
-    expect(Math.max(...readings.map((reading) => reading.intensity01)), 'arm anti-phase alone produced locomotion intensity').toBe(0);
+    expect(
+      readings.some((reading) => reading.gait === 'run'),
+      'arm anti-phase alone proved running',
+    ).toBe(false);
+    expect(
+      Math.max(...readings.map((reading) => reading.intensity01)),
+      'arm anti-phase alone produced locomotion intensity',
+    ).toBe(0);
   });
 });

@@ -4,7 +4,12 @@ import { pose } from './fixtures/syntheticPose';
 
 const withShoulderX = (time: number, left: number, right: number) => {
   const base = pose(time);
-  return { ...base, landmarks: base.landmarks.map((point, index) => (index === 11 ? { ...point, x: left } : index === 12 ? { ...point, x: right } : point)) };
+  return {
+    ...base,
+    landmarks: base.landmarks.map((point, index) =>
+      index === 11 ? { ...point, x: left } : index === 12 ? { ...point, x: right } : point,
+    ),
+  };
 };
 
 describe('TorsoVerticalChannel', () => {
@@ -24,7 +29,7 @@ describe('TorsoVerticalChannel', () => {
     for (let time = 0; time <= 1000; time += 33) channel.update(pose(time));
     expect(channel.update(withShoulderX(1033, 0.5, 0.505))).toBeUndefined();
     expect(channel.update(pose(1066))).toBeDefined();
-    let last: ReturnType<TorsoVerticalChannel["update"]>;
+    let last: ReturnType<TorsoVerticalChannel['update']>;
     for (let time = 1100; time <= 1700; time += 33) last = channel.update(withShoulderX(time, 0.48, 0.52));
     expect(last).toBeDefined();
   });

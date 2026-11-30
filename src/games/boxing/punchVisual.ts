@@ -76,8 +76,12 @@ export class PunchVisual {
     return missed;
   }
 
-  age(hand: Hand): number { return this.gloves[hand].ageS; }
-  held(hand: Hand): boolean { return this.gloves[hand].waitS !== undefined; }
+  age(hand: Hand): number {
+    return this.gloves[hand].ageS;
+  }
+  held(hand: Hand): boolean {
+    return this.gloves[hand].waitS !== undefined;
+  }
 
   /** The glove the screen should show, if any is out. */
   get active(): Hand | undefined {
@@ -89,5 +93,7 @@ export class PunchVisual {
     return Object.values(this.gloves).some((glove) => glove.sinceThrownS < PUNCH_ANIM_S);
   }
 
-  reset(): void { this.gloves = { left: resting(), right: resting() }; }
+  reset(): void {
+    this.gloves = { left: resting(), right: resting() };
+  }
 }

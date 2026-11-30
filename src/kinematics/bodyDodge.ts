@@ -24,7 +24,11 @@ export const BODY_DODGE = {
   warmupMs: 600,
 } as const;
 
-interface Reading { lean?: number; headY: number; width: number }
+interface Reading {
+  lean?: number;
+  headY: number;
+  width: number;
+}
 
 /** The shoulders are in view but the hips are not, so a sideways lean cannot be read. */
 export function hipsHidden(snapshot: PoseSnapshot): boolean {
@@ -62,7 +66,9 @@ export class BodyDodgeDetector {
   private partial = { lean: 0, drop01: 0 };
 
   /** How far into each dodge the body is, for drawing it; zero while nothing can be read. */
-  get progress(): Readonly<{ lean: number; drop01: number }> { return this.partial; }
+  get progress(): Readonly<{ lean: number; drop01: number }> {
+    return this.partial;
+  }
 
   reset(): void {
     this.rest = this.seenAtMs = this.activeSinceMs = undefined;

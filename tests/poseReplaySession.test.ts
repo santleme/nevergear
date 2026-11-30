@@ -52,8 +52,12 @@ describe('pose replay worker session', () => {
     if (firstFrame?.type !== 'FRAME') throw new Error('Expected a frame request.');
     worker.emit({ type: 'FALLBACK', from: 'GPU', to: 'CPU', reason: 'GPU context lost' });
     worker.emit({
-      type: 'ERROR', stage: 'detect', fatal: false, requestId: firstFrame.requestId,
-      captureEpoch: firstFrame.captureEpoch, message: 'GPU failed; next frame will use CPU.',
+      type: 'ERROR',
+      stage: 'detect',
+      fatal: false,
+      requestId: firstFrame.requestId,
+      captureEpoch: firstFrame.captureEpoch,
+      message: 'GPU failed; next frame will use CPU.',
     });
     await expect(firstSample).resolves.toBeUndefined();
     expect(session.delegate).toBe('CPU');
@@ -64,8 +68,14 @@ describe('pose replay worker session', () => {
     expect(nextFrame?.type).toBe('FRAME');
     if (nextFrame?.type !== 'FRAME') throw new Error('Expected a frame request.');
     const poseReply: WorkerReply = {
-      type: 'POSE', requestId: nextFrame.requestId, captureEpoch: nextFrame.captureEpoch,
-      timestampMs: 100, landmarks: [], worldLandmarks: [], frameWidth: 1280, frameHeight: 720,
+      type: 'POSE',
+      requestId: nextFrame.requestId,
+      captureEpoch: nextFrame.captureEpoch,
+      timestampMs: 100,
+      landmarks: [],
+      worldLandmarks: [],
+      frameWidth: 1280,
+      frameHeight: 720,
     };
     worker.emit(poseReply);
     await expect(nextSample).resolves.toEqual(poseReply);
@@ -84,8 +94,14 @@ describe('pose replay worker session', () => {
       const frame = worker.messages.filter((message) => message.type === 'FRAME').at(-1);
       if (frame?.type !== 'FRAME') throw new Error('Expected a frame request.');
       worker.emit({
-        type: 'POSE', requestId: frame.requestId, captureEpoch: frame.captureEpoch,
-        timestampMs, landmarks: [], worldLandmarks: [], frameWidth: 640, frameHeight: 360,
+        type: 'POSE',
+        requestId: frame.requestId,
+        captureEpoch: frame.captureEpoch,
+        timestampMs,
+        landmarks: [],
+        worldLandmarks: [],
+        frameWidth: 640,
+        frameHeight: 360,
       });
       await expect(sample).resolves.toBeDefined();
     };
@@ -114,8 +130,14 @@ describe('pose replay worker session', () => {
     const frame = worker.messages.filter((message) => message.type === 'FRAME').at(-1);
     if (frame?.type !== 'FRAME') throw new Error('Expected a frame request.');
     worker.emit({
-      type: 'POSE', requestId: frame.requestId, captureEpoch: frame.captureEpoch,
-      timestampMs: 0, landmarks: [], worldLandmarks: [], frameWidth: 640, frameHeight: 360,
+      type: 'POSE',
+      requestId: frame.requestId,
+      captureEpoch: frame.captureEpoch,
+      timestampMs: 0,
+      landmarks: [],
+      worldLandmarks: [],
+      frameWidth: 640,
+      frameHeight: 360,
     });
     await expect(sample).resolves.toBeDefined();
 
@@ -139,8 +161,12 @@ describe('pose replay worker session', () => {
     const frame = worker.messages.filter((message) => message.type === 'FRAME').at(-1);
     if (frame?.type !== 'FRAME') throw new Error('Expected a frame request.');
     worker.emit({
-      type: 'ERROR', stage: 'detect', fatal: true, requestId: frame.requestId,
-      captureEpoch: frame.captureEpoch, message: 'GPU and CPU inference failed.',
+      type: 'ERROR',
+      stage: 'detect',
+      fatal: true,
+      requestId: frame.requestId,
+      captureEpoch: frame.captureEpoch,
+      message: 'GPU and CPU inference failed.',
     });
 
     await expect(sample).rejects.toThrow('GPU and CPU inference failed.');

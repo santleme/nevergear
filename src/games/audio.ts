@@ -1,4 +1,3 @@
-
 function clamp01(value: number): number {
   if (Number.isNaN(value)) return 0;
   return Math.min(1, Math.max(0, value));
@@ -21,7 +20,6 @@ export class ProceduralAudio {
   private noiseBuffers = new WeakMap<AudioContext, AudioBuffer>();
   /** Long enough for the longest cue (a 1.2 s crowd swell) plus the start offset. */
   private readonly noiseLengthS = 2;
-
 
   async unlock(): Promise<void> {
     try {
@@ -53,7 +51,8 @@ export class ProceduralAudio {
     gain.gain.exponentialRampToValueAtTime(0.18 + amount * 0.2, now + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
     osc.connect(gain).connect(output ?? this.context.destination);
-    osc.start(now); osc.stop(now + 0.17);
+    osc.start(now);
+    osc.stop(now + 0.17);
   }
 
   /** Racket on ball: a bright click of strings over the body of the hit. */
@@ -88,7 +87,9 @@ export class ProceduralAudio {
     }
   }
 
-  jump(): void { this.hit(0.25); }
+  jump(): void {
+    this.hit(0.25);
+  }
 
   step(side: 'left' | 'right'): void {
     if (!this.context || this.muted) return;
@@ -102,7 +103,8 @@ export class ProceduralAudio {
     gain.gain.exponentialRampToValueAtTime(0.055, now + 0.006);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
     osc.connect(gain).connect(this.context.destination);
-    osc.start(now); osc.stop(now + 0.1);
+    osc.start(now);
+    osc.stop(now + 0.1);
   }
 
   bounce(intensity = 0.5, pan = 0): void {
@@ -111,7 +113,14 @@ export class ProceduralAudio {
     const amount = Math.max(0, Math.min(1, intensity));
     this.tone(88 + amount * 32, 0.07, 0.06 + amount * 0.05, 'sine', 0, output);
     // The scuff of the court under the thump.
-    this.noiseBurst({ type: 'bandpass', frequency: 1100, peak: 0.04 + amount * 0.08, attack: 0.001, duration: 0.022, output });
+    this.noiseBurst({
+      type: 'bandpass',
+      frequency: 1100,
+      peak: 0.04 + amount * 0.08,
+      attack: 0.001,
+      duration: 0.022,
+      output,
+    });
   }
 
   success(intensity = 1): void {
@@ -284,7 +293,14 @@ export class ProceduralAudio {
     });
   }
 
-  private tone(frequency: number, duration: number, volume: number, type: OscillatorType, delay = 0, output?: AudioNode): void {
+  private tone(
+    frequency: number,
+    duration: number,
+    volume: number,
+    type: OscillatorType,
+    delay = 0,
+    output?: AudioNode,
+  ): void {
     if (!this.context || this.muted) return;
     const startAt = this.context.currentTime + delay;
     const oscillator = this.context.createOscillator();

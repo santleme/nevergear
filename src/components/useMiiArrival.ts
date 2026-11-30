@@ -3,7 +3,8 @@ import { type RefObject, useEffect, useState } from 'react';
 // One welcome per page load: scrolling or navigating back shows the finished scene.
 let welcomed = false;
 
-const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const reducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** `staged` is false when the scene should simply be shown; `arrived` starts the entrance. */
 export function useMiiArrival(section: RefObject<HTMLElement | null>) {

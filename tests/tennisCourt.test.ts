@@ -1,5 +1,12 @@
 import { expect, it } from 'vitest';
-import { BASELINE_Z, COURT_HALF_WIDTH, groundImpact, legalLanding, LINE_WIDTH, serviceSide } from '../src/games/tennis/court';
+import {
+  BASELINE_Z,
+  COURT_HALF_WIDTH,
+  groundImpact,
+  legalLanding,
+  LINE_WIDTH,
+  serviceSide,
+} from '../src/games/tennis/court';
 import { createBall } from '../src/games/tennis/ballistics';
 
 it('counts the painted line but rejects the doubles alley and the wrong half', () => {

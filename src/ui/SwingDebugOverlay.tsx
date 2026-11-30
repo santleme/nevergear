@@ -45,12 +45,32 @@ function vectorText(vector: { x: number; y: number; z: number } | undefined): st
 function adjudicationText(record: SwingAdjudicationRecord, lang: 'pt' | 'en'): string {
   if (record.result === 'contact') {
     const direction = record.direction;
-    const directionText = lang === 'pt'
-      ? direction === 'cross' ? 'cruzada' : direction === 'line' ? 'paralela' : direction === 'serve' ? 'saque' : direction === 'center' ? 'centro' : '—'
-      : direction ?? '—';
-    const bandText = record.powerBand === 'light' ? (lang === 'pt' ? 'leve' : 'light')
-      : record.powerBand === 'medium' ? (lang === 'pt' ? 'média' : 'medium')
-        : record.powerBand === 'strong' ? (lang === 'pt' ? 'forte' : 'strong') : '—';
+    const directionText =
+      lang === 'pt'
+        ? direction === 'cross'
+          ? 'cruzada'
+          : direction === 'line'
+            ? 'paralela'
+            : direction === 'serve'
+              ? 'saque'
+              : direction === 'center'
+                ? 'centro'
+                : '—'
+        : (direction ?? '—');
+    const bandText =
+      record.powerBand === 'light'
+        ? lang === 'pt'
+          ? 'leve'
+          : 'light'
+        : record.powerBand === 'medium'
+          ? lang === 'pt'
+            ? 'média'
+            : 'medium'
+          : record.powerBand === 'strong'
+            ? lang === 'pt'
+              ? 'forte'
+              : 'strong'
+            : '—';
     return `${lang === 'pt' ? 'contato' : 'contact'} · ${directionText} · ${bandText} · spin ${record.spin ?? '—'}`;
   }
   if (record.result === 'whiff') {
@@ -133,68 +153,116 @@ export function SwingDebugOverlay({ active, readDiagnostics, readAdjudications, 
   const recent = diagnostics.recent.slice(-6).reverse();
   const adjudicationsByEventId = new Map(adjudications.recent.map((record) => [record.eventId, record]));
   const recentAdjudications = adjudications.recent.slice(-4).reverse();
-  return <aside className="swing-debug" aria-label={tr('Diagnóstico dos swings', 'Swing diagnostics')}>
-    <header>
-      <strong>{tr('Diagnóstico do tênis', 'Tennis diagnostics')}</strong>
-      <span>{tr('sessão atual', 'current session')}</span>
-    </header>
-    <dl>
-      <dt>{tr('confirmados', 'confirmed')}</dt><dd>{diagnostics.confirmed}</dd>
-      <dt>{tr('enviados ao jogo', 'sent to game')}</dt><dd>{diagnostics.emitted}</dd>
-      <dt>{tr('rejeitados pelo intervalo', 'rejected by refractory')}</dt><dd>{diagnostics.suppressedByRefractory}</dd>
-      <dt>{tr('rejeitados pela arbitragem', 'rejected by arbitration')}</dt><dd>{diagnostics.suppressedByArbitration}</dd>
-      <dt>{tr('perda de tracking / escala', 'tracking / scale loss')}</dt>
-      <dd>{diagnostics.droppedByTrackingLoss} / {diagnostics.droppedByCalibration}</dd>
-      <dt>{tr('janelas abortadas', 'aborted windows')}</dt>
-      <dd>{diagnostics.pendingAbortedByTrackingLoss} / {diagnostics.pendingAbortedByCalibration}</dd>
-      <dt>{tr('recebidos pelo jogo (pose + tutorial)', 'received by game (pose + tutorial)')}</dt>
-      <dd>{adjudications.handledPipelineEvents}</dd>
-      <dt>{tr('pose / tutorial', 'pose / tutorial')}</dt>
-      <dd>{adjudications.received} / {adjudications.tutorials}</dd>
-      <dt>{tr('assistências de braço', 'arm assists')}</dt><dd>{adjudications.armAssists}</dd>
-      <dt>{tr('contato / whiff / ignorado · pose', 'contact / whiff / ignored · pose')}</dt>
-      <dd>{adjudications.contacts} / {adjudications.whiffs} / {adjudications.ignored}</dd>
-      <dt>{tr('contato / whiff / ignorado · assistência', 'contact / whiff / ignored · assist')}</dt>
-      <dd>{adjudications.armAssistContacts} / {adjudications.armAssistWhiffs} / {adjudications.armAssistIgnored}</dd>
-    </dl>
-    <strong className="swing-debug-recent-title">{tr('últimos candidatos confirmados', 'latest confirmed candidates')}</strong>
-    {recent.length > 0 ? <ol>
-      {recent.map((record) => <li key={record.id}>
-        <span>
-          {session ? `+${((record.peakTimestampMs - session.startedAtPerformanceMs) / 1000).toFixed(1)}s · ` : ''}
-          {handText(record.hand, lang)} · {record.side} · {dispositionText(record.disposition, lang)}
-          {record.eventId === undefined ? '' : ` #${record.eventId}`}
-          {record.eventId !== undefined && adjudicationsByEventId.has(record.eventId)
-            ? ` → ${adjudicationText(adjudicationsByEventId.get(record.eventId)!, lang)}`
-            : record.disposition === 'emitted' ? ` → ${tr('aguardando jogo', 'awaiting game')}` : ''}
-        </span>
-        <small>
-          power01 {record.power01.toFixed(2)} · {tr('vetor x/y/z', 'vector x/y/z')} {vectorText(record.measurement?.direction)} · {tr('pontuação de pose', 'pose score')} {record.measurement?.directionConfidence.toFixed(2) ?? '—'} · {record.measurement?.sampleCount ?? '—'} {tr('amostras', 'samples')} / {record.measurement?.durationMs.toFixed(0) ?? '—'} ms
-        </small>
-      </li>)}
-    </ol> : <p>{tr('Faça alguns swings para preencher o relatório.', 'Make a few swings to populate the report.')}</p>}
-    {recentAdjudications.length > 0 && <>
-      <strong className="swing-debug-recent-title">{tr('últimos resultados do jogo', 'latest game outcomes')}</strong>
-      <ol>
-        {recentAdjudications.map((record) => <li key={`outcome-${record.id}`}>
-          <span>
-            {record.eventId === undefined ? sourceText(record.source, lang) : `#${record.eventId}`}
-            {session ? ` · +${((record.peakTimestampMs - session.startedAtPerformanceMs) / 1000).toFixed(1)}s` : ''}
-            {' · '}{record.hand ? handText(record.hand, lang) : '—'} · {record.side} · {adjudicationText(record, lang)}
-          </span>
-          <small>
-            {record.timingErrorMs === undefined ? '' : `${tr('erro de timing', 'timing error')} ${record.timingErrorMs.toFixed(0)} ms · `}
-            {record.serveTarget
-              ? `${tr('alvo do saque x/z', 'serve target x/z')} ${record.serveTarget.x.toFixed(2)} / ${record.serveTarget.z.toFixed(2)} · `
-              : record.aimX === undefined ? '' : `aimX ${record.aimX.toFixed(2)} · `}
-            {record.quality01 === undefined ? '' : `${tr('qualidade', 'quality')} ${record.quality01.toFixed(2)}`}
-          </small>
-        </li>)}
-      </ol>
-    </>}
-    <button type="button" onClick={() => downloadReport(readDiagnostics(), readAdjudications(), session)}>
-      {tr('Baixar diagnóstico JSON', 'Download JSON diagnostics')}
-    </button>
-    <small className="swing-debug-privacy">{tr('Só métricas de movimento; sem vídeo ou landmarks brutos.', 'Motion metrics only; no video or raw landmarks.')}</small>
-  </aside>;
+  return (
+    <aside className="swing-debug" aria-label={tr('Diagnóstico dos swings', 'Swing diagnostics')}>
+      <header>
+        <strong>{tr('Diagnóstico do tênis', 'Tennis diagnostics')}</strong>
+        <span>{tr('sessão atual', 'current session')}</span>
+      </header>
+      <dl>
+        <dt>{tr('confirmados', 'confirmed')}</dt>
+        <dd>{diagnostics.confirmed}</dd>
+        <dt>{tr('enviados ao jogo', 'sent to game')}</dt>
+        <dd>{diagnostics.emitted}</dd>
+        <dt>{tr('rejeitados pelo intervalo', 'rejected by refractory')}</dt>
+        <dd>{diagnostics.suppressedByRefractory}</dd>
+        <dt>{tr('rejeitados pela arbitragem', 'rejected by arbitration')}</dt>
+        <dd>{diagnostics.suppressedByArbitration}</dd>
+        <dt>{tr('perda de tracking / escala', 'tracking / scale loss')}</dt>
+        <dd>
+          {diagnostics.droppedByTrackingLoss} / {diagnostics.droppedByCalibration}
+        </dd>
+        <dt>{tr('janelas abortadas', 'aborted windows')}</dt>
+        <dd>
+          {diagnostics.pendingAbortedByTrackingLoss} / {diagnostics.pendingAbortedByCalibration}
+        </dd>
+        <dt>{tr('recebidos pelo jogo (pose + tutorial)', 'received by game (pose + tutorial)')}</dt>
+        <dd>{adjudications.handledPipelineEvents}</dd>
+        <dt>{tr('pose / tutorial', 'pose / tutorial')}</dt>
+        <dd>
+          {adjudications.received} / {adjudications.tutorials}
+        </dd>
+        <dt>{tr('assistências de braço', 'arm assists')}</dt>
+        <dd>{adjudications.armAssists}</dd>
+        <dt>{tr('contato / whiff / ignorado · pose', 'contact / whiff / ignored · pose')}</dt>
+        <dd>
+          {adjudications.contacts} / {adjudications.whiffs} / {adjudications.ignored}
+        </dd>
+        <dt>{tr('contato / whiff / ignorado · assistência', 'contact / whiff / ignored · assist')}</dt>
+        <dd>
+          {adjudications.armAssistContacts} / {adjudications.armAssistWhiffs} / {adjudications.armAssistIgnored}
+        </dd>
+      </dl>
+      <strong className="swing-debug-recent-title">
+        {tr('últimos candidatos confirmados', 'latest confirmed candidates')}
+      </strong>
+      {recent.length > 0 ? (
+        <ol>
+          {recent.map((record) => (
+            <li key={record.id}>
+              <span>
+                {session ? `+${((record.peakTimestampMs - session.startedAtPerformanceMs) / 1000).toFixed(1)}s · ` : ''}
+                {handText(record.hand, lang)} · {record.side} · {dispositionText(record.disposition, lang)}
+                {record.eventId === undefined ? '' : ` #${record.eventId}`}
+                {record.eventId !== undefined && adjudicationsByEventId.has(record.eventId)
+                  ? ` → ${adjudicationText(adjudicationsByEventId.get(record.eventId)!, lang)}`
+                  : record.disposition === 'emitted'
+                    ? ` → ${tr('aguardando jogo', 'awaiting game')}`
+                    : ''}
+              </span>
+              <small>
+                power01 {record.power01.toFixed(2)} · {tr('vetor x/y/z', 'vector x/y/z')}{' '}
+                {vectorText(record.measurement?.direction)} · {tr('pontuação de pose', 'pose score')}{' '}
+                {record.measurement?.directionConfidence.toFixed(2) ?? '—'} · {record.measurement?.sampleCount ?? '—'}{' '}
+                {tr('amostras', 'samples')} / {record.measurement?.durationMs.toFixed(0) ?? '—'} ms
+              </small>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p>{tr('Faça alguns swings para preencher o relatório.', 'Make a few swings to populate the report.')}</p>
+      )}
+      {recentAdjudications.length > 0 && (
+        <>
+          <strong className="swing-debug-recent-title">
+            {tr('últimos resultados do jogo', 'latest game outcomes')}
+          </strong>
+          <ol>
+            {recentAdjudications.map((record) => (
+              <li key={`outcome-${record.id}`}>
+                <span>
+                  {record.eventId === undefined ? sourceText(record.source, lang) : `#${record.eventId}`}
+                  {session
+                    ? ` · +${((record.peakTimestampMs - session.startedAtPerformanceMs) / 1000).toFixed(1)}s`
+                    : ''}
+                  {' · '}
+                  {record.hand ? handText(record.hand, lang) : '—'} · {record.side} · {adjudicationText(record, lang)}
+                </span>
+                <small>
+                  {record.timingErrorMs === undefined
+                    ? ''
+                    : `${tr('erro de timing', 'timing error')} ${record.timingErrorMs.toFixed(0)} ms · `}
+                  {record.serveTarget
+                    ? `${tr('alvo do saque x/z', 'serve target x/z')} ${record.serveTarget.x.toFixed(2)} / ${record.serveTarget.z.toFixed(2)} · `
+                    : record.aimX === undefined
+                      ? ''
+                      : `aimX ${record.aimX.toFixed(2)} · `}
+                  {record.quality01 === undefined ? '' : `${tr('qualidade', 'quality')} ${record.quality01.toFixed(2)}`}
+                </small>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      <button type="button" onClick={() => downloadReport(readDiagnostics(), readAdjudications(), session)}>
+        {tr('Baixar diagnóstico JSON', 'Download JSON diagnostics')}
+      </button>
+      <small className="swing-debug-privacy">
+        {tr(
+          'Só métricas de movimento; sem vídeo ou landmarks brutos.',
+          'Motion metrics only; no video or raw landmarks.',
+        )}
+      </small>
+    </aside>
+  );
 }

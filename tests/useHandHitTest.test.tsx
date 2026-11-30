@@ -239,17 +239,20 @@ describe('hit test for the site hand', () => {
   }
   /** One camera sample followed by one display frame, late enough to hit-test again. */
   let now = 0;
-  const sample = (next: Partial<HandCursorInput> = {}) => act(() => {
-    store.publish({ ...tracked, ...next });
-    now += 200;
-    for (const callback of frames.splice(0)) callback(now);
-  });
+  const sample = (next: Partial<HandCursorInput> = {}) =>
+    act(() => {
+      store.publish({ ...tracked, ...next });
+      now += 200;
+      for (const callback of frames.splice(0)) callback(now);
+    });
 
   beforeEach(() => {
     frames = [];
     store = createHandInputStore();
     vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => frames.push(callback));
-    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => { frames.length = 0; });
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {
+      frames.length = 0;
+    });
     document.elementFromPoint = (() => hit) as typeof document.elementFromPoint;
   });
 

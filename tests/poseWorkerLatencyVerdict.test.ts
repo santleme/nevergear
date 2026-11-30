@@ -6,16 +6,18 @@ const mediaPipe = vi.hoisted(() => ({
     wasmLoaderPath: `${baseUrl}/vision_wasm_module_internal.js`,
     wasmBinaryPath: `${baseUrl}/vision_wasm_module_internal.wasm`,
   })),
-  createFromOptions: vi.fn(async (_fileset: { wasmLoaderPath: string }, options: { baseOptions: { delegate: string } }) => {
-    if (options.baseOptions.delegate === 'GPU') {
-      // Slow but successful GPU inference: the latency verdict, not an exception, must fire.
-      return {
-        close: vi.fn(),
-        detectForVideo: vi.fn(() => ({ landmarks: [], worldLandmarks: [] })),
-      };
-    }
-    throw new Error('CPU init failed.');
-  }),
+  createFromOptions: vi.fn(
+    async (_fileset: { wasmLoaderPath: string }, options: { baseOptions: { delegate: string } }) => {
+      if (options.baseOptions.delegate === 'GPU') {
+        // Slow but successful GPU inference: the latency verdict, not an exception, must fire.
+        return {
+          close: vi.fn(),
+          detectForVideo: vi.fn(() => ({ landmarks: [], worldLandmarks: [] })),
+        };
+      }
+      throw new Error('CPU init failed.');
+    },
+  ),
 }));
 
 vi.mock('@mediapipe/tasks-vision', () => ({

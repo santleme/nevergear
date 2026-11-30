@@ -19,8 +19,9 @@ export function localizedFramingAdvice(lang: Lang, advice: string | undefined): 
 
 export function placeLabel(place: number, lang: Lang): string {
   if (lang === 'pt') return `${place}º lugar`;
-  const suffix = place % 100 >= 11 && place % 100 <= 13
-    ? 'th'
-    : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[place % 10] ?? 'th';
+  const suffix =
+    place % 100 >= 11 && place % 100 <= 13
+      ? 'th'
+      : (({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[place % 10] ?? 'th');
   return `${place}${suffix}`;
 }

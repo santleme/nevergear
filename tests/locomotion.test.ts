@@ -105,5 +105,4 @@ describe('locomotion analyzer', () => {
     channel.reset();
     expect((analyzer as unknown as { supportedPace?: unknown }).supportedPace).toBeUndefined();
   });
-
 });

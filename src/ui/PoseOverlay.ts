@@ -1,17 +1,38 @@
 import type { PoseSnapshot } from '../cv/protocol';
 
-const BONES: readonly [number, number][] = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [27, 31], [24, 26], [26, 28], [28, 32]];
+const BONES: readonly [number, number][] = [
+  [11, 12],
+  [11, 13],
+  [13, 15],
+  [12, 14],
+  [14, 16],
+  [11, 23],
+  [12, 24],
+  [23, 24],
+  [23, 25],
+  [25, 27],
+  [27, 31],
+  [24, 26],
+  [26, 28],
+  [28, 32],
+];
 const LANDMARKS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28] as const;
 const WRISTS = [15, 16] as const;
 const previousWrists = new Map<number, { x: number; y: number; timestampMs: number }>();
 /** The camera overlay canvas lives for the duration of a session; acquire its context only once. */
 const contexts = new WeakMap<HTMLCanvasElement, CanvasRenderingContext2D>();
 
-function prepCanvas(canvas: HTMLCanvasElement | null, video: HTMLVideoElement | null): { ctx: CanvasRenderingContext2D; width: number; height: number } | null {
+function prepCanvas(
+  canvas: HTMLCanvasElement | null,
+  video: HTMLVideoElement | null,
+): { ctx: CanvasRenderingContext2D; width: number; height: number } | null {
   if (!canvas || !video) return null;
   const width = video.videoWidth || 640;
   const height = video.videoHeight || 480;
-  if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
   let ctx = contexts.get(canvas);
   if (!ctx) {
     const acquired = canvas.getContext('2d');
@@ -23,23 +44,36 @@ function prepCanvas(canvas: HTMLCanvasElement | null, video: HTMLVideoElement | 
   return { ctx, width, height };
 }
 
-export function drawPose(canvas: HTMLCanvasElement | null, video: HTMLVideoElement | null, snapshot?: PoseSnapshot): void {
+export function drawPose(
+  canvas: HTMLCanvasElement | null,
+  video: HTMLVideoElement | null,
+  snapshot?: PoseSnapshot,
+): void {
   const prep = prepCanvas(canvas, video);
   if (!prep) return;
   const { ctx, width, height } = prep;
-  if (!snapshot) { previousWrists.clear(); return; }
+  if (!snapshot) {
+    previousWrists.clear();
+    return;
+  }
   ctx.lineWidth = Math.max(2, width / 320);
   ctx.strokeStyle = snapshot.trackingState === 'tracked' ? '#f5ad42' : '#fa6262';
   ctx.fillStyle = '#fff2cf';
   for (const [a, b] of BONES) {
-    const p = snapshot.landmarks[a]; const q = snapshot.landmarks[b];
+    const p = snapshot.landmarks[a];
+    const q = snapshot.landmarks[b];
     if (!p || !q || Math.min(p.visibility ?? 0, q.visibility ?? 0) < 0.35) continue;
-    ctx.beginPath(); ctx.moveTo(p.x * width, p.y * height); ctx.lineTo(q.x * width, q.y * height); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(p.x * width, p.y * height);
+    ctx.lineTo(q.x * width, q.y * height);
+    ctx.stroke();
   }
   for (const index of LANDMARKS) {
     const p = snapshot.landmarks[index];
     if (!p || (p.visibility ?? 0) < 0.35) continue;
-    ctx.beginPath(); ctx.arc(p.x * width, p.y * height, Math.max(3, width / 120), 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath();
+    ctx.arc(p.x * width, p.y * height, Math.max(3, width / 120), 0, Math.PI * 2);
+    ctx.fill();
   }
   for (const index of WRISTS) {
     const wrist = snapshot.landmarks[index];
@@ -52,16 +86,23 @@ export function drawPose(canvas: HTMLCanvasElement | null, video: HTMLVideoEleme
         const projected = Math.hypot(vx, vy) * 0.12;
         if (projected > 0.025) {
           const length = Math.min(projected, 0.18);
-          const x1 = wrist.x * width; const y1 = wrist.y * height;
+          const x1 = wrist.x * width;
+          const y1 = wrist.y * height;
           const x2 = x1 + (vx / Math.hypot(vx, vy)) * length * width;
           const y2 = y1 + (vy / Math.hypot(vx, vy)) * length * height;
           ctx.strokeStyle = index === 15 ? '#76e4ff' : '#d8ff54';
           ctx.lineWidth = Math.max(2, width / 240);
-          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
           const angle = Math.atan2(y2 - y1, x2 - x1);
-          ctx.beginPath(); ctx.moveTo(x2, y2);
+          ctx.beginPath();
+          ctx.moveTo(x2, y2);
           ctx.lineTo(x2 - 8 * Math.cos(angle - 0.45), y2 - 8 * Math.sin(angle - 0.45));
-          ctx.moveTo(x2, y2); ctx.lineTo(x2 - 8 * Math.cos(angle + 0.45), y2 - 8 * Math.sin(angle + 0.45)); ctx.stroke();
+          ctx.moveTo(x2, y2);
+          ctx.lineTo(x2 - 8 * Math.cos(angle + 0.45), y2 - 8 * Math.sin(angle + 0.45));
+          ctx.stroke();
         }
       }
     }

@@ -67,7 +67,10 @@ export interface Standing {
   /** Competition rank: tied times share a place. */
   place: number;
 }
-export interface Split { metres: number; seconds: number }
+export interface Split {
+  metres: number;
+  seconds: number;
+}
 export type Phase = 'framing' | 'warmup' | 'countdown' | 'racing' | 'finished';
 
 /** Paces over 100 m; longer races are run a little slower, as people do. */
@@ -86,14 +89,17 @@ const POST_FINISH_TAU_S = 0.8;
 function accelerationIntegral(rival: Rival, timeS: number): number {
   const sinceStart = Math.max(0, timeS - rival.reactionS);
   return sinceStart < rival.accelerationS
-    ? sinceStart * sinceStart / (2 * rival.accelerationS)
+    ? (sinceStart * sinceStart) / (2 * rival.accelerationS)
     : sinceStart - rival.accelerationS / 2;
 }
 
 function timeForAccelerationIntegral(rival: Rival, integral: number): number {
-  return rival.reactionS + (integral < rival.accelerationS / 2
-    ? Math.sqrt(2 * rival.accelerationS * integral)
-    : integral + rival.accelerationS / 2);
+  return (
+    rival.reactionS +
+    (integral < rival.accelerationS / 2
+      ? Math.sqrt(2 * rival.accelerationS * integral)
+      : integral + rival.accelerationS / 2)
+  );
 }
 
 function rivalSpeed(rival: Rival, elapsedS: number, goal: Goal): number {
@@ -110,7 +116,7 @@ function travelRequired(rival: Rival, goal: Goal, to: number): number {
   const lateFrom = Math.max(midpoint, from);
   if (to <= lateFrom) return travel;
   if (rival.fade === 0) return travel + to - lateFrom;
-  const scale = 2 * rival.fade / goal;
+  const scale = (2 * rival.fade) / goal;
   const fromFactor = 1 - scale * (lateFrom - midpoint);
   const toFactor = 1 - scale * (to - midpoint);
   travel += Math.log(fromFactor / toFactor) / scale;
@@ -143,9 +149,9 @@ function advanceRival(rival: Rival, goal: Goal, fromS: number, toS: number): voi
   if (lateTravel > 0) {
     if (rival.fade === 0) rival.distance += lateTravel;
     else {
-      const scale = 2 * rival.fade / goal;
+      const scale = (2 * rival.fade) / goal;
       const factor = 1 - scale * (rival.distance - midpoint);
-      rival.distance += factor * -Math.expm1(-scale * lateTravel) / scale;
+      rival.distance += (factor * -Math.expm1(-scale * lateTravel)) / scale;
     }
   }
   rival.speed = rivalSpeed(rival, toS, goal);
@@ -189,7 +195,11 @@ export class Race {
   private effortDeliveryKey?: string;
   private effortDeliveryIntervalS = DEFAULT_INPUT_INTERVAL_S;
 
-  constructor(readonly goal: Goal = 100, rng: () => number = () => 0.5, language: Lang = 'pt') {
+  constructor(
+    readonly goal: Goal = 100,
+    rng: () => number = () => 0.5,
+    language: Lang = 'pt',
+  ) {
     this.language = language;
     this.rivals = RIVALS.map((rival) => {
       const sample = rng();
@@ -197,7 +207,7 @@ export class Race {
       return {
         ...rival,
         pace: rival.pace * GOAL_PACE[goal] * (0.985 + variation * 0.03),
-        fade: rival.fade * GOAL_FADE[goal] / 2,
+        fade: (rival.fade * GOAL_FADE[goal]) / 2,
         distance: 0,
         speed: 0,
       };
@@ -222,7 +232,9 @@ export class Race {
     this.effortSampleAtMs = sampleAtMs;
   }
 
-  setLanguage(language: Lang): void { this.language = language; }
+  setLanguage(language: Lang): void {
+    this.language = language;
+  }
 
   get displayAdvice(): string | undefined | null {
     return this.advice === null ? null : localizedFramingAdvice(this.language, this.advice);
@@ -251,24 +263,41 @@ export class Race {
     this.handsHidden = handsHidden;
   }
 
-  get handsOutOfView(): boolean { return this.handsHidden; }
+  get handsOutOfView(): boolean {
+    return this.handsHidden;
+  }
 
-  setHandsRaised(raised: boolean, atMs: number | null): void { this.restart.setHandsRaised(raised, atMs); }
+  setHandsRaised(raised: boolean, atMs: number | null): void {
+    this.restart.setHandsRaised(raised, atMs);
+  }
 
   /** How far the raise-both-hands gesture is, 0–1; 1 asks for a new race. */
-  get restart01(): number { return this.restart.progress01; }
+  get restart01(): number {
+    return this.restart.progress01;
+  }
 
   /** Shows whether the camera detects enough motion to calibrate, then shows race effort. */
   get energy01(): number {
-    return this.phase === 'framing' || this.phase === 'warmup' ? Math.min(1, this.warmupSignal / MIN_TRIED_EFFORT) : this.effort01;
+    return this.phase === 'framing' || this.phase === 'warmup'
+      ? Math.min(1, this.warmupSignal / MIN_TRIED_EFFORT)
+      : this.effort01;
   }
 
   /** What to do when the bar will not fill; undefined while it is filling. */
   get coaching(): string | undefined {
-    if (this.phase !== 'warmup' || (this.retries === 0 && this.warmupLeft > WARMUP_S - 2) || this.warmupSignal >= MIN_TRIED_EFFORT) return undefined;
+    if (
+      this.phase !== 'warmup' ||
+      (this.retries === 0 && this.warmupLeft > WARMUP_S - 2) ||
+      this.warmupSignal >= MIN_TRIED_EFFORT
+    )
+      return undefined;
     return this.handsHidden
       ? gameText(this.language, 'Mostre as mãos na câmera', 'Keep your hands in view')
-      : gameText(this.language, 'Corra no lugar — levante os pés e mexa os braços', 'Run in place — lift your feet and pump your arms');
+      : gameText(
+          this.language,
+          'Corra no lugar — levante os pés e mexa os braços',
+          'Run in place — lift your feet and pump your arms',
+        );
   }
 
   get effort01(): number {
@@ -277,10 +306,15 @@ export class Race {
 
   step(dt: number, wallTimeMs?: number): void {
     if (!(dt > 0) || !Number.isFinite(dt)) return;
-    this.inputClockMs = wallTimeMs !== undefined && Number.isFinite(wallTimeMs) ? wallTimeMs : this.inputClockMs + dt * 1000;
-    this.effortAgeS = wallTimeMs !== undefined && Number.isFinite(wallTimeMs) && typeof this.effortSampleAtMs === 'number' && Number.isFinite(this.effortSampleAtMs)
-      ? Math.max(0, (wallTimeMs - this.effortSampleAtMs) / 1000)
-      : this.effortAgeS + dt;
+    this.inputClockMs =
+      wallTimeMs !== undefined && Number.isFinite(wallTimeMs) ? wallTimeMs : this.inputClockMs + dt * 1000;
+    this.effortAgeS =
+      wallTimeMs !== undefined &&
+      Number.isFinite(wallTimeMs) &&
+      typeof this.effortSampleAtMs === 'number' &&
+      Number.isFinite(this.effortSampleAtMs)
+        ? Math.max(0, (wallTimeMs - this.effortSampleAtMs) / 1000)
+        : this.effortAgeS + dt;
     this.observeEffortDelivery();
     if (this.phase === 'framing') {
       this.framedFor = this.advice === undefined ? this.framedFor + dt : 0;
@@ -352,11 +386,12 @@ export class Race {
   private observeEffortDelivery(): void {
     if (this.effortRevision === 0) return;
     const sampleAtMs = this.effortSampleAtMs;
-    const key = typeof sampleAtMs === 'number' && Number.isFinite(sampleAtMs)
-      ? `capture:${sampleAtMs}`
-      : sampleAtMs === undefined
-        ? `untimestamped:${this.effortRevision}`
-        : undefined;
+    const key =
+      typeof sampleAtMs === 'number' && Number.isFinite(sampleAtMs)
+        ? `capture:${sampleAtMs}`
+        : sampleAtMs === undefined
+          ? `untimestamped:${this.effortRevision}`
+          : undefined;
     if (key === undefined || key === this.effortDeliveryKey) return;
     if (this.effortDeliveredAtMs !== undefined) {
       const intervalS = (this.inputClockMs - this.effortDeliveredAtMs) / 1000;
@@ -406,18 +441,42 @@ export class Race {
       const timeS = this.elapsedS + remaining / Math.max((currentSpeed + endSpeed) / 2, 1e-6);
       return { name: rival.name, timeS, you: false, status: 'estimated', place: 0 };
     });
-    const you: Standing[] = this.finishS === undefined ? [] : [{ name: gameText(this.language, 'Você', 'You'), timeS: this.finishS, you: true, status: 'confirmed', place: 0 }];
+    const you: Standing[] =
+      this.finishS === undefined
+        ? []
+        : [
+            {
+              name: gameText(this.language, 'Você', 'You'),
+              timeS: this.finishS,
+              you: true,
+              status: 'confirmed',
+              place: 0,
+            },
+          ];
     const sorted = [...rivals, ...you].sort((a, b) => a.timeS - b.timeS);
-    return sorted.map((standing, index) => ({ ...standing, place: index > 0 && sorted[index - 1]!.timeS === standing.timeS ? sorted.findIndex((other) => other.timeS === standing.timeS) + 1 : index + 1 }));
+    return sorted.map((standing, index) => ({
+      ...standing,
+      place:
+        index > 0 && sorted[index - 1]!.timeS === standing.timeS
+          ? sorted.findIndex((other) => other.timeS === standing.timeS) + 1
+          : index + 1,
+    }));
   }
 
-  get standingsFinal(): boolean { return this.rivals.every((rival) => rival.finishS !== undefined); }
+  get standingsFinal(): boolean {
+    return this.rivals.every((rival) => rival.finishS !== undefined);
+  }
 
   /** 1 for first: rivals already across the line, or further along, are ahead. */
   get place(): number {
-    return 1 + this.rivals.filter((rival) => (this.finishS === undefined
-      ? rival.distance > this.distance
-      : rival.finishS !== undefined && rival.finishS < this.finishS)).length;
+    return (
+      1 +
+      this.rivals.filter((rival) =>
+        this.finishS === undefined
+          ? rival.distance > this.distance
+          : rival.finishS !== undefined && rival.finishS < this.finishS,
+      ).length
+    );
   }
 }
 

@@ -5,7 +5,10 @@ export const RESTART_AFTER_S = 2;
 /** A frozen camera or a dropped run of frames breaks the hold. */
 const MAX_GESTURE_GAP_MS = 250;
 
-export interface GestureSample { active: boolean; atMs: number }
+export interface GestureSample {
+  active: boolean;
+  atMs: number;
+}
 
 /** Counts time between observed poses. A simulation tick alone cannot advance a hold. */
 export class RestartGesture {
@@ -39,5 +42,7 @@ export class RestartGesture {
   }
 
   /** 0–1; 1 asks for a new game. */
-  get progress01(): number { return Math.min(1, this.heldS / RESTART_HOLD_S); }
+  get progress01(): number {
+    return Math.min(1, this.heldS / RESTART_HOLD_S);
+  }
 }

@@ -43,7 +43,11 @@ export class PhotoTrail {
   }
 
   /** Snapshot the rolling buffer so an async recording save cannot absorb later photos. */
-  get all(): readonly Photo[] { return this.photos.map((photo) => ({ ...photo })); }
+  get all(): readonly Photo[] {
+    return this.photos.map((photo) => ({ ...photo }));
+  }
 
-  clear(): void { this.photos = []; }
+  clear(): void {
+    this.photos = [];
+  }
 }

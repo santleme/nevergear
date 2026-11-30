@@ -98,9 +98,10 @@ export class Perception {
     this.trackRate(atMs);
     // Implicit calibration: every observed frame is evidence. The profile is a continuously
     // improving estimate, never a mode the player has to enter or watch.
-    const calibrated = sport === 'boxing'
-      ? this.calibrator.update(raw, this.actions.dodgeZone, EXIT_DODGE_SW)
-      : this.calibrator.update(raw, this.actions.laneZone);
+    const calibrated =
+      sport === 'boxing'
+        ? this.calibrator.update(raw, this.actions.dodgeZone, EXIT_DODGE_SW)
+        : this.calibrator.update(raw, this.actions.laneZone);
     this.profile = calibrated ?? this.profile;
     const result = this.actions.update(raw, this.profile);
     const snapshot = result.snapshot;

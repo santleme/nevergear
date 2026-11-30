@@ -33,7 +33,6 @@ export interface LocomotionReading {
   coasting: boolean;
 }
 
-
 const FORM_WINDOW_MS = 1200;
 const VERTICAL_BOUNCE_FULL_SW = 0.05;
 const LATERAL_SWAY_FULL_SW = 0.06;
@@ -57,14 +56,20 @@ function rmsCentered(values: readonly number[]): number {
   return Math.sqrt(finite.reduce((sum, value) => sum + (value - mean) ** 2, 0) / finite.length);
 }
 
-function jointCosine(previous: Point3 | undefined, joint: Point3 | undefined, next: Point3 | undefined): number | undefined {
+function jointCosine(
+  previous: Point3 | undefined,
+  joint: Point3 | undefined,
+  next: Point3 | undefined,
+): number | undefined {
   if (!isFinitePoint(previous) || !isFinitePoint(joint) || !isFinitePoint(next)) return undefined;
   const incoming = { x: joint.x - previous.x, y: joint.y - previous.y, z: joint.z - previous.z };
   const outgoing = { x: next.x - joint.x, y: next.y - joint.y, z: next.z - joint.z };
   const incomingLength = Math.hypot(incoming.x, incoming.y, incoming.z);
   const outgoingLength = Math.hypot(outgoing.x, outgoing.y, outgoing.z);
   if (incomingLength <= 1e-8 || outgoingLength <= 1e-8) return undefined;
-  return (incoming.x * outgoing.x + incoming.y * outgoing.y + incoming.z * outgoing.z) / (incomingLength * outgoingLength);
+  return (
+    (incoming.x * outgoing.x + incoming.y * outgoing.y + incoming.z * outgoing.z) / (incomingLength * outgoingLength)
+  );
 }
 
 function confidentWorld(snapshot: PoseSnapshot, index: number): Point3 | undefined {
@@ -105,7 +110,13 @@ function correctedTowardStepBoundary(phase: number): number {
 export class LocomotionAnalyzer {
   private readonly cadenceTracker = new CadenceTracker();
   private readonly armCadenceTracker = new ArmCadenceTracker();
-  private cadenceMeasurement?: { spm: number; confidence01: number; measuredAtMs: number; updatedAtMs: number; source: CadenceResult['measurementSource'] };
+  private cadenceMeasurement?: {
+    spm: number;
+    confidence01: number;
+    measuredAtMs: number;
+    updatedAtMs: number;
+    source: CadenceResult['measurementSource'];
+  };
   private supportedPace?: { spm: number; measuredAtMs: number };
   private gait: LocomotionGait = 'still';
   private belowRunSince?: number;
@@ -126,7 +137,8 @@ export class LocomotionAnalyzer {
     const torsoCadence = this.cadenceTracker.update(sample, nowMs, suspend);
     const armCadence = this.armCadenceTracker.update(snapshot, nowMs);
     const cadence = this.fuseCadence(torsoCadence, armCadence, nowMs, sample !== undefined);
-    const measurementAgeMs = sample || this.lastMeasuredAtMs === undefined ? 0 : Math.max(0, nowMs - this.lastMeasuredAtMs);
+    const measurementAgeMs =
+      sample || this.lastMeasuredAtMs === undefined ? 0 : Math.max(0, nowMs - this.lastMeasuredAtMs);
     const freshness01 = 0.5 ** (measurementAgeMs / MEASUREMENT_FRESHNESS_HALF_LIFE_MS);
     this.updateGait(cadence, nowMs);
     this.updatePhase(cadence, nowMs, freshness01);
@@ -167,13 +179,19 @@ export class LocomotionAnalyzer {
    * the pace of evidence that already exists. In particular, arm rhythm neither opens `running`
    * nor refreshes the cadence tracker's admission trust.
    */
-  private fuseCadence(torso: CadenceResult, arm: ArmCadenceMeasurement, nowMs: number, torsoSamplePresent: boolean): CadenceResult {
+  private fuseCadence(
+    torso: CadenceResult,
+    arm: ArmCadenceMeasurement,
+    nowMs: number,
+    torsoSamplePresent: boolean,
+  ): CadenceResult {
     // Do not publish the default pace from a sub-threshold transient: before admission only an
     // independently measured stride/periodic/knee rhythm may appear. Otherwise the first non-zero
     // value is a one-frame bounce artifact followed by another zero.
-    const corroboratedMeasurement = torso.measurementSource === 'stride'
-      || torso.measurementSource === 'periodic'
-      || torso.measurementSource === 'knee';
+    const corroboratedMeasurement =
+      torso.measurementSource === 'stride' ||
+      torso.measurementSource === 'periodic' ||
+      torso.measurementSource === 'knee';
     const sustainedSomatic = torso.evidence.somatic && torso.evidence.somaticForMs >= 300;
     if (!torso.running && !torso.evidence.walking && !corroboratedMeasurement && !sustainedSomatic) {
       this.cadenceMeasurement = undefined;
@@ -193,14 +211,15 @@ export class LocomotionAnalyzer {
     const explicitWalk = torso.measurementSource === 'walk';
     const currentRunEvidence = torso.evidence.somatic || torso.evidence.periodic || torso.evidence.knee;
     const currentSomaticEvidence = currentRunEvidence || torso.evidence.lateral;
-    const recentRunEvidence = Number.isFinite(torso.evidence.lastStrideAtMs)
-      && nowMs - torso.evidence.lastStrideAtMs <= RUN_EVIDENCE_BRIDGE_MS;
+    const recentRunEvidence =
+      Number.isFinite(torso.evidence.lastStrideAtMs) && nowMs - torso.evidence.lastStrideAtMs <= RUN_EVIDENCE_BRIDGE_MS;
     const armRecent = arm.fresh || nowMs - arm.measuredAtMs <= CADENCE_MEASUREMENT_COAST_MS;
-    const armUsable = armRecent
-      && (currentSomaticEvidence || recentRunEvidence)
-      && (!explicitWalk || currentRunEvidence)
-      && arm.cadenceSpm > 0
-      && arm.confidence01 >= ARM_MEASUREMENT_MIN_CONFIDENCE;
+    const armUsable =
+      armRecent &&
+      (currentSomaticEvidence || recentRunEvidence) &&
+      (!explicitWalk || currentRunEvidence) &&
+      arm.cadenceSpm > 0 &&
+      arm.confidence01 >= ARM_MEASUREMENT_MIN_CONFIDENCE;
 
     let measuredSpm = torso.cadenceSpm;
     let measuredConfidence01 = torso.measurementConfidence01;
@@ -210,15 +229,17 @@ export class LocomotionAnalyzer {
       const torsoHasMeasurement = torso.cadenceSpm > 0 && torso.measurementConfidence01 >= 0.55;
       if (!torsoHasMeasurement) {
         const bridgingWithoutCurrentBodyEvidence = !currentSomaticEvidence && recentRunEvidence;
-        const supportedSpm = this.supportedPace && nowMs - this.supportedPace.measuredAtMs <= RUN_EVIDENCE_BRIDGE_MS
-          ? this.supportedPace.spm
-          : undefined;
+        const supportedSpm =
+          this.supportedPace && nowMs - this.supportedPace.measuredAtMs <= RUN_EVIDENCE_BRIDGE_MS
+            ? this.supportedPace.spm
+            : undefined;
         // Once only the bounded post-stride bridge remains, arm rhythm may sustain or lower the
         // supported pace, but never raise it. Otherwise faster arm pumping becomes acceleration
         // precisely when the legs have stopped supplying evidence.
-        measuredSpm = bridgingWithoutCurrentBodyEvidence && supportedSpm !== undefined
-          ? Math.min(arm.cadenceSpm, supportedSpm)
-          : arm.cadenceSpm;
+        measuredSpm =
+          bridgingWithoutCurrentBodyEvidence && supportedSpm !== undefined
+            ? Math.min(arm.cadenceSpm, supportedSpm)
+            : arm.cadenceSpm;
         measuredConfidence01 = arm.confidence01;
         measurementSource = 'arm';
         // A held arm estimate does not become fresh evidence again. Keeping its original timestamp
@@ -245,11 +266,18 @@ export class LocomotionAnalyzer {
       const dtMs = previous ? Math.max(0, nowMs - previous.updatedAtMs) : 0;
       const alpha = previous && dtMs <= CADENCE_MEASUREMENT_COAST_MS ? 1 - Math.exp(-dtMs / 160) : 1;
       cadenceSpm = previous && alpha < 1 ? previous.spm + (measuredSpm - previous.spm) * alpha : measuredSpm;
-      confidence01 = previous && alpha < 1
-        ? previous.confidence01 + (measuredConfidence01 - previous.confidence01) * alpha
-        : measuredConfidence01;
+      confidence01 =
+        previous && alpha < 1
+          ? previous.confidence01 + (measuredConfidence01 - previous.confidence01) * alpha
+          : measuredConfidence01;
       outputSource = measurementSource;
-      this.cadenceMeasurement = { spm: cadenceSpm, confidence01, measuredAtMs: measurementAtMs, updatedAtMs: nowMs, source: measurementSource };
+      this.cadenceMeasurement = {
+        spm: cadenceSpm,
+        confidence01,
+        measuredAtMs: measurementAtMs,
+        updatedAtMs: nowMs,
+        source: measurementSource,
+      };
     } else {
       const held = this.cadenceMeasurement;
       const ageMs = held ? nowMs - held.measuredAtMs : Number.POSITIVE_INFINITY;
@@ -280,12 +308,15 @@ export class LocomotionAnalyzer {
     };
   }
 
-
-  private measureForm(sample: TorsoVerticalSample | undefined, snapshot: PoseSnapshot, nowMs: number): { form: RunnerForm; visibility: LocomotionReading['visibility'] } {
+  private measureForm(
+    sample: TorsoVerticalSample | undefined,
+    snapshot: PoseSnapshot,
+    nowMs: number,
+  ): { form: RunnerForm; visibility: LocomotionReading['visibility'] } {
     if (sample) {
       const torsoMid = (sample.shoulders.left + sample.shoulders.right) / 2;
       const width = Math.max(sample.shoulders.width, 1e-6);
-      const relative = (value: number) => Number.isFinite(value) ? (value - torsoMid) / width : Number.NaN;
+      const relative = (value: number) => (Number.isFinite(value) ? (value - torsoMid) / width : Number.NaN);
       const leftArm = [sample.shoulders.leftWrist, sample.shoulders.leftElbow].filter(Number.isFinite);
       const rightArm = [sample.shoulders.rightWrist, sample.shoulders.rightElbow].filter(Number.isFinite);
       this.formWindow.push({
@@ -298,13 +329,23 @@ export class LocomotionAnalyzer {
       });
     }
     this.formWindow = this.formWindow.filter((entry) => nowMs - entry.t <= FORM_WINDOW_MS);
-    const verticalBounce01 = clamp01(rmsCentered(this.formWindow.map((entry) => entry.vertical)) / VERTICAL_BOUNCE_FULL_SW);
+    const verticalBounce01 = clamp01(
+      rmsCentered(this.formWindow.map((entry) => entry.vertical)) / VERTICAL_BOUNCE_FULL_SW,
+    );
     const lateralSway01 = clamp01(rmsCentered(this.formWindow.map((entry) => entry.lateral)) / LATERAL_SWAY_FULL_SW);
-    const armSwing01 = clamp01((rmsCentered(this.formWindow.map((entry) => entry.armLeft)) + rmsCentered(this.formWindow.map((entry) => entry.armRight))) / 2 / ARM_SWING_FULL_SW);
+    const armSwing01 = clamp01(
+      (rmsCentered(this.formWindow.map((entry) => entry.armLeft)) +
+        rmsCentered(this.formWindow.map((entry) => entry.armRight))) /
+        2 /
+        ARM_SWING_FULL_SW,
+    );
     const kneeLift01 = clamp01(rmsCentered(this.formWindow.map((entry) => entry.knee)) / KNEE_LIFT_FULL_SW);
 
     const elbows: number[] = [];
-    for (const [shoulder, elbow, wrist] of [[11, 13, 15], [12, 14, 16]] as const) {
+    for (const [shoulder, elbow, wrist] of [
+      [11, 13, 15],
+      [12, 14, 16],
+    ] as const) {
       const shoulderPoint = confidentWorld(snapshot, shoulder);
       const elbowPoint = confidentWorld(snapshot, elbow);
       const wristPoint = confidentWorld(snapshot, wrist);
@@ -315,18 +356,27 @@ export class LocomotionAnalyzer {
 
     const leftShoulder = confidentWorld(snapshot, 11);
     const rightShoulder = confidentWorld(snapshot, 12);
-    const shoulderSpan = leftShoulder && rightShoulder ? Math.hypot(leftShoulder.x - rightShoulder.x, leftShoulder.y - rightShoulder.y) : 0;
-    const torsoTwist = leftShoulder && rightShoulder && shoulderSpan > 0.05
-      ? Math.max(-1, Math.min(1, (leftShoulder.z - rightShoulder.z) / shoulderSpan))
-      : 0;
+    const shoulderSpan =
+      leftShoulder && rightShoulder
+        ? Math.hypot(leftShoulder.x - rightShoulder.x, leftShoulder.y - rightShoulder.y)
+        : 0;
+    const torsoTwist =
+      leftShoulder && rightShoulder && shoulderSpan > 0.05
+        ? Math.max(-1, Math.min(1, (leftShoulder.z - rightShoulder.z) / shoulderSpan))
+        : 0;
 
-    const armPoints: number[] = [13, 14, 15, 16].map((index) => visibleImagePoint(snapshot.landmarks[index], 0.3) ? 1 : 0);
+    const armPoints: number[] = [13, 14, 15, 16].map((index) =>
+      visibleImagePoint(snapshot.landmarks[index], 0.3) ? 1 : 0,
+    );
     const arms01 = armPoints.reduce((sum, value) => sum + value, 0) / armPoints.length;
-    const legsVisible = Boolean(sample && Number.isFinite(sample.shoulders.kneeDelta)
-      && visibleImagePoint(snapshot.landmarks[23], 0.55)
-      && visibleImagePoint(snapshot.landmarks[24], 0.55)
-      && visibleImagePoint(snapshot.landmarks[25], 0.6)
-      && visibleImagePoint(snapshot.landmarks[26], 0.6));
+    const legsVisible = Boolean(
+      sample &&
+        Number.isFinite(sample.shoulders.kneeDelta) &&
+        visibleImagePoint(snapshot.landmarks[23], 0.55) &&
+        visibleImagePoint(snapshot.landmarks[24], 0.55) &&
+        visibleImagePoint(snapshot.landmarks[25], 0.6) &&
+        visibleImagePoint(snapshot.landmarks[26], 0.6),
+    );
 
     const visibility = { torso01: sample ? 1 : 0, arms01, legs01: legsVisible ? 1 : 0 };
     return {

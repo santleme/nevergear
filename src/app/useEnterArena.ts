@@ -8,10 +8,13 @@ export function useEnterArena(beforeLeave?: () => void) {
   const navigate = useNavigate();
   const { stopCamera } = useSiteHand();
   const stopWarp = useRef<() => void>(() => undefined);
-  useEffect(() => () => {
-    stopWarp.current();
-    document.body.classList.remove('is-falling');
-  }, []);
+  useEffect(
+    () => () => {
+      stopWarp.current();
+      document.body.classList.remove('is-falling');
+    },
+    [],
+  );
 
   return (event: MouseEvent) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -28,10 +31,12 @@ export function useEnterArena(beforeLeave?: () => void) {
     stopWarp.current = runWarp(() => {
       navigate('/app');
       // The arena is already covered by the white flash on mount; release the tunnel only then.
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        stopWarp.current();
-        document.body.classList.remove('is-falling');
-      }));
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          stopWarp.current();
+          document.body.classList.remove('is-falling');
+        }),
+      );
     });
   };
 }

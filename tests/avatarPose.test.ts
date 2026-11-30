@@ -6,13 +6,23 @@ type P = [number, number, number];
 /** Right arm only: shoulder, elbow, wrist; the left shoulder sits to the image's other side. */
 function pose(elbow: P, wrist: P, visibility = 1): PoseSnapshot {
   const points = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, z: 0, visibility: 1 }));
-  const put = (index: number, [x, y, z]: P) => { points[index] = { x, y, z, visibility }; };
+  const put = (index: number, [x, y, z]: P) => {
+    points[index] = { x, y, z, visibility };
+  };
   put(11, [0.6, 0.4, 0]);
   put(12, [0.4, 0.4, 0]);
   put(14, elbow);
   put(16, wrist);
   points[11]!.visibility = points[12]!.visibility = 1;
-  return { timestampMs: 0, landmarks: points, worldLandmarks: points, trackingState: 'tracked', bodyConfidence: 1, frameWidth: 640, frameHeight: 640 };
+  return {
+    timestampMs: 0,
+    landmarks: points,
+    worldLandmarks: points,
+    trackingState: 'tracked',
+    bodyConfidence: 1,
+    frameWidth: 640,
+    frameHeight: 640,
+  };
 }
 
 describe('readArmPose', () => {
@@ -41,7 +51,8 @@ describe('readArmPose', () => {
     const snapshot = {
       ...original,
       landmarks: original.landmarks.map((point, index) =>
-        index === 14 ? { ...point, visibility: 0.8, presence: 0.42 } : point),
+        index === 14 ? { ...point, visibility: 0.8, presence: 0.42 } : point,
+      ),
     };
 
     expect(readArmPose(snapshot, 'right')?.confidence01).toBe(0.42);
@@ -53,7 +64,11 @@ describe('ArmPoseReader', () => {
     const reader = new ArmPoseReader();
     const facing = pose([0.3, 0.4, 0], [0.2, 0.4, 0]);
     const before = reader.read(facing).right!.side;
-    const turned = { ...facing, timestampMs: 100, landmarks: facing.landmarks.map((point, index) => (index === 11 ? { ...point, x: 0.42 } : point)) };
+    const turned = {
+      ...facing,
+      timestampMs: 100,
+      landmarks: facing.landmarks.map((point, index) => (index === 11 ? { ...point, x: 0.42 } : point)),
+    };
     expect(reader.read(turned).right!.side).toBeCloseTo(before, 1);
   });
 

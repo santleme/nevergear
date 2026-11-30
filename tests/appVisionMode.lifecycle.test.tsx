@@ -198,11 +198,23 @@ describe('App vision mode lifecycle', () => {
 
   async function mountApp(): Promise<void> {
     // Reduced motion: screens swap without waiting for the fade's animationend.
-    window.matchMedia = (query: string) => ({ matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList;
+    window.matchMedia = (query: string) =>
+      ({
+        matches: true,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }) as unknown as MediaQueryList;
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
-    await act(async () => root?.render(<LangProvider><App /></LangProvider>));
+    await act(async () =>
+      root?.render(
+        <LangProvider>
+          <App />
+        </LangProvider>,
+      ),
+    );
     const video = container.querySelector('video');
     expect(video).not.toBeNull();
     Object.defineProperty(video!, 'readyState', { configurable: true, value: 2 });

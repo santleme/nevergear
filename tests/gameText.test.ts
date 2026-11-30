@@ -5,7 +5,10 @@ import { framingAdvice } from '../src/kinematics/framing';
 import { BOXING_TRAINING_CONTROLS, HUD_TEXT } from '../src/ui/hudText';
 import { pose } from './fixtures/syntheticPose';
 
-function patched(base: PoseSnapshot, patches: Record<number, Partial<{ x: number; y: number; visibility: number }>>): PoseSnapshot {
+function patched(
+  base: PoseSnapshot,
+  patches: Record<number, Partial<{ x: number; y: number; visibility: number }>>,
+): PoseSnapshot {
   return {
     ...base,
     landmarks: base.landmarks.map((point, index) => (patches[index] ? { ...point, ...patches[index] } : point)),

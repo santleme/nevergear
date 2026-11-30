@@ -246,7 +246,7 @@ export class SpatialRuntime {
       },
       onError: (error) => {
         if (this.isCurrent(active, generation)) this.callbacks.onStatus('hand', 'error', error.message);
-      }
+      },
     });
   }
 
@@ -263,5 +263,4 @@ export class SpatialRuntime {
       active.client.dispose();
     }
   }
-
 }

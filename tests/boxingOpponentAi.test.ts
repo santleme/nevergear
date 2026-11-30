@@ -64,7 +64,14 @@ describe('boxing opponent AI', () => {
     const at = guardEnd(guard);
     const { state, attack } = stepOpponent(guard, at, -1, sequenceRng([0.2, 0.5, 0.6, 0.9]));
     expect(attack).toBeUndefined();
-    expect(state.phase).toEqual({ kind: 'windup', hand: 'left', targetZone: -1, impactAtMs: at + 1000, attackKind: 'hook', target: 'body' });
+    expect(state.phase).toEqual({
+      kind: 'windup',
+      hand: 'left',
+      targetZone: -1,
+      impactAtMs: at + 1000,
+      attackKind: 'hook',
+      target: 'body',
+    });
     expect(state.previous).toBe(guard.phase);
     expect(state.phaseStartedMs).toBe(at);
     expect(guard.phase.kind).toBe('guard');
@@ -95,7 +102,13 @@ describe('boxing opponent AI', () => {
     // Moving after the windup started does not retarget it, and nothing resolves early.
     expect(stepOpponent(state, resolveAt - 1, -1, noRng)).toEqual({ state });
     const resolved = stepOpponent(state, resolveAt, -1, noRng);
-    expect(resolved.attack).toEqual({ hand: 'left', targetZone: 1, impactAtMs: phase.impactAtMs, attackKind: 'straight', target: 'head' });
+    expect(resolved.attack).toEqual({
+      hand: 'left',
+      targetZone: 1,
+      impactAtMs: phase.impactAtMs,
+      attackKind: 'straight',
+      target: 'head',
+    });
     expect(resolved.state.phase.kind).toBe('recover');
     expect(stepOpponent(resolved.state, resolveAt, -1, noRng).attack).toBeUndefined();
   });
@@ -158,7 +171,17 @@ describe('boxing opponent AI', () => {
 });
 
 describe('readDefense', () => {
-  const sample = (atMs: number, overrides: Partial<{ zone: -1 | 0 | 1; guarded: boolean; ducked: boolean; inRange: boolean; zoneKnown: boolean; duckKnown: boolean }> = {}) => ({
+  const sample = (
+    atMs: number,
+    overrides: Partial<{
+      zone: -1 | 0 | 1;
+      guarded: boolean;
+      ducked: boolean;
+      inRange: boolean;
+      zoneKnown: boolean;
+      duckKnown: boolean;
+    }> = {},
+  ) => ({
     atMs,
     zone: 0 as -1 | 0 | 1,
     guarded: false,
@@ -184,7 +207,13 @@ describe('readDefense', () => {
 
   it('reports no range opinion and no samples for an empty window', () => {
     expect(readDefense([], 1000, 150, 0)).toEqual({
-      dodged: false, slipped: false, ducked: false, guarded: false, inRange: undefined, hasSamples: false, allDefensesKnown: true,
+      dodged: false,
+      slipped: false,
+      ducked: false,
+      guarded: false,
+      inRange: undefined,
+      hasSamples: false,
+      allDefensesKnown: true,
     });
   });
 
@@ -200,14 +229,20 @@ describe('readDefense', () => {
 describe('contextual boxing decisions', () => {
   it('waits until the observed opponent is in range', () => {
     const state = createOpponentAi(0, () => 0);
-    expect(stepOpponent(state, guardEnd(state), 0, noRng, { inRange: false, playerGuarding: false, style: 'technical' }).state).toBe(state);
+    expect(
+      stepOpponent(state, guardEnd(state), 0, noRng, { inRange: false, playerGuarding: false, style: 'technical' })
+        .state,
+    ).toBe(state);
   });
 
   it('uses repeated reliable defense patterns while retaining variety', () => {
     const state = createOpponentAi(0, () => 0);
     const decide = (habits: { samples: number; slips: number; ducks: number }) =>
       stepOpponent(state, guardEnd(state), 0, sequenceRng([0, 0, 0.73, 0.5]), {
-        inRange: true, playerGuarding: true, style: 'aggressive', habits,
+        inRange: true,
+        playerGuarding: true,
+        style: 'aggressive',
+        habits,
       }).state.phase;
     expect(decide({ samples: 1, slips: 1, ducks: 0 })).toMatchObject({ attackKind: 'uppercut' });
     expect(decide({ samples: 4, slips: 4, ducks: 0 })).toMatchObject({ attackKind: 'hook' });

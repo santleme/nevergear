@@ -8,7 +8,11 @@ import { LangProvider, resolveLanguage, useLang } from '../src/i18n';
 
 function LanguageControl() {
   const { lang, setLang } = useLang();
-  return <button type="button" onClick={() => setLang(lang === 'pt' ? 'en' : 'pt')}>{lang}</button>;
+  return (
+    <button type="button" onClick={() => setLang(lang === 'pt' ? 'en' : 'pt')}>
+      {lang}
+    </button>
+  );
 }
 
 it('uses the saved language before browser preferences and falls back to a supported browser language', () => {
@@ -24,10 +28,18 @@ it('persists manual language changes and updates the document language', async (
   const container = document.createElement('div');
   const root = createRoot(container);
   try {
-    await act(async () => root.render(<LangProvider><LanguageControl /></LangProvider>));
+    await act(async () =>
+      root.render(
+        <LangProvider>
+          <LanguageControl />
+        </LangProvider>,
+      ),
+    );
     expect(container.textContent).toBe('pt');
     expect(document.documentElement.lang).toBe('pt-BR');
-    await act(async () => { container.querySelector('button')?.click(); });
+    await act(async () => {
+      container.querySelector('button')?.click();
+    });
     expect(container.textContent).toBe('en');
     expect(localStorage.getItem('nevergear-lang')).toBe('en');
     expect(document.documentElement.lang).toBe('en');

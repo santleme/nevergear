@@ -30,7 +30,6 @@ export interface CalibrationProfile {
   readiness?: { scale01: number; neutral01: number };
 }
 
-
 export type PunchKind = 'unknown' | 'straight' | 'hook' | 'uppercut';
 export type PunchTargetZone = 'unknown' | 'head' | 'body';
 export type PunchRejectionReason = 'reach' | 'extension' | 'torso-motion';
@@ -125,16 +124,16 @@ export type WorkerReply =
   | { type: 'ERROR'; stage: 'detect'; fatal: boolean; message: string; requestId: number; captureEpoch: number };
 
 export type SportActionEvent =
-  | ActionBase & { type: 'sprint'; speed01: number; cadenceSpm: number }
-  | ActionBase & { type: 'step'; side: Hand }
-  | ActionBase & { type: 'jump' }
+  | (ActionBase & { type: 'sprint'; speed01: number; cadenceSpm: number })
+  | (ActionBase & { type: 'step'; side: Hand })
+  | (ActionBase & { type: 'jump' })
   /**
    * Unconfirmed real-time notice that a wrist crossed the swing onset threshold — emitted on the
    * crossing frame, ~100-400 ms before the swing confirms (if it ever does). Backswings and
    * aborted motions fire it too: use it for animation, never for adjudication.
    */
-  | ActionBase & { type: 'swing-start'; hand: Hand; side: 'forehand' | 'backhand' }
-  | ActionBase & {
+  | (ActionBase & { type: 'swing-start'; hand: Hand; side: 'forehand' | 'backhand' })
+  | (ActionBase & {
       type: 'swing';
       /** How far the wrist travelled, in shoulder widths. */
       travel?: number;
@@ -151,14 +150,14 @@ export type SportActionEvent =
       verticalSpeed: number;
       /** Immutable body-relative trajectory evidence captured from onset through the peak. */
       measurement?: SwingMeasurement;
-    }
+    })
   /**
    * Unconfirmed real-time notice that an arm began a fast trajectory while the elbow opened.
    * Feints and aborted punches fire it too: use it for animation, never for adjudication.
    */
-  | ActionBase & { type: 'punch-start'; hand: Hand }
+  | (ActionBase & { type: 'punch-start'; hand: Hand })
   /** Confirmed punch: the arm completed a sufficiently large straight, lateral, or rising trajectory. */
-  | ActionBase & {
+  | (ActionBase & {
       type: 'punch';
       hand: Hand;
       /** Peak 3D wrist speed mapped to 0..1. */
@@ -173,15 +172,15 @@ export type SportActionEvent =
       punchTargetZone?: PunchTargetZone;
       /** Trajectory evidence behind the classification, compact enough for tests and tutorial feedback. */
       measurement?: PunchMeasurement;
-    }
+    })
   /** A punch-like attempt that did not meet the shape gate; used for tutorial feedback only. */
-  | ActionBase & {
+  | (ActionBase & {
       type: 'punch-rejected';
       hand: Hand;
       onsetTimestampMs: number;
       reason: PunchRejectionReason;
       measurement: PunchMeasurement;
-    };
+    });
 
 /** One arm as it is now, in shoulder widths relative to its own shoulder. For drawing only. */
 export interface ArmPose {

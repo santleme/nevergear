@@ -15,15 +15,19 @@ function Probe({ show }: { show: (to: string) => void }) {
 }
 
 function start(reducedMotion: boolean) {
-  vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: reducedMotion })));
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({ matches: reducedMotion })),
+  );
   const container = document.createElement('div');
   const root = createRoot(container);
   const show = vi.fn();
   act(() => root.render(createElement(Probe, { show })));
   act(() => go('games'));
-  const end = () => act(() => {
-    container.querySelector('.screen-fade')?.dispatchEvent(new Event('animationend', { bubbles: true }));
-  });
+  const end = () =>
+    act(() => {
+      container.querySelector('.screen-fade')?.dispatchEvent(new Event('animationend', { bubbles: true }));
+    });
   return { container, root, show, end };
 }
 

@@ -64,7 +64,10 @@ describe('website MiiCreator', () => {
 
   it('preserves user height, build, and shirtColor fallback when applying a photo suggestion', async () => {
     const fakeBitmap = { close: vi.fn(), width: 64, height: 64 } as unknown as ImageBitmap;
-    vi.stubGlobal('createImageBitmap', vi.fn(async () => fakeBitmap));
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => fakeBitmap),
+    );
 
     mocks.suggestMiiFromImage.mockImplementationOnce(async (_source: unknown, baseProfile: MiiProfile) => ({
       draft: {
@@ -86,7 +89,9 @@ describe('website MiiCreator', () => {
 
       const heightInput = container.querySelector('.mii-size-controls input[type="range"]') as HTMLInputElement;
       const buildInput = container.querySelectorAll('.mii-size-controls input[type="range"]')[1] as HTMLInputElement;
-      const shirtSwatch = container.querySelectorAll('.mii-colors fieldset:last-of-type button')[2] as HTMLButtonElement;
+      const shirtSwatch = container.querySelectorAll(
+        '.mii-colors fieldset:last-of-type button',
+      )[2] as HTMLButtonElement;
       expect(heightInput).not.toBeNull();
       expect(buildInput).not.toBeNull();
       expect(shirtSwatch).not.toBeNull();
@@ -184,7 +189,7 @@ describe('website MiiCreator', () => {
         cancelBtn.click();
       });
 
-      expect((track.stop as ReturnType<typeof vi.fn>)).not.toHaveBeenCalled();
+      expect(track.stop as ReturnType<typeof vi.fn>).not.toHaveBeenCalled();
       expect(siteBtn.getAttribute('data-site-cam')).toBe('on');
     } finally {
       await act(async () => root.unmount());

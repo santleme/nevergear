@@ -5,7 +5,9 @@ import type { RunnerForm } from '../src/kinematics/locomotion';
 
 function values(runner: ReturnType<typeof createMiiRunner>): number[] {
   const out: number[] = [];
-  runner.root.traverse((part) => out.push(part.rotation.x, part.rotation.y, part.rotation.z, part.position.x, part.position.y));
+  runner.root.traverse((part) =>
+    out.push(part.rotation.x, part.rotation.y, part.rotation.z, part.position.x, part.position.y),
+  );
   return out;
 }
 
@@ -52,11 +54,11 @@ describe('Mii runner measured form', () => {
     expect(measured.every(Number.isFinite)).toBe(true);
   });
 
-
   it('scales shoulder swing from measured armSwing01 on the shoulder joints', () => {
     const base = animated(neutral());
     const measured = animated({ ...neutral(), armSwing01: 1 });
-    const ratio = Math.abs(object(measured, 'leftShoulder').rotation.x) / Math.abs(object(base, 'leftShoulder').rotation.x);
+    const ratio =
+      Math.abs(object(measured, 'leftShoulder').rotation.x) / Math.abs(object(base, 'leftShoulder').rotation.x);
     expect(ratio).toBeCloseTo((0.45 + 1.1) / 0.45, 5);
     disposeObjectTree(base.root);
     disposeObjectTree(measured.root);
@@ -76,7 +78,8 @@ describe('Mii runner measured form', () => {
     const bounced = animated({ ...neutral(), verticalBounce01: 1 });
     const swayed = animated({ ...neutral(), lateralSway01: 1 });
     const bounceRatio = object(bounced, 'runnerBody').position.y / object(base, 'runnerBody').position.y;
-    const swayRatio = Math.abs(object(swayed, 'runnerBody').rotation.z) / Math.abs(object(base, 'runnerBody').rotation.z);
+    const swayRatio =
+      Math.abs(object(swayed, 'runnerBody').rotation.z) / Math.abs(object(base, 'runnerBody').rotation.z);
     expect(bounceRatio).toBeCloseTo((0.35 + 1.3) / 0.35, 5);
     expect(swayRatio).toBeCloseTo((0.35 + 1.3) / 0.35, 5);
     disposeObjectTree(base.root);
@@ -118,5 +121,4 @@ describe('Mii runner measured form', () => {
     disposeObjectTree(legacy.root);
     disposeObjectTree(hiddenRunner.root);
   });
-
 });

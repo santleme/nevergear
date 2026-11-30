@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  CPU_MIIS,
-  DEFAULT_PLAYER_MII,
-  sanitizeMiiProfile,
-  validateMiiProfile,
-} from '../src/miis/miiCatalog';
+import { CPU_MIIS, DEFAULT_PLAYER_MII, sanitizeMiiProfile, validateMiiProfile } from '../src/miis/miiCatalog';
 import {
   EYE_STYLES,
   EYEBROW_STYLES,

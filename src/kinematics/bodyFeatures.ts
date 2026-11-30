@@ -75,9 +75,7 @@ interface PreviousBody {
 const ZERO: Vec3 = { x: 0, y: 0, z: 0 };
 
 function isFinitePoint(point: Point3 | undefined): point is Point3 {
-  return (
-    point !== undefined && Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z)
-  );
+  return point !== undefined && Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z);
 }
 
 function dot(a: Point3, b: Point3): number {
@@ -185,7 +183,12 @@ export class BodyFeatureExtractor {
 
     // Degenerate geometry (shoulder line or torso direction collapsed) is rejected rather than
     // clamped: MIN_SCALE only guards the arithmetic, it must not manufacture plausible garbage.
-    const basis = bodyBasis(leftShoulder, rightShoulder, hipsUsable ? leftHip : undefined, hipsUsable ? rightHip : undefined);
+    const basis = bodyBasis(
+      leftShoulder,
+      rightShoulder,
+      hipsUsable ? leftHip : undefined,
+      hipsUsable ? rightHip : undefined,
+    );
     if (!basis) {
       this.invalidateVelocityChain();
       return undefined;
@@ -193,13 +196,14 @@ export class BodyFeatureExtractor {
 
     const scale = Math.max(calibration?.world.shoulderWidth ?? distance3(leftShoulder, rightShoulder), MIN_SCALE);
     const shoulderMid = midpoint(leftShoulder, rightShoulder);
-    const hipMid = hipsUsable && leftHip && rightHip
-      ? midpoint(leftHip, rightHip)
-      : {
-          x: shoulderMid.x - basis.up.x * scale * 1.25,
-          y: shoulderMid.y - basis.up.y * scale * 1.25,
-          z: shoulderMid.z - basis.up.z * scale * 1.25,
-        };
+    const hipMid =
+      hipsUsable && leftHip && rightHip
+        ? midpoint(leftHip, rightHip)
+        : {
+            x: shoulderMid.x - basis.up.x * scale * 1.25,
+            y: shoulderMid.y - basis.up.y * scale * 1.25,
+            z: shoulderMid.z - basis.up.z * scale * 1.25,
+          };
 
     const project = (point: Point3): Vec3 => {
       const relX = point.x - hipMid.x;
@@ -223,8 +227,7 @@ export class BodyFeatureExtractor {
     });
 
     const previous = this.previous;
-    const gapValid =
-      previous !== undefined && snapshot.timestampMs - previous.timestampMs <= this.maxVelocityGapMs;
+    const gapValid = previous !== undefined && snapshot.timestampMs - previous.timestampMs <= this.maxVelocityGapMs;
 
     // Wrist velocities follow a stricter path than the generic array: positions are OneEuro-filtered
     // before differentiation (cm-level landmark jitter otherwise amplifies into phantom speed), the
@@ -243,7 +246,11 @@ export class BodyFeatureExtractor {
     const filteredLeft = filterWrist(LEFT_WRIST, 'left');
     const filteredRight = filterWrist(RIGHT_WRIST, 'right');
 
-    const wristVelocity = (filtered: Vec3 | undefined, base: Vec3 | undefined, validBefore: boolean | undefined): Vec3 => {
+    const wristVelocity = (
+      filtered: Vec3 | undefined,
+      base: Vec3 | undefined,
+      validBefore: boolean | undefined,
+    ): Vec3 => {
       const seconds = previous ? (snapshot.timestampMs - previous.timestampMs) / 1000 : 0;
       if (!filtered || !base || validBefore !== true || !gapValid || seconds <= 0) return ZERO;
       return rotateIntoBody(

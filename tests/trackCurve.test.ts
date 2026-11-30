@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { LANE_WIDTH, lapLength, R_RUN, STRAIGHT, sampleTrack, type TrackSample } from '../src/games/athletics/trackCurve';
+import {
+  LANE_WIDTH,
+  lapLength,
+  R_RUN,
+  STRAIGHT,
+  sampleTrack,
+  type TrackSample,
+} from '../src/games/athletics/trackCurve';
 
 const LANES = [0, 5];
 const half = STRAIGHT / 2;

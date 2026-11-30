@@ -106,7 +106,10 @@ export interface Layer {
   /** Texture index of the artwork. The wordmark is a DOM image over the canvas, so it stays sharp. */
   texture: number;
   /** Centro e meia largura/altura em pixels CSS. */
-  x: number; y: number; w: number; h: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
   alpha: number;
   blur: number;
   gain: number;
@@ -116,7 +119,9 @@ export interface Frame {
   time: number;
   travel: number;
   /** Light position in screen-height units, measured from the center. */
-  lightX: number; lightY: number; glow: number;
+  lightX: number;
+  lightY: number;
+  glow: number;
   fade: number;
   layers: Layer[];
 }
@@ -136,7 +141,10 @@ export function createIntroScene(canvas: HTMLCanvasElement, sources: string[]) {
   const program = (vs: string, fs: string) => {
     const p = gl.createProgram();
     if (!p) return null;
-    for (const [type, source] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
+    for (const [type, source] of [
+      [gl.VERTEX_SHADER, vs],
+      [gl.FRAGMENT_SHADER, fs],
+    ] as const) {
       const shader = gl.createShader(type);
       if (!shader) {
         gl.deleteProgram(p);
@@ -224,7 +232,9 @@ export function createIntroScene(canvas: HTMLCanvasElement, sources: string[]) {
 
   sources.forEach((src, index) => {
     const image = new Image();
-    image.onload = () => { if (!disposed) upload(index, image, image.naturalWidth / image.naturalHeight); };
+    image.onload = () => {
+      if (!disposed) upload(index, image, image.naturalWidth / image.naturalHeight);
+    };
     image.src = src;
   });
 
@@ -281,7 +291,7 @@ export function createIntroScene(canvas: HTMLCanvasElement, sources: string[]) {
       full(art);
       for (const layer of frame.layers) {
         const loaded = textures[layer.texture];
-        if (!loaded || layer.alpha <= .004) continue;
+        if (!loaded || layer.alpha <= 0.004) continue;
         gl.bindTexture(gl.TEXTURE_2D, loaded.texture);
         gl.uniform4f(art.at('rect'), layer.x, layer.y, layer.w, layer.h);
         gl.uniform1f(art.at('alpha'), layer.alpha);
@@ -303,7 +313,11 @@ export function createIntroScene(canvas: HTMLCanvasElement, sources: string[]) {
       for (const loaded of textures) if (loaded) gl.deleteTexture(loaded.texture);
       gl.deleteBuffer(quad);
       gl.deleteBuffer(motes);
-      for (const found of variants.values()) if (found) { gl.deleteProgram(found.sky.p); gl.deleteProgram(found.art.p); }
+      for (const found of variants.values())
+        if (found) {
+          gl.deleteProgram(found.sky.p);
+          gl.deleteProgram(found.art.p);
+        }
       for (const shader of [dust, film]) gl.deleteProgram(shader.p);
     },
   };

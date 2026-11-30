@@ -58,7 +58,9 @@ export class IntensityMeter {
   private at?: number;
   private measuredAtMs: number | null = null;
 
-  get sampleAtMs(): number | null { return this.measuredAtMs; }
+  get sampleAtMs(): number | null {
+    return this.measuredAtMs;
+  }
 
   /**
    * One frame; `body` is undefined when the player cannot be read, and the level then fades.
@@ -88,9 +90,10 @@ export class IntensityMeter {
       this.speeds.push({ t, value: speed });
       this.speeds = this.speeds.filter((sample) => t - sample.t <= AVERAGE_MS);
     }
-    const mean = speed !== undefined && this.speeds.length
-      ? this.speeds.reduce((sum, sample) => sum + sample.value, 0) / this.speeds.length
-      : 0;
+    const mean =
+      speed !== undefined && this.speeds.length
+        ? this.speeds.reduce((sum, sample) => sum + sample.value, 0) / this.speeds.length
+        : 0;
     const raw = Math.max(0, (mean - REST_SPEED) / (REFERENCE_SPEED - REST_SPEED));
     const dt = this.at === undefined ? 0 : Math.max(0, t - this.at);
     this.at = t;
@@ -147,28 +150,39 @@ export class IntensityMeter {
     ] = velocity;
     const leftArm = Number.isFinite(leftHand)
       ? Math.abs(leftHand)
-      : (Number.isFinite(leftElbowVelocity) ? Math.abs(leftElbowVelocity) * ELBOW_TO_WRIST_SCALE : Number.NaN);
+      : Number.isFinite(leftElbowVelocity)
+        ? Math.abs(leftElbowVelocity) * ELBOW_TO_WRIST_SCALE
+        : Number.NaN;
     const rightArm = Number.isFinite(rightHand)
       ? Math.abs(rightHand)
-      : (Number.isFinite(rightElbowVelocity) ? Math.abs(rightElbowVelocity) * ELBOW_TO_WRIST_SCALE : Number.NaN);
+      : Number.isFinite(rightElbowVelocity)
+        ? Math.abs(rightElbowVelocity) * ELBOW_TO_WRIST_SCALE
+        : Number.NaN;
     const arms = [leftArm, rightArm].filter(Number.isFinite);
     const headSpeed = Number.isFinite(headVelocity) ? Math.abs(headVelocity) : 0;
     const armSpeed = arms.length ? arms.reduce((sum, speed) => sum + speed, 0) / arms.length : 0;
     const headBounce = headVelocity * shoulderVelocity > 0 ? Math.min(headSpeed, Math.abs(shoulderVelocity)) : 0;
-    const hipBounce = Number.isFinite(hipVelocity) && hipVelocity * shoulderVelocity > 0
-      ? Math.min(Math.abs(hipVelocity), Math.abs(shoulderVelocity))
-      : 0;
+    const hipBounce =
+      Number.isFinite(hipVelocity) && hipVelocity * shoulderVelocity > 0
+        ? Math.min(Math.abs(hipVelocity), Math.abs(shoulderVelocity))
+        : 0;
     const bounce = Math.max(headBounce, hipBounce);
     const lateralSpeed = Number.isFinite(lateralVelocity) ? Math.abs(lateralVelocity) * LATERAL_GAIN : 0;
     const kneeSpeed = Number.isFinite(kneeVelocity) ? Math.abs(kneeVelocity) * KNEE_GAIN : 0;
     this.previous = { t, positions: smoothed };
-    const hasReading = Number.isFinite(headVelocity)
-      || Number.isFinite(hipVelocity)
-      || arms.length > 0
-      || Number.isFinite(lateralVelocity)
-      || Number.isFinite(kneeVelocity);
+    const hasReading =
+      Number.isFinite(headVelocity) ||
+      Number.isFinite(hipVelocity) ||
+      arms.length > 0 ||
+      Number.isFinite(lateralVelocity) ||
+      Number.isFinite(kneeVelocity);
     return hasReading ? Math.max(headSpeed + armSpeed, bounce * BOUNCE_GAIN) + lateralSpeed + kneeSpeed : undefined;
   }
 
-  reset(): void { this.previous = this.at = undefined; this.measuredAtMs = null; this.speeds = []; this.level = 0; }
+  reset(): void {
+    this.previous = this.at = undefined;
+    this.measuredAtMs = null;
+    this.speeds = [];
+    this.level = 0;
+  }
 }

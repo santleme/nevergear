@@ -271,9 +271,10 @@ function tapFingers({ points, aspectY, distance }: FingerShape) {
   const palmZ = (palmEnd.z - palmStart.z) * depth;
   const fingerLength = Math.hypot(fingerX, fingerY, fingerZ) || 1;
   const palmLength = Math.hypot(palmX, palmY, palmZ) || 1;
-  const dot = (fingerX / fingerLength) * (palmX / palmLength)
-    + (fingerY / fingerLength) * (palmY / palmLength)
-    + (fingerZ / fingerLength) * (palmZ / palmLength);
+  const dot =
+    (fingerX / fingerLength) * (palmX / palmLength) +
+    (fingerY / fingerLength) * (palmY / palmLength) +
+    (fingerZ / fingerLength) * (palmZ / palmLength);
   return { index, others: Math.max(middle ?? 0, ring ?? 0), dot };
 }
 
@@ -566,12 +567,7 @@ export class HandCursorDetector {
     if (this.indexTapClick) {
       const speed = this.wristSpeed(points, timestampMs, aspectY);
       const blocked =
-        !this.synced ||
-        rotationBlocking ||
-        fist ||
-        pinching ||
-        pinchCandidate ||
-        speed > TAP_MAX_WRIST_SPEED;
+        !this.synced || rotationBlocking || fist || pinching || pinchCandidate || speed > TAP_MAX_WRIST_SPEED;
       const tap = this.updateTap(snapshot.timestampMs, shape, blocked);
       tapping = tap.active;
       tapCandidate = tap.candidate;
@@ -599,7 +595,8 @@ export class HandCursorDetector {
       synced: this.synced,
       pinching: pinching || tapping,
       pinchState: pinching || tapping ? 'active' : pinchCandidate || tapCandidate ? 'candidate' : 'idle',
-      freezeReason: pinching || tapping || tapCandidate ? 'pinch' : fist ? 'fist' : rotationBlocking ? 'rotation' : undefined,
+      freezeReason:
+        pinching || tapping || tapCandidate ? 'pinch' : fist ? 'fist' : rotationBlocking ? 'rotation' : undefined,
       pinchRelease,
       backProgress,
       swipeDirection: swipe.direction,
@@ -680,9 +677,7 @@ export class HandCursorDetector {
       if (index < TAP_ARM) this.tapStraightSinceMs = undefined;
       else this.tapStraightSinceMs ??= timestampMs;
       const rebased = this.tapStraightSinceMs !== undefined && timestampMs - this.tapStraightSinceMs >= TAP_REBASE_MS;
-      const ready = this.tapNeedsRelease
-        ? (index >= TAP_REARM && drop <= TAP_DROP_REARM) || rebased
-        : index >= TAP_ARM;
+      const ready = this.tapNeedsRelease ? (index >= TAP_REARM && drop <= TAP_DROP_REARM) || rebased : index >= TAP_ARM;
       if (!ready) return { ...idle, active: this.tapActive && flexing };
       this.tapArmed = true;
       this.tapNeedsRelease = false;

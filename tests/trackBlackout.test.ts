@@ -24,12 +24,24 @@ vi.mock('../src/games/core/GameLoop', async (importOriginal) => {
 
 const { TrackGame } = await import('../src/games/track/TrackGame');
 
-function sprint(timestampMs: number, trackingState: SportActionEvent['trackingState'], speed01: number): SportActionEvent {
-  return { id: timestampMs, timestampMs, confidence: 1, trackingState, source: 'cv', type: 'sprint', speed01, cadenceSpm: 150 };
+function sprint(
+  timestampMs: number,
+  trackingState: SportActionEvent['trackingState'],
+  speed01: number,
+): SportActionEvent {
+  return {
+    id: timestampMs,
+    timestampMs,
+    confidence: 1,
+    trackingState,
+    source: 'cv',
+    type: 'sprint',
+    speed01,
+    cadenceSpm: 150,
+  };
 }
 
 describe('track blackout adjudication', () => {
-
   it('advances a keyboard jump after resuming a lost camera-paced run', () => {
     const canvas = document.createElement('canvas');
     document.body.append(canvas);
@@ -65,12 +77,13 @@ describe('track blackout adjudication', () => {
     canvas.remove();
   });
 
-
   it('uses wall time to freeze camera adjudication after input goes silent', () => {
     const canvas = document.createElement('canvas');
     document.body.append(canvas);
     let hud: GameHudState | undefined;
-    const game = new TrackGame(canvas, (state) => { hud = state; });
+    const game = new TrackGame(canvas, (state) => {
+      hud = state;
+    });
     const update = loopState.update;
     expect(update).toBeDefined();
     let now = 1000;
@@ -104,7 +117,9 @@ describe('track blackout adjudication', () => {
     const canvas = document.createElement('canvas');
     document.body.append(canvas);
     let hud: GameHudState | undefined;
-    const game = new TrackGame(canvas, (state) => { hud = state; });
+    const game = new TrackGame(canvas, (state) => {
+      hud = state;
+    });
     const update = loopState.update;
     expect(update).toBeDefined();
     let now = 1000;
@@ -124,7 +139,9 @@ describe('track blackout adjudication', () => {
     step(3, 'tracked', 0);
     game.onKey('ArrowLeft');
     step(1.2, 'tracked', 1);
-    const publishHud = () => { (game as unknown as { publishHud: () => void }).publishHud(); };
+    const publishHud = () => {
+      (game as unknown as { publishHud: () => void }).publishHud();
+    };
     publishHud();
     const beforeBlackout = hud?.score;
     step(1, 'degraded', 0.45);
@@ -169,7 +186,9 @@ describe('track blackout adjudication', () => {
     const canvas = document.createElement('canvas');
     document.body.append(canvas);
     let hud: GameHudState | undefined;
-    const game = new TrackGame(canvas, (state) => { hud = state; });
+    const game = new TrackGame(canvas, (state) => {
+      hud = state;
+    });
     const update = loopState.update!;
     let now = 1000;
     let nextEventId = 1;
@@ -187,7 +206,10 @@ describe('track blackout adjudication', () => {
     step(3, 'tracked', 0);
     // Build a small positive score (< 35 penalty) so the very next hurdle hit wipes it out.
     step(0.3, 'tracked', 1);
-    const internals = game as unknown as { items: { z: number; lane: number; kind: string; judged: boolean }[]; lane: number };
+    const internals = game as unknown as {
+      items: { z: number; lane: number; kind: string; judged: boolean }[];
+      lane: number;
+    };
     const hurdle = internals.items.find((item) => item.kind === 'hurdle');
     expect(hurdle).toBeDefined();
     hurdle!.lane = internals.lane;

@@ -55,7 +55,12 @@ describe('tennis spin physics', () => {
   it.each([2, 0, -2])('never sends a strong high finish slower than a medium one (brush %i)', (verticalSpeed) => {
     const ball = { ...createBall({ x: 0, y: 0.644, z: 5.5 }, { x: 0, y: -1, z: 9.418 }, 'opponent'), bounces: 1 };
     const pace = (power01: number) => {
-      const out = adjudicateContact({ ballAtPeak: ball, playerX: 0, movementPenalty01: 0, swing: { side: 'forehand', power01, verticalSpeed, contactY: 1.6 } });
+      const out = adjudicateContact({
+        ballAtPeak: ball,
+        playerX: 0,
+        movementPenalty01: 0,
+        swing: { side: 'forehand', power01, verticalSpeed, contactY: 1.6 },
+      });
       if (out.kind !== 'contact') throw new Error('expected contact');
       return Math.abs(out.outgoing.z);
     };

@@ -21,9 +21,15 @@ export function disposeObjectTree(root: THREE.Object3D): void {
       }
     }
   });
-  geometries.forEach((geometry) => { geometry.dispose(); });
-  textures.forEach((texture) => { texture.dispose(); });
-  materials.forEach((material) => { material.dispose(); });
+  geometries.forEach((geometry) => {
+    geometry.dispose();
+  });
+  textures.forEach((texture) => {
+    texture.dispose();
+  });
+  materials.forEach((material) => {
+    material.dispose();
+  });
 }
 
 export class GameLoop {
@@ -58,7 +64,12 @@ export class GameLoop {
     readonly camera: THREE.PerspectiveCamera,
     private readonly update: (dt: number, simulationTimeMs: number, wallTimeMs: number) => void,
   ) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: false,
+      powerPreference: 'high-performance',
+    });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.setClearColor(0x10161b);
     canvas.addEventListener('webglcontextlost', this.onContextLost);

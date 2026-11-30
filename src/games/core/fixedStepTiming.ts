@@ -53,7 +53,11 @@ export function mapWallTimestampToSimulationMs(
   return Math.min(projected, simulationNowMs, mappedEvent);
 }
 
-export function elapsedSimulationSeconds(previousTimeMs: number, nextTimeMs: number, initialStepSeconds: number): number {
+export function elapsedSimulationSeconds(
+  previousTimeMs: number,
+  nextTimeMs: number,
+  initialStepSeconds: number,
+): number {
   if (!Number.isFinite(previousTimeMs)) return initialStepSeconds;
   return Math.max(0, (nextTimeMs - previousTimeMs) / 1000);
 }

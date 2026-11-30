@@ -19,7 +19,16 @@ if (!recordingPath) {
   });
 
   try {
-    const [core, calibratorModule, pipelineModule, motionModule, filterModule, diagnosticsModule, postureModule, evaluationModule] = await Promise.all([
+    const [
+      core,
+      calibratorModule,
+      pipelineModule,
+      motionModule,
+      filterModule,
+      diagnosticsModule,
+      postureModule,
+      evaluationModule,
+    ] = await Promise.all([
       server.ssrLoadModule('/packages/core/src/providers/poseReplayProvider.ts'),
       server.ssrLoadModule('/src/cv/adaptiveCalibrator.ts'),
       server.ssrLoadModule('/src/kinematics/actionPipeline.ts'),
@@ -154,8 +163,10 @@ if (!recordingPath) {
     );
     const delays = timing.delaysMs;
     const comparisonAvailable = results.some((result) =>
-      targetChannels.some((channel) => Number.isFinite(valueAt(result.truthAtReceive, channel))
-        && algorithmNames.some((name) => name !== 'hold' && Number.isFinite(valueAt(result[name], channel))),
+      targetChannels.some(
+        (channel) =>
+          Number.isFinite(valueAt(result.truthAtReceive, channel)) &&
+          algorithmNames.some((name) => name !== 'hold' && Number.isFinite(valueAt(result[name], channel))),
       ),
     );
     const armConfidences = ['left', 'right'].flatMap((hand) =>
@@ -203,11 +214,14 @@ if (!recordingPath) {
             untimedSamples: timing.untimedSamples,
           },
           comparisonAvailable,
-          ...(!comparisonAvailable ? {
-            comparisonUnavailableReason: timing.status === 'unavailable'
-              ? 'The recording has no measured callback arrival times.'
-              : 'No timed callback had an in-range pose target for comparison.',
-          } : {}),
+          ...(!comparisonAvailable
+            ? {
+                comparisonUnavailableReason:
+                  timing.status === 'unavailable'
+                    ? 'The recording has no measured callback arrival times.'
+                    : 'No timed callback had an in-range pose target for comparison.',
+              }
+            : {}),
           comparisonTarget: 'linear interpolation of later avatar-pose samples at callback arrival time',
           predictorConfig: {
             ...motionModule.AVATAR_POSE_MOTION_CONFIG,

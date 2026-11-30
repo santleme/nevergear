@@ -86,7 +86,9 @@ async function createTask(nextDelegate: Delegate, epoch: number): Promise<void> 
   delegate = nextDelegate;
 }
 
-function simplify(points: readonly { x: number; y: number; z: number; visibility?: number; presence?: number }[] | undefined): Point3[] {
+function simplify(
+  points: readonly { x: number; y: number; z: number; visibility?: number; presence?: number }[] | undefined,
+): Point3[] {
   return (points ?? []).map(({ x, y, z, visibility, presence }) => ({ x, y, z, visibility, presence }));
 }
 
@@ -158,7 +160,12 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
       self.postMessage({ type: 'READY', delegate } satisfies WorkerReply);
     } catch (error) {
       if (error instanceof WorkerAbortedError || disposed || epoch !== initEpoch) return;
-      self.postMessage({ type: 'ERROR', stage: 'init', fatal: true, message: error instanceof Error ? error.message : String(error) } satisfies WorkerReply);
+      self.postMessage({
+        type: 'ERROR',
+        stage: 'init',
+        fatal: true,
+        message: error instanceof Error ? error.message : String(error),
+      } satisfies WorkerReply);
     }
     return;
   }
@@ -178,9 +185,25 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
     // During a delegate re-init the missing landmarker is expected — the frame is dropped so the
     // client releases its one-in-flight slot, but the session survives. Outside a transition it is
     // the fatal invariant violation it always was.
-    self.postMessage(transitioningDelegate
-      ? { type: 'ERROR', stage: 'detect', fatal: false, requestId, captureEpoch, message: 'Reinicializando em CPU; frame descartado.' } satisfies WorkerReply
-      : { type: 'ERROR', stage: 'detect', fatal: true, requestId, captureEpoch, message: 'PoseLandmarker is not initialized' } satisfies WorkerReply);
+    self.postMessage(
+      transitioningDelegate
+        ? ({
+            type: 'ERROR',
+            stage: 'detect',
+            fatal: false,
+            requestId,
+            captureEpoch,
+            message: 'Reinicializando em CPU; frame descartado.',
+          } satisfies WorkerReply)
+        : ({
+            type: 'ERROR',
+            stage: 'detect',
+            fatal: true,
+            requestId,
+            captureEpoch,
+            message: 'PoseLandmarker is not initialized',
+          } satisfies WorkerReply),
+    );
     return;
   }
   try {
@@ -206,10 +229,20 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
     }
     if (disposed || epoch !== initEpoch || (fallbackOutcome && !fallbackOutcome.ok && fallbackOutcome.aborted)) return;
     if (fallbackOutcome && !fallbackOutcome.ok) {
-      self.postMessage({ type: 'ERROR', stage: 'detect', fatal: true, requestId, captureEpoch, message: fallbackOutcome.message } satisfies WorkerReply);
+      self.postMessage({
+        type: 'ERROR',
+        stage: 'detect',
+        fatal: true,
+        requestId,
+        captureEpoch,
+        message: fallbackOutcome.message,
+      } satisfies WorkerReply);
     } else {
       self.postMessage({
-        type: 'POSE', requestId, captureEpoch, timestampMs,
+        type: 'POSE',
+        requestId,
+        captureEpoch,
+        timestampMs,
         landmarks: simplify(result.landmarks[0]),
         worldLandmarks: simplify(result.worldLandmarks[0]),
         frameWidth: bitmap.width,
@@ -222,9 +255,23 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
     const fallbackResult = await fallback(message, epoch);
     if (disposed || epoch !== initEpoch || (!fallbackResult.ok && fallbackResult.aborted)) return;
     if (fallbackResult.ok) {
-      self.postMessage({ type: 'ERROR', stage: 'detect', fatal: false, requestId, captureEpoch, message: 'GPU falhou; próxima captura será processada em CPU.' } satisfies WorkerReply);
+      self.postMessage({
+        type: 'ERROR',
+        stage: 'detect',
+        fatal: false,
+        requestId,
+        captureEpoch,
+        message: 'GPU falhou; próxima captura será processada em CPU.',
+      } satisfies WorkerReply);
     } else {
-      self.postMessage({ type: 'ERROR', stage: 'detect', fatal: true, requestId, captureEpoch, message: fallbackResult.message } satisfies WorkerReply);
+      self.postMessage({
+        type: 'ERROR',
+        stage: 'detect',
+        fatal: true,
+        requestId,
+        captureEpoch,
+        message: fallbackResult.message,
+      } satisfies WorkerReply);
     }
   } finally {
     bitmap.close();

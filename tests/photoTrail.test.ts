@@ -46,11 +46,13 @@ describe('photo trail of a mistake clip', () => {
       const video = { videoWidth: 640, videoHeight: 480 } as HTMLVideoElement;
       trail.add(1100, video, 1000);
 
-      expect(trail.all).toEqual([{
-        timestampMs: 1100,
-        poseTimestampMs: 1000,
-        jpeg: 'data:image/jpeg;base64,xx',
-      }]);
+      expect(trail.all).toEqual([
+        {
+          timestampMs: 1100,
+          poseTimestampMs: 1000,
+          jpeg: 'data:image/jpeg;base64,xx',
+        },
+      ]);
       expect(drawImage).toHaveBeenCalledWith(video, 0, 0, 240, 180);
     } finally {
       vi.unstubAllGlobals();
@@ -71,14 +73,24 @@ describe('photo trail of a mistake clip', () => {
 
   it('keeps callback latency while an unknown-mode recording omits diagnostics and photos', async () => {
     const photos: Photo[] = [{ timestampMs: 1100, poseTimestampMs: 1000, jpeg: 'initial' }];
-    const recorder = new PoseRecorder([{
-      snapshot: pose(1000),
-      receivedAtMs: 1070,
-      avatarPose: null,
-    }], { captureMode: 'unknown' });
+    const recorder = new PoseRecorder(
+      [
+        {
+          snapshot: pose(1000),
+          receivedAtMs: 1070,
+          avatarPose: null,
+        },
+      ],
+      { captureMode: 'unknown' },
+    );
     let finishChecksums!: (text: string) => void;
-    const checksums = new Promise<string>((resolve) => { finishChecksums = resolve; });
-    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ text: () => checksums })));
+    const checksums = new Promise<string>((resolve) => {
+      finishChecksums = resolve;
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve({ text: () => checksums })),
+    );
 
     try {
       const save = serializeRecording(recorder, 'CPU', photos);

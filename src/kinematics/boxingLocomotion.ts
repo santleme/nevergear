@@ -9,15 +9,21 @@ const PUNCH_IN_FLIGHT_MS = 400;
 export class PunchInFlight {
   private readonly startedAt = new Map<Hand, number>();
 
-  start(hand: Hand, timestampMs: number): void { this.startedAt.set(hand, timestampMs); }
+  start(hand: Hand, timestampMs: number): void {
+    this.startedAt.set(hand, timestampMs);
+  }
 
-  end(hand: Hand): void { this.startedAt.delete(hand); }
+  end(hand: Hand): void {
+    this.startedAt.delete(hand);
+  }
 
   active(timestampMs: number): boolean {
     return [...this.startedAt.values()].some((startedAt) => timestampMs - startedAt < PUNCH_IN_FLIGHT_MS);
   }
 
-  reset(): void { this.startedAt.clear(); }
+  reset(): void {
+    this.startedAt.clear();
+  }
 }
 
 /**
@@ -72,15 +78,25 @@ export class LateralDashTracker {
     return this.fired && timeMs - this.fired.atMs < DASH_THRESHOLDS.holdMs ? this.fired.direction : 0;
   }
 
-  private track(previous: { x: number; timeMs: number }, x: number, unit: number, timeMs: number, punching: boolean): void {
+  private track(
+    previous: { x: number; timeMs: number },
+    x: number,
+    unit: number,
+    timeMs: number,
+    punching: boolean,
+  ): void {
     const speed = (previous.x - x) / unit / Math.max((timeMs - previous.timeMs) / 1000, 1 / 120);
     const direction = speed >= 0 ? 1 : -1;
     const stopped = Math.abs(speed) < DASH_THRESHOLDS.continueSpeed;
     if (stopped || direction !== this.fired?.direction) this.armed = true;
 
     const candidate = this.candidate;
-    if (punching || (candidate && (stopped || direction !== candidate.direction
-      || timeMs - candidate.startedAt > DASH_THRESHOLDS.maxDurationMs))) this.candidate = undefined;
+    if (
+      punching ||
+      (candidate &&
+        (stopped || direction !== candidate.direction || timeMs - candidate.startedAt > DASH_THRESHOLDS.maxDurationMs))
+    )
+      this.candidate = undefined;
     if (punching) return;
 
     const refractory = this.fired !== undefined && timeMs - this.fired.atMs < DASH_THRESHOLDS.refractoryMs;
@@ -90,13 +106,23 @@ export class LateralDashTracker {
     if (!this.candidate) return;
     this.candidate.samples += 1;
     // Two moving samples at least: a single jumping frame is tracking noise, not a hop.
-    if (this.candidate.samples < 2 || (this.candidate.originX - x) * direction / unit < DASH_THRESHOLDS.minDistance) return;
+    if (this.candidate.samples < 2 || ((this.candidate.originX - x) * direction) / unit < DASH_THRESHOLDS.minDistance)
+      return;
     this.fired = { direction, atMs: timeMs };
     this.candidate = undefined;
     this.armed = false;
   }
 
-  private restartMotion(): void { this.filter.reset(); this.previous = undefined; this.candidate = undefined; }
+  private restartMotion(): void {
+    this.filter.reset();
+    this.previous = undefined;
+    this.candidate = undefined;
+  }
 
-  reset(): void { this.restartMotion(); this.unit.reset(); this.fired = undefined; this.armed = true; }
+  reset(): void {
+    this.restartMotion();
+    this.unit.reset();
+    this.fired = undefined;
+    this.armed = true;
+  }
 }

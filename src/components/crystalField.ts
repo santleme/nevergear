@@ -10,7 +10,14 @@ type CrystalField = {
 
 export function createCrystalField(cols: number, rows: number): CrystalField {
   const size = cols * rows;
-  return { cols, rows, heights: new Float32Array(size), velocities: new Float32Array(size), baseHeights: new Float32Array(size), nextHeights: new Float32Array(size) };
+  return {
+    cols,
+    rows,
+    heights: new Float32Array(size),
+    velocities: new Float32Array(size),
+    baseHeights: new Float32Array(size),
+    nextHeights: new Float32Array(size),
+  };
 }
 
 /** A faceted peak, with slow-moving strata across its planar faces. */
@@ -24,7 +31,7 @@ export function updateCrystalBase(field: CrystalField, time: number): void {
   const { cols, rows, baseHeights } = field;
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
-      baseHeights[y * cols + x] = crystalHeight(x / (cols - 1) * 2 - 1, y / (rows - 1) * 2 - 1, time);
+      baseHeights[y * cols + x] = crystalHeight((x / (cols - 1)) * 2 - 1, (y / (rows - 1)) * 2 - 1, time);
     }
   }
 }
@@ -40,11 +47,23 @@ export function stepCrystal(field: CrystalField, dt: number): void {
       const displacement = heights[i] - baseHeights[i];
       let neighbors = 0;
       let count = 0;
-      if (x > 0) { neighbors += heights[i - 1] - baseHeights[i - 1] - displacement; count++; }
-      if (x + 1 < cols) { neighbors += heights[i + 1] - baseHeights[i + 1] - displacement; count++; }
-      if (y > 0) { neighbors += heights[i - cols] - baseHeights[i - cols] - displacement; count++; }
-      if (y + 1 < rows) { neighbors += heights[i + cols] - baseHeights[i + cols] - displacement; count++; }
-      const velocity = (velocities[i] + (-32 * displacement + (count ? 60 * neighbors / count : 0)) * step) * damping;
+      if (x > 0) {
+        neighbors += heights[i - 1] - baseHeights[i - 1] - displacement;
+        count++;
+      }
+      if (x + 1 < cols) {
+        neighbors += heights[i + 1] - baseHeights[i + 1] - displacement;
+        count++;
+      }
+      if (y > 0) {
+        neighbors += heights[i - cols] - baseHeights[i - cols] - displacement;
+        count++;
+      }
+      if (y + 1 < rows) {
+        neighbors += heights[i + cols] - baseHeights[i + cols] - displacement;
+        count++;
+      }
+      const velocity = (velocities[i] + (-32 * displacement + (count ? (60 * neighbors) / count : 0)) * step) * damping;
       velocities[i] = velocity;
       nextHeights[i] = heights[i] + velocity * step;
     }

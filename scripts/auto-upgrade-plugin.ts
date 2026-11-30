@@ -13,10 +13,21 @@ const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
  */
 export function receiveRecording(inbox: string) {
   return (request: IncomingMessage, response: ServerResponse): void => {
-    const reply = (status: number): void => { response.writeHead(status).end(); };
-    if (!LOOPBACK.has(request.socket.remoteAddress ?? '')) { reply(403); return; }
-    if (request.method !== 'POST') { reply(405); return; }
-    if (!request.headers['content-type']?.startsWith('application/json')) { reply(415); return; }
+    const reply = (status: number): void => {
+      response.writeHead(status).end();
+    };
+    if (!LOOPBACK.has(request.socket.remoteAddress ?? '')) {
+      reply(403);
+      return;
+    }
+    if (request.method !== 'POST') {
+      reply(405);
+      return;
+    }
+    if (!request.headers['content-type']?.startsWith('application/json')) {
+      reply(415);
+      return;
+    }
     const chunks: Buffer[] = [];
     let size = 0;
     request.on('data', (chunk: Buffer) => {
@@ -31,7 +42,10 @@ export function receiveRecording(inbox: string) {
       void mkdir(inbox, { recursive: true })
         .then(() => writeFile(partial, Buffer.concat(chunks)))
         .then(() => rename(partial, join(inbox, `${name}.json`)))
-        .then(() => reply(204), () => reply(500));
+        .then(
+          () => reply(204),
+          () => reply(500),
+        );
     });
   };
 }

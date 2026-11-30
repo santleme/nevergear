@@ -18,14 +18,45 @@ const CHAR_EM: Record<PdfFont, number> = { regular: 0.5, bold: 0.56, mono: 0.6 }
 
 // WinAnsi characters above 0x7F that do not share their Unicode code point.
 const WIN_ANSI: Record<string, number> = {
-  '€': 0x80, '‚': 0x82, 'ƒ': 0x83, '„': 0x84, '…': 0x85, '†': 0x86, '‡': 0x87, 'ˆ': 0x88, '‰': 0x89,
-  'Š': 0x8a, '‹': 0x8b, 'Œ': 0x8c, 'Ž': 0x8e, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95,
-  '–': 0x96, '—': 0x97, '˜': 0x98, '™': 0x99, 'š': 0x9a, '›': 0x9b, 'œ': 0x9c, 'ž': 0x9e, 'Ÿ': 0x9f,
+  '€': 0x80,
+  '‚': 0x82,
+  ƒ: 0x83,
+  '„': 0x84,
+  '…': 0x85,
+  '†': 0x86,
+  '‡': 0x87,
+  ˆ: 0x88,
+  '‰': 0x89,
+  Š: 0x8a,
+  '‹': 0x8b,
+  Œ: 0x8c,
+  Ž: 0x8e,
+  '‘': 0x91,
+  '’': 0x92,
+  '“': 0x93,
+  '”': 0x94,
+  '•': 0x95,
+  '–': 0x96,
+  '—': 0x97,
+  '˜': 0x98,
+  '™': 0x99,
+  š: 0x9a,
+  '›': 0x9b,
+  œ: 0x9c,
+  ž: 0x9e,
+  Ÿ: 0x9f,
 };
 
 /** Encode text as 1-byte WinAnsi; characters that do not fit become '?'. */
 function encode(text: string): string {
-  text = text.replace(/−/g, '-').replace(/≥/g, '>=').replace(/ᵢ/g, '_i').replace(/ᵣ/g, '_r').replace(/𝓰/g, '_g').replace(/ₒ/g, '_o').replace(/ₚ/g, '_p');
+  text = text
+    .replace(/−/g, '-')
+    .replace(/≥/g, '>=')
+    .replace(/ᵢ/g, '_i')
+    .replace(/ᵣ/g, '_r')
+    .replace(/𝓰/g, '_g')
+    .replace(/ₒ/g, '_o')
+    .replace(/ₚ/g, '_p');
   let out = '';
   for (const ch of text) {
     const code = ch.codePointAt(0) ?? 0;
@@ -94,9 +125,7 @@ export function buildPdf(title: string, blocks: PdfBlock[]): Blob {
   // Add a numbered footer to each page.
   const total = pages.length;
   pages.forEach((content, index) => {
-    content.push(
-      `BT /F3 8 Tf ${(PAGE_W - MARGIN - 40).toFixed(2)} ${FOOTER_Y} Td (${index + 1} / ${total}) Tj ET`,
-    );
+    content.push(`BT /F3 8 Tf ${(PAGE_W - MARGIN - 40).toFixed(2)} ${FOOTER_Y} Td (${index + 1} / ${total}) Tj ET`);
   });
 
   // Objects: 1 catalog, 2 page tree, 3-5 fonts, then page/content pairs, followed by document info.
@@ -104,19 +133,23 @@ export function buildPdf(title: string, blocks: PdfBlock[]): Blob {
   const fontObjects = [3, 4, 5];
   const pageObjects: number[] = [];
   const firstPageObj = 6;
-  pages.forEach((_, i) => { pageObjects.push(firstPageObj + i * 2); });
+  pages.forEach((_, i) => {
+    pageObjects.push(firstPageObj + i * 2);
+  });
 
   objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
   objects[2] = `<< /Type /Pages /Kids [${pageObjects.map((n) => `${n} 0 R`).join(' ')}] /Count ${pages.length} >>`;
   (['regular', 'bold', 'mono'] as PdfFont[]).forEach((font, i) => {
-    objects[fontObjects[i]] = `<< /Type /Font /Subtype /Type1 /BaseFont /${FONT_NAME[font]} /Encoding /WinAnsiEncoding >>`;
+    objects[fontObjects[i]] =
+      `<< /Type /Font /Subtype /Type1 /BaseFont /${FONT_NAME[font]} /Encoding /WinAnsiEncoding >>`;
   });
   const fontRes = `<< /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >>`;
   pages.forEach((content, i) => {
     const pageNo = firstPageObj + i * 2;
     const streamNo = pageNo + 1;
     const stream = content.join('\n');
-    objects[pageNo] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources ${fontRes} /Contents ${streamNo} 0 R >>`;
+    objects[pageNo] =
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources ${fontRes} /Contents ${streamNo} 0 R >>`;
     objects[streamNo] = `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`;
   });
   const infoNo = firstPageObj + pages.length * 2;
@@ -144,32 +177,69 @@ export function buildPdf(title: string, blocks: PdfBlock[]): Blob {
   return new Blob([bytes], { type: 'application/pdf' });
 }
 
-const clean = (text: string) => text.replace(/\*\*(.+?)\*\*/g, '$1').replace(/\*(.+?)\*/g, '$1').replace(/`/g, '');
+const clean = (text: string) =>
+  text
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/\*(.+?)\*/g, '$1')
+    .replace(/`/g, '');
 
 /** Convert article Markdown (the same subset supported by the page reader) into PDF blocks. */
 export function markdownToPdfBlocks(md: string): PdfBlock[] {
   const blocks: PdfBlock[] = [];
-  md.trim().split(/\n{2,}/).forEach((raw) => {
-    const lines = raw.split('\n').map((l) => l.replace(/\s+$/, '')).filter(Boolean);
-    if (lines.length === 0) return;
-    if (lines.every((l) => /^!\[[^\]]*\]\([^)]*\)$/.test(l))) return; // Figures are omitted.
-    if (raw.startsWith('# ')) blocks.push({ text: clean(raw.slice(2)), size: 20, font: 'bold', gapBefore: 4 });
-    else if (raw.startsWith('## ')) blocks.push({ text: clean(raw.slice(3)), size: 14, font: 'bold', gapBefore: 18 });
-    else if (raw.startsWith('### ')) blocks.push({ text: clean(raw.slice(4)), size: 12, font: 'bold', gapBefore: 12 });
-    else if (lines.every((l) => l.trimStart().startsWith('|'))) {
-      const rows = lines
-        .map((l) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim()))
-        .filter((r) => !r.every((c) => /^:?-{3,}:?$/.test(c)));
-      rows.forEach((r, i) => { blocks.push({ text: clean(r.join('   |   ')), size: 9.5, font: i === 0 ? 'bold' : 'regular', gapBefore: i === 0 ? 8 : 0, indent: 8 }); });
-    } else if (lines.every((l) => /^[-*] /.test(l))) {
-      lines.forEach((l, i) => { blocks.push({ text: `•  ${clean(l.slice(2))}`, size: 11, font: 'regular', gapBefore: i === 0 ? 6 : 0, indent: 10 }); });
-    } else if (lines.every((l) => /^\d+\. /.test(l))) {
-      lines.forEach((l, i) => { blocks.push({ text: clean(l), size: 11, font: 'regular', gapBefore: i === 0 ? 6 : 0, indent: 10 }); });
-    } else if (lines.every((l) => /^\[\d+\] /.test(l))) {
-      lines.forEach((l, i) => { blocks.push({ text: clean(l), size: 9, font: 'regular', gapBefore: i === 0 ? 6 : 0 }); });
-    } else {
-      blocks.push({ text: clean(lines.join(' ')), size: 11, font: 'regular', gapBefore: 6 });
-    }
-  });
+  md.trim()
+    .split(/\n{2,}/)
+    .forEach((raw) => {
+      const lines = raw
+        .split('\n')
+        .map((l) => l.replace(/\s+$/, ''))
+        .filter(Boolean);
+      if (lines.length === 0) return;
+      if (lines.every((l) => /^!\[[^\]]*\]\([^)]*\)$/.test(l))) return; // Figures are omitted.
+      if (raw.startsWith('# ')) blocks.push({ text: clean(raw.slice(2)), size: 20, font: 'bold', gapBefore: 4 });
+      else if (raw.startsWith('## ')) blocks.push({ text: clean(raw.slice(3)), size: 14, font: 'bold', gapBefore: 18 });
+      else if (raw.startsWith('### '))
+        blocks.push({ text: clean(raw.slice(4)), size: 12, font: 'bold', gapBefore: 12 });
+      else if (lines.every((l) => l.trimStart().startsWith('|'))) {
+        const rows = lines
+          .map((l) =>
+            l
+              .trim()
+              .replace(/^\|/, '')
+              .replace(/\|$/, '')
+              .split('|')
+              .map((c) => c.trim()),
+          )
+          .filter((r) => !r.every((c) => /^:?-{3,}:?$/.test(c)));
+        rows.forEach((r, i) => {
+          blocks.push({
+            text: clean(r.join('   |   ')),
+            size: 9.5,
+            font: i === 0 ? 'bold' : 'regular',
+            gapBefore: i === 0 ? 8 : 0,
+            indent: 8,
+          });
+        });
+      } else if (lines.every((l) => /^[-*] /.test(l))) {
+        lines.forEach((l, i) => {
+          blocks.push({
+            text: `•  ${clean(l.slice(2))}`,
+            size: 11,
+            font: 'regular',
+            gapBefore: i === 0 ? 6 : 0,
+            indent: 10,
+          });
+        });
+      } else if (lines.every((l) => /^\d+\. /.test(l))) {
+        lines.forEach((l, i) => {
+          blocks.push({ text: clean(l), size: 11, font: 'regular', gapBefore: i === 0 ? 6 : 0, indent: 10 });
+        });
+      } else if (lines.every((l) => /^\[\d+\] /.test(l))) {
+        lines.forEach((l, i) => {
+          blocks.push({ text: clean(l), size: 9, font: 'regular', gapBefore: i === 0 ? 6 : 0 });
+        });
+      } else {
+        blocks.push({ text: clean(lines.join(' ')), size: 11, font: 'regular', gapBefore: 6 });
+      }
+    });
   return blocks;
 }

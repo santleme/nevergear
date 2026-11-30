@@ -22,7 +22,10 @@ export const historicDrawings: HistoricDrawing[] = [
       en: 'Study of human proportions by Leonardo da Vinci, drawn in ink.',
     },
     source: 'https://commons.wikimedia.org/wiki/File:Vitruvian.jpg',
-    thought: { pt: 'Se eu medir o corpo inteiro, talvez eu entenda como ele se move.', en: 'If I measure the whole body, perhaps I will understand how it moves.' },
+    thought: {
+      pt: 'Se eu medir o corpo inteiro, talvez eu entenda como ele se move.',
+      en: 'If I measure the whole body, perhaps I will understand how it moves.',
+    },
   },
   {
     artist: { pt: 'Eadweard Muybridge', en: 'Eadweard Muybridge' },
@@ -34,7 +37,10 @@ export const historicDrawings: HistoricDrawing[] = [
       en: 'Sequence of photographs of a galloping horse, frame by frame.',
     },
     source: 'https://commons.wikimedia.org/wiki/File:Muybridge_race_horse_gallop.jpg',
-    thought: { pt: 'O olho não alcança o galope. Uma câmera por passo, e o movimento se revela.', en: 'The eye cannot catch the gallop. One camera per step, and the motion reveals itself.' },
+    thought: {
+      pt: 'O olho não alcança o galope. Uma câmera por passo, e o movimento se revela.',
+      en: 'The eye cannot catch the gallop. One camera per step, and the motion reveals itself.',
+    },
   },
   {
     artist: { pt: 'Étienne-Jules Marey', en: 'Étienne-Jules Marey' },
@@ -45,8 +51,12 @@ export const historicDrawings: HistoricDrawing[] = [
       pt: 'Cronofotografia de um cavalo branco em movimento, várias posições sobre a mesma chapa.',
       en: 'Chronophotograph of a white horse in motion, several positions on the same plate.',
     },
-    source: 'https://commons.wikimedia.org/wiki/File:%C3%89tienne-Jules_Marey,_Cheval_blanc_mont%C3%A9,_1886,_locomotion_du_cheval,_exp%C3%A9rience_4,_Chronophotographie_sur_plaque_fixe,_n%C3%A9gatif.jpg',
-    thought: { pt: 'E se todas as posições do corpo coubessem em uma só imagem?', en: 'What if every position of the body fit in a single image?' },
+    source:
+      'https://commons.wikimedia.org/wiki/File:%C3%89tienne-Jules_Marey,_Cheval_blanc_mont%C3%A9,_1886,_locomotion_du_cheval,_exp%C3%A9rience_4,_Chronophotographie_sur_plaque_fixe,_n%C3%A9gatif.jpg',
+    thought: {
+      pt: 'E se todas as posições do corpo coubessem em uma só imagem?',
+      en: 'What if every position of the body fit in a single image?',
+    },
   },
   {
     artist: { pt: 'Léon Theremin', en: 'Léon Theremin' },
@@ -58,7 +68,10 @@ export const historicDrawings: HistoricDrawing[] = [
       en: 'Léon Theremin with his hands in the air beside his instrument, played without touching it.',
     },
     source: 'https://commons.wikimedia.org/wiki/File:Lev_Termen_playing_-_cropped.jpg',
-    thought: { pt: 'Nenhum toque. Só a mão no ar, e o som obedece.', en: 'No touch. Just a hand in the air, and the sound obeys.' },
+    thought: {
+      pt: 'Nenhum toque. Só a mão no ar, e o som obedece.',
+      en: 'No touch. Just a hand in the air, and the sound obeys.',
+    },
   },
   {
     artist: { pt: 'Nintendo e Mattel', en: 'Nintendo and Mattel' },
@@ -82,7 +95,10 @@ export const historicDrawings: HistoricDrawing[] = [
       en: 'PlayStation 2 EyeToy camera, which played the game with the player’s body.',
     },
     source: 'https://commons.wikimedia.org/wiki/File:EyeToy_camera_2.jpg',
-    thought: { pt: 'Uma câmera, o jogador no meio da tela. Nenhum controle.', en: 'One camera, the player in the middle of the screen. No controller.' },
+    thought: {
+      pt: 'Uma câmera, o jogador no meio da tela. Nenhum controle.',
+      en: 'One camera, the player in the middle of the screen. No controller.',
+    },
   },
   {
     artist: { pt: 'Nintendo', en: 'Nintendo' },
@@ -94,7 +110,10 @@ export const historicDrawings: HistoricDrawing[] = [
       en: 'White Wii Remote with the Nunchuk attached by cable.',
     },
     source: 'https://commons.wikimedia.org/wiki/File:Nintendo-Wii-Remote-wNunchuk.jpg',
-    thought: { pt: 'Balance o braço e o jogo entende. Qualquer um sabe jogar.', en: 'Swing your arm and the game understands. Anyone knows how to play.' },
+    thought: {
+      pt: 'Balance o braço e o jogo entende. Qualquer um sabe jogar.',
+      en: 'Swing your arm and the game understands. Anyone knows how to play.',
+    },
   },
   {
     artist: { pt: 'Microsoft', en: 'Microsoft' },

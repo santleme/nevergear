@@ -51,9 +51,7 @@ describe('hand swipe detector', () => {
   it('reads a swipe at 15–20fps even when one frame is slower than the instantaneous threshold', () => {
     const detector = new HandSwipeDetector();
     const xs = [0.7, 0.7, 0.58, 0.5, 0.38];
-    const pulses = xs.map(
-      (x, index) => detector.update({ timestampMs: index * 60, x, y: 0.5, blocked: false }),
-    );
+    const pulses = xs.map((x, index) => detector.update({ timestampMs: index * 60, x, y: 0.5, blocked: false }));
     expect(pulses.map((state) => state.direction)).toContain(1);
   });
 
@@ -66,9 +64,7 @@ describe('hand swipe detector', () => {
       { x: 0.5, y: 0.6 },
       { x: 0.38, y: 0.53 },
     ];
-    const pulses = points.map(
-      (point, index) => detector.update({ timestampMs: index * 60, ...point, blocked: false }),
-    );
+    const pulses = points.map((point, index) => detector.update({ timestampMs: index * 60, ...point, blocked: false }));
     expect(pulses.map((state) => state.direction)).toContain(1);
   });
 

@@ -66,9 +66,7 @@ describe('banded DTW gesture recognition', () => {
       ['random', 41],
       ['open-right', 51],
     ] as const) {
-      recognizer.addNullExample(
-        syntheticGestureSequence(kind, { seed, noise: 0.004, frameIntervalMs: 33 }),
-      );
+      recognizer.addNullExample(syntheticGestureSequence(kind, { seed, noise: 0.004, frameIntervalMs: 33 }));
     }
 
     const positiveScenarios = [

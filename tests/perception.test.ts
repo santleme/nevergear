@@ -66,5 +66,4 @@ describe('Perception', () => {
     expect(setLocomotion).toHaveBeenCalledTimes(1);
     expect(setEffort).not.toHaveBeenCalled();
   });
-
 });

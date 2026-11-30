@@ -246,7 +246,16 @@ export default function MiiCreator() {
   };
 
   return (
-    <section ref={sectionRef} id="mii-creator" className="mii-creator" data-open={open} data-staged={staged} data-arrived={arrived} data-presented={presented} aria-label={tr('Criador de Kwi', 'Kwi creator')}>
+    <section
+      ref={sectionRef}
+      id="mii-creator"
+      className="mii-creator"
+      data-open={open}
+      data-staged={staged}
+      data-arrived={arrived}
+      data-presented={presented}
+      aria-label={tr('Criador de Kwi', 'Kwi creator')}
+    >
       <div className="mii-clouds" aria-hidden="true">
         <span />
         <span />

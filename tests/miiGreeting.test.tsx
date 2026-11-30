@@ -15,7 +15,15 @@ describe('home Mii welcome', () => {
   });
 
   it('raises one arm to wave and returns it to rest', () => {
-    const model = createMiiModel({ name: 'Mii', face: DEFAULT_MII_FACE_SPEC, shirtColor: '#0088cc', height: 0.5, build: 0.5, isCpu: false, skill: 0.5 });
+    const model = createMiiModel({
+      name: 'Mii',
+      face: DEFAULT_MII_FACE_SPEC,
+      shirtColor: '#0088cc',
+      height: 0.5,
+      build: 0.5,
+      isCpu: false,
+      skill: 0.5,
+    });
     const body = model.root.children[0];
     const arm = body.children.filter((child) => child.type === 'Group')[3];
     const rest = arm.rotation.z;

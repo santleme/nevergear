@@ -15,14 +15,18 @@ const ZOOM_S = 0.18;
 export function createTennisEffects(scene: THREE.Scene) {
   // Live copy: `setReducedMotion` keeps it current when the player changes the preference.
   let reducedMotion = prefersReducedMotion();
-  const flat = (color: number, opacity: number) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
+  const flat = (color: number, opacity: number) =>
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.64, 36), flat(0xffffff, 0.85));
   ring.rotation.x = -Math.PI / 2;
   const target = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.52, 36), flat(0xfff27a, 0.9));
   target.rotation.x = -Math.PI / 2;
   const flash = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.55, 12), flat(0xfff6b0, 1));
   const trail = Array.from({ length: TRAIL }, (_, i) => {
-    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.17 * (1 - i / (TRAIL + 2)), 8, 6), flat(0xffffff, 0.7 * (1 - i / TRAIL)));
+    const dot = new THREE.Mesh(
+      new THREE.SphereGeometry(0.17 * (1 - i / (TRAIL + 2)), 8, 6),
+      flat(0xffffff, 0.7 * (1 - i / TRAIL)),
+    );
     dot.visible = false;
     scene.add(dot);
     return dot;
@@ -50,11 +54,17 @@ export function createTennisEffects(scene: THREE.Scene) {
       history.length = Math.min(history.length, trailCount * 2);
       for (let i = trailCount; i < trail.length; i += 1) trail[i]!.visible = false;
     },
-    get reducedMotion(): boolean { return reducedMotion; },
+    get reducedMotion(): boolean {
+      return reducedMotion;
+    },
     /** Time the picture still holds on the latest heavy contact. */
-    get hitstopS(): number { return hitstopS; },
+    get hitstopS(): number {
+      return hitstopS;
+    },
     /** Field of view to take away from the camera right now. */
-    get zoomDeg(): number { return reducedMotion ? 0 : ZOOM_DEG * Math.max(0, 1 - zoomAge / ZOOM_S); },
+    get zoomDeg(): number {
+      return reducedMotion ? 0 : ZOOM_DEG * Math.max(0, 1 - zoomAge / ZOOM_S);
+    },
     impact(position: { x: number; y: number; z: number }, power01: number): void {
       flash.position.set(position.x, Math.max(0.3, position.y), position.z);
       flashAge = 0;

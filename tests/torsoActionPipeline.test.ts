@@ -28,19 +28,19 @@ function runningRise(timeMs: number): number {
 }
 
 describe('torso action pipeline integration', () => {
-  it.each([{ visibility: 1, presence: 0, offset: 0.7 }, { visibility: 1, presence: 1, offset: 1.3 }])(
-    'ignores a moving wrist with low presence or outside the frame (%j)',
-    ({ visibility, presence, offset }) => {
-      const pipeline = new ActionPipeline();
-      for (let t = 0; t <= 3000; t += 33) {
-        const snapshot = pose(t);
-        const landmarks = snapshot.landmarks.map((point, i) => i === 15
-          ? { ...point, y: offset + Math.sin(t / 70) * 0.2, visibility, presence }
-          : point);
-        expect(pipeline.update({ ...snapshot, landmarks }).rawEffort).toBe(0);
-      }
-    },
-  );
+  it.each([
+    { visibility: 1, presence: 0, offset: 0.7 },
+    { visibility: 1, presence: 1, offset: 1.3 },
+  ])('ignores a moving wrist with low presence or outside the frame (%j)', ({ visibility, presence, offset }) => {
+    const pipeline = new ActionPipeline();
+    for (let t = 0; t <= 3000; t += 33) {
+      const snapshot = pose(t);
+      const landmarks = snapshot.landmarks.map((point, i) =>
+        i === 15 ? { ...point, y: offset + Math.sin(t / 70) * 0.2, visibility, presence } : point,
+      );
+      expect(pipeline.update({ ...snapshot, landmarks }).rawEffort).toBe(0);
+    }
+  });
 
   it('feeds effort for a centered rhythmic jog even without sideways sway', () => {
     // Bouncing in place with both feet: strong rhythmic vertical strides, arms pumping, but the
@@ -75,7 +75,8 @@ describe('torso action pipeline integration', () => {
         const landmarks = snapshot.landmarks.map((point, index) => {
           if (index >= 23) return { ...point, y: 0.1, visibility: 0, presence: 0 };
           if (index === 15 || index === 16) return { ...point, y: point.y + (index === 15 ? swing : -swing) };
-          if (index === 0 || index === 11 || index === 12) return { ...point, y: point.y + bounceY, x: point.x + swayX };
+          if (index === 0 || index === 11 || index === 12)
+            return { ...point, y: point.y + bounceY, x: point.x + swayX };
           return point;
         });
         results.push(pipeline.update({ ...snapshot, landmarks }));
@@ -106,7 +107,9 @@ describe('torso action pipeline integration', () => {
     expect(jumps).toHaveLength(1);
     expect(frames.some((frame) => frame.controls.sprintSpeed01 > 0)).toBe(true);
     expect(frames.at(-1)!.controls.trackingState).toBe('tracked');
-    expect(frames.flatMap((frame) => frame.events).filter((event) => event.type === 'swing' || event.type === 'swing-start')).toHaveLength(0);
+    expect(
+      frames.flatMap((frame) => frame.events).filter((event) => event.type === 'swing' || event.type === 'swing-start'),
+    ).toHaveLength(0);
     expect(frames.every((frame) => (frame.controls.laneZone ?? 0) === 0)).toBe(true);
   });
 
@@ -140,7 +143,6 @@ describe('torso action pipeline integration', () => {
     expect(jumps).toHaveLength(0);
   });
 
-
   it('keeps swing quiet until the online body scale is trustworthy', () => {
     const run = (scale01: number) => {
       const pipeline = new ActionPipeline();
@@ -165,9 +167,9 @@ describe('torso action pipeline integration', () => {
       const snapshot = poseWithHipBounce(timeMs, -rise * TORSO_HEIGHT);
       // Alternate occluding left (23) or right (24) hip as arms pump across the waist.
       const occludedHip = Math.floor(timeMs / 165) % 2 === 0 ? 23 : 24;
-      const landmarks = snapshot.landmarks.map((point, index) => (
-        index === occludedHip ? { ...point, visibility: 0.2, presence: 0.2 } : point
-      ));
+      const landmarks = snapshot.landmarks.map((point, index) =>
+        index === occludedHip ? { ...point, visibility: 0.2, presence: 0.2 } : point,
+      );
       results.push(pipeline.update({ ...snapshot, landmarks }, profile));
     }
     const tail = results.slice(-20);
@@ -183,9 +185,9 @@ describe('torso action pipeline integration', () => {
       const base = pose(timeMs);
       // Shrug/wave only the right shoulder (12) and wrist (16) up and down at 2.5 Hz while left shoulder (11) stays put.
       const wave = 0.08 * Math.sin((2 * Math.PI * 2.5 * timeMs) / 1000);
-      const landmarks = base.landmarks.map((point, index) => (
-        index === 12 || index === 16 ? { ...point, y: point.y + wave } : point
-      ));
+      const landmarks = base.landmarks.map((point, index) =>
+        index === 12 || index === 16 ? { ...point, y: point.y + wave } : point,
+      );
       // Also hide hips to force shoulder-driven vertical measurement, proving asymmetry gates it.
       landmarks[23] = { ...landmarks[23]!, visibility: 0.1, presence: 0.1 };
       landmarks[24] = { ...landmarks[24]!, visibility: 0.6, presence: 0.6 };
@@ -199,7 +201,8 @@ describe('torso action pipeline integration', () => {
     const pipeline = new ActionPipeline();
     const profile = calibration();
     const hz = 165 / 60;
-    const bounceAt = (t: number) => poseWithHipBounce(t, t < 300 ? 0 : -0.05 * Math.sin((2 * Math.PI * hz * (t - 300)) / 1000) * TORSO_HEIGHT);
+    const bounceAt = (t: number) =>
+      poseWithHipBounce(t, t < 300 ? 0 : -0.05 * Math.sin((2 * Math.PI * hz * (t - 300)) / 1000) * TORSO_HEIGHT);
 
     for (let t = 0; t <= 2200; t += 33) pipeline.update(bounceAt(t), profile);
     // 700 ms blackout (past the old 580 ms deadline, inside the 800 ms gate loss window):
@@ -214,20 +217,19 @@ describe('torso action pipeline integration', () => {
     }
     expect(recoveredSpeed).toBeGreaterThan(0.55);
   });
-
 });
 
 describe('unusable torso samples', () => {
   it('coasts rather than publishing measured speed when confident shoulders have invalid geometry', () => {
     const pipeline = new ActionPipeline();
     for (let t = 0; t <= 2000; t += 33) {
-      pipeline.update(poseWithHipBounce(t, -0.02 * Math.sin(2 * Math.PI * 2.5 * t / 1000)));
+      pipeline.update(poseWithHipBounce(t, -0.02 * Math.sin((2 * Math.PI * 2.5 * t) / 1000)));
     }
     const active = pipeline.update(poseWithHipBounce(2013, 0));
     expect(active.controls.sprintSpeed01).toBeGreaterThan(0);
     const invalid = (t: number) => {
       const frame = pose(t);
-      const landmarks = frame.landmarks.map((point, i) => i === 11 ? { ...point, x: Number.NaN } : point);
+      const landmarks = frame.landmarks.map((point, i) => (i === 11 ? { ...point, x: Number.NaN } : point));
       return pipeline.update({ ...frame, landmarks });
     };
     const first = invalid(2046);
@@ -238,6 +240,8 @@ describe('unusable torso samples', () => {
     const results = [];
     for (let t = 2079; t <= 3000; t += 33) results.push(invalid(t));
     expect(results.at(-1)!.controls).toMatchObject({ sprintSpeed01: 0, trackingState: 'lost' });
-    expect(results.flatMap((result) => result.events).filter((event) => event.type === 'sprint' && event.speed01 === 0)).toHaveLength(1);
+    expect(
+      results.flatMap((result) => result.events).filter((event) => event.type === 'sprint' && event.speed01 === 0),
+    ).toHaveLength(1);
   });
 });

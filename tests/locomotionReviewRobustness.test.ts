@@ -11,7 +11,12 @@ function withArmDepth(snapshot: ReturnType<typeof pose>, t: number, periodMs: nu
   const phase = (2 * Math.PI * t) / periodMs;
   const left = amplitudeM * Math.sin(phase);
   const right = -left;
-  for (const [index, z] of [[13, left], [14, right], [15, left * 1.15], [16, right * 1.15]] as const) {
+  for (const [index, z] of [
+    [13, left],
+    [14, right],
+    [15, left * 1.15],
+    [16, right * 1.15],
+  ] as const) {
     world[index] = { ...world[index]!, z, visibility: 0.95, presence: 0.95 };
   }
   return { ...snapshot, worldLandmarks: world };
@@ -25,12 +30,16 @@ function runningFrame(t: number, spm = 175) {
 function walkingFrame(t: number, spm = 110) {
   const stepHz = spm / 60;
   const strideHz = stepHz / 2;
-  return withArmDepth(poseWithHipBounce(
+  return withArmDepth(
+    poseWithHipBounce(
+      t,
+      0.0015 * Math.sin((2 * Math.PI * stepHz * t) / 1000),
+      undefined,
+      0.018 * Math.sin((2 * Math.PI * strideHz * t) / 1000),
+    ),
     t,
-    0.0015 * Math.sin((2 * Math.PI * stepHz * t) / 1000),
-    undefined,
-    0.018 * Math.sin((2 * Math.PI * strideHz * t) / 1000),
-  ), t, 500);
+    500,
+  );
 }
 
 function driveTransition() {
@@ -73,11 +82,8 @@ describe('review robustness: arm-depth cadence boundaries', () => {
     const cadence = 200;
     const torsoStepPeriodMs = 60_000 / cadence;
     const armStridePeriodMs = 120_000 / cadence;
-    const frame = (t: number) => withArmDepth(
-      poseWithHipBounce(t, 0.016 * Math.sin((2 * Math.PI * t) / torsoStepPeriodMs)),
-      t,
-      armStridePeriodMs,
-    );
+    const frame = (t: number) =>
+      withArmDepth(poseWithHipBounce(t, 0.016 * Math.sin((2 * Math.PI * t) / torsoStepPeriodMs)), t, armStridePeriodMs);
     let out = analyzer.update(channel.update(frame(0)), frame(0), 0);
     for (let t = 33; t <= 6000; t += 33) {
       const snapshot = frame(t);
@@ -109,7 +115,8 @@ describe('review robustness: arm-depth cadence boundaries', () => {
     const cropped = (t: number) => {
       const base = withArmDepth(pose(t), t, 500);
       const landmarks = base.landmarks.map((point) => ({ ...point }));
-      for (const index of [13, 14, 15, 16]) landmarks[index] = { ...landmarks[index]!, y: 1.02, visibility: 0.95, presence: 0.95 };
+      for (const index of [13, 14, 15, 16])
+        landmarks[index] = { ...landmarks[index]!, y: 1.02, visibility: 0.95, presence: 0.95 };
       return { ...base, landmarks };
     };
     let measurement = tracker.update(cropped(0));
@@ -138,11 +145,8 @@ describe('review robustness: arm-depth cadence boundaries', () => {
   it('does not let contradictory faster arm rhythm overrule measured torso cadence', () => {
     const channel = new TorsoVerticalChannel();
     const analyzer = new LocomotionAnalyzer();
-    const frame = (t: number) => withArmDepth(
-      poseWithHipBounce(t, 0.016 * Math.sin((2 * Math.PI * (175 / 60) * t) / 1000)),
-      t,
-      500,
-    );
+    const frame = (t: number) =>
+      withArmDepth(poseWithHipBounce(t, 0.016 * Math.sin((2 * Math.PI * (175 / 60) * t) / 1000)), t, 500);
     let out = analyzer.update(channel.update(frame(0)), frame(0), 0);
     for (let t = 33; t <= 6000; t += 33) {
       const snapshot = frame(t);
@@ -164,16 +168,14 @@ describe('review robustness: arm-depth cadence boundaries', () => {
     expect(readings.at(-1)!.intensity01).toBe(0);
   });
 
-
   it('does not raise the post-stop bridge above the last published body-supported pace', () => {
     const channel = new TorsoVerticalChannel();
     const analyzer = new LocomotionAnalyzer();
     const armStridePeriodMs = 120_000 / 210;
     const frame = (t: number) => {
       const torsoSpm = t < 3800 ? 160 : 200;
-      const torso = t < 4000
-        ? poseWithHipBounce(t, 0.016 * Math.sin((2 * Math.PI * (torsoSpm / 60) * t) / 1000))
-        : pose(t);
+      const torso =
+        t < 4000 ? poseWithHipBounce(t, 0.016 * Math.sin((2 * Math.PI * (torsoSpm / 60) * t) / 1000)) : pose(t);
       return withArmDepth(torso, t, armStridePeriodMs);
     };
     let supportedOutput = 0;
@@ -232,7 +234,6 @@ describe('review robustness: race calibration input semantics', () => {
     expect(race.effort01).toBeCloseTo(0.43 / (0.8 * HEADROOM), 5);
   });
 
-
   it('does not fade effort between poses in a steady 10 Hz camera feed', () => {
     const race = new Race(100);
     race.phase = 'racing';
@@ -264,7 +265,6 @@ describe('review robustness: race calibration input semantics', () => {
     expect(at450).toBeLessThan(initial * 0.4);
     expect(race.effort01).toBe(0);
   });
-
 
   it('also fades untimestamped effort when producer updates stop', () => {
     const race = new Race(100);

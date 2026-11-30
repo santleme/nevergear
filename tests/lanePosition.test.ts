@@ -32,10 +32,13 @@ function zoneExtremes(trace: { zone: number }[]): { min: number; max: number } {
 
 describe('LanePositionTracker', () => {
   it('follows a held right displacement into the right zone and back to center on return', () => {
-    const zoneTrace = driveTracker([
-      { atMs: 1000, shiftSw: 0.7 },
-      { atMs: 2500, shiftSw: 0 },
-    ], 4000);
+    const zoneTrace = driveTracker(
+      [
+        { atMs: 1000, shiftSw: 0.7 },
+        { atMs: 2500, shiftSw: 0 },
+      ],
+      4000,
+    );
     expect(zoneExtremes(zoneTrace)).toEqual({ min: 0, max: 1 });
     expect(zoneTrace.at(-1)!.zone).toBe(0);
   });
@@ -43,20 +46,26 @@ describe('LanePositionTracker', () => {
   it('never enters the left zone when the player only leans right, even with overshoot on return', () => {
     // The exact failure mode of the gesture detector: fast lean right, fast return overshooting
     // past center. Position control can at most return to center — never invert.
-    const zoneTrace = driveTracker([
-      { atMs: 1000, shiftSw: 0.7, rampMs: 250 },
-      { atMs: 1800, shiftSw: -0.25, rampMs: 250 },
-      { atMs: 2600, shiftSw: 0 },
-    ], 3500);
+    const zoneTrace = driveTracker(
+      [
+        { atMs: 1000, shiftSw: 0.7, rampMs: 250 },
+        { atMs: 1800, shiftSw: -0.25, rampMs: 250 },
+        { atMs: 2600, shiftSw: 0 },
+      ],
+      3500,
+    );
     expect(zoneExtremes(zoneTrace).min).toBe(0);
     expect(zoneTrace.at(-1)!.zone).toBe(0);
   });
 
   it('reaches the right zone while the body is still out there during a quick dodge', () => {
-    const zoneTrace = driveTracker([
-      { atMs: 1000, shiftSw: 0.7, rampMs: 250 },
-      { atMs: 1500, shiftSw: 0, rampMs: 300 },
-    ], 2500);
+    const zoneTrace = driveTracker(
+      [
+        { atMs: 1000, shiftSw: 0.7, rampMs: 250 },
+        { atMs: 1500, shiftSw: 0, rampMs: 300 },
+      ],
+      2500,
+    );
     const displacedWindow = zoneTrace.filter((p) => p.atMs >= 1000 && p.atMs <= 1500);
     // While the body is out there the zone must already be right — not after the gesture ends.
     expect(Math.max(...displacedWindow.map((p) => p.zone))).toBe(1);
@@ -88,19 +97,24 @@ describe('LanePositionTracker', () => {
   it('treats a frame with non-finite shoulder coordinates as unreadable without poisoning the filter', () => {
     const tracker = new LanePositionTracker();
     const base = pose(0);
-    const nanPose = { ...base, landmarks: base.landmarks.map((point, index) => (index === 11 ? { ...point, x: Number.NaN } : point)) };
+    const nanPose = {
+      ...base,
+      landmarks: base.landmarks.map((point, index) => (index === 11 ? { ...point, x: Number.NaN } : point)),
+    };
 
     for (let time = 0; time <= 1089; time += 33) tracker.update(pose(time));
     expect(tracker.update({ ...nanPose, timestampMs: 1122 })).toBeUndefined();
     let zone = 0;
-    for (let time = 1155; time <= 1450; time += 33) zone = tracker.update(pose(time, { shiftUserRightSw: 0.7 })) ?? zone;
+    for (let time = 1155; time <= 1450; time += 33)
+      zone = tracker.update(pose(time, { shiftUserRightSw: 0.7 })) ?? zone;
     expect(zone).toBe(1);
   });
 
   it('waits for the player to stand still before choosing the center', () => {
     const tracker = new LanePositionTracker();
     // Walking into position, then standing 0.8 sw to the right of where the walk started.
-    for (let time = 0; time <= 1500; time += 33) expect(tracker.update(pose(time, { shiftUserRightSw: (time / 1500) * 0.8 }))).toBeUndefined();
+    for (let time = 0; time <= 1500; time += 33)
+      expect(tracker.update(pose(time, { shiftUserRightSw: (time / 1500) * 0.8 }))).toBeUndefined();
     let zone: number | undefined;
     for (let time = 1533; time <= 3000; time += 33) zone = tracker.update(pose(time, { shiftUserRightSw: 0.8 }));
     expect(zone).toBe(0);
@@ -120,7 +134,11 @@ describe('aspect-corrected shoulder width', () => {
       const cy = (snapshot.landmarks[11]!.y + snapshot.landmarks[12]!.y) / 2;
       const dx = point.x - cx;
       const dy = point.y - cy;
-      return { ...point, x: cx + dx * Math.cos(tilt) - (dy * Math.sin(tilt)) / aspect, y: cy + dx * Math.sin(tilt) * aspect + dy * Math.cos(tilt) };
+      return {
+        ...point,
+        x: cx + dx * Math.cos(tilt) - (dy * Math.sin(tilt)) / aspect,
+        y: cy + dx * Math.sin(tilt) * aspect + dy * Math.cos(tilt),
+      };
     });
     return { ...snapshot, landmarks };
   };
@@ -166,10 +184,13 @@ describe('lane position control through the real pipeline and calibrator', () =>
   }
 
   it('converges calibration and follows the player into the right lane', () => {
-    const { zoneTrace } = drivePipeline([
-      { atMs: 4000, shiftSw: 0.7 },
-      { atMs: 6000, shiftSw: 0 },
-    ], 8000);
+    const { zoneTrace } = drivePipeline(
+      [
+        { atMs: 4000, shiftSw: 0.7 },
+        { atMs: 6000, shiftSw: 0 },
+      ],
+      8000,
+    );
     expect(Math.max(...lanes(zoneTrace))).toBe(1);
     expect(Math.min(...lanes(zoneTrace))).toBe(0);
     expect(zoneTrace.at(-1)!.zone).toBe(0);
@@ -179,10 +200,13 @@ describe('lane position control through the real pipeline and calibrator', () =>
     // Holding the right lane is how position control is played — even a 30 s hold must not move
     // neutral, and the return to center must land back in the center zone, never the opposite one.
     const holdMs = holdS * 1000;
-    const { zoneTrace, profile } = drivePipeline([
-      { atMs: 4000, shiftSw: 0.7, rampMs: 0 },
-      { atMs: 4000 + holdMs, shiftSw: 0, rampMs: 0 },
-    ], 4000 + holdMs + 4000);
+    const { zoneTrace, profile } = drivePipeline(
+      [
+        { atMs: 4000, shiftSw: 0.7, rampMs: 0 },
+        { atMs: 4000 + holdMs, shiftSw: 0, rampMs: 0 },
+      ],
+      4000 + holdMs + 4000,
+    );
     const held = zoneTrace.filter((p) => p.atMs >= 4000 + holdMs / 2 && p.atMs < 4000 + holdMs);
     expect(Math.min(...held.map((p) => p.zone ?? 0))).toBe(1); // zone never dropped back while held
     expect(Math.abs(profile!.image.shoulderCenterX0 - 0.5)).toBeLessThan(0.005);
@@ -193,10 +217,13 @@ describe('lane position control through the real pipeline and calibrator', () =>
   it.each([0.4, 0.5])('does not chase a shallow %f sw hold either', (shiftSw) => {
     // Regression for the shallow-hold hole: a displacement just past the lane-enter threshold is
     // an active lane, so it must contribute zero posture evidence even though it is small.
-    const { zoneTrace, profile } = drivePipeline([
-      { atMs: 4000, shiftSw, rampMs: 0 },
-      { atMs: 34000, shiftSw: 0, rampMs: 0 },
-    ], 38000);
+    const { zoneTrace, profile } = drivePipeline(
+      [
+        { atMs: 4000, shiftSw, rampMs: 0 },
+        { atMs: 34000, shiftSw: 0, rampMs: 0 },
+      ],
+      38000,
+    );
     const held = zoneTrace.filter((p) => p.atMs >= 20000 && p.atMs < 34000);
     expect(Math.min(...held.map((p) => p.zone ?? 0))).toBe(1); // lane held all the way through
     expect(zoneTrace.at(-1)!.zone).toBe(0);
@@ -204,13 +231,16 @@ describe('lane position control through the real pipeline and calibrator', () =>
   });
 
   it('a player who only ever leans right never ends up in the left lane', () => {
-    const { zoneTrace } = drivePipeline([
-      { atMs: 4000, shiftSw: 0.7, rampMs: 250 },
-      { atMs: 4800, shiftSw: -0.15, rampMs: 250 }, // snap-back overshoot past center
-      { atMs: 5600, shiftSw: 0 },
-      { atMs: 7000, shiftSw: 0.7, rampMs: 250 },
-      { atMs: 7800, shiftSw: 0, rampMs: 300 },
-    ], 9500);
+    const { zoneTrace } = drivePipeline(
+      [
+        { atMs: 4000, shiftSw: 0.7, rampMs: 250 },
+        { atMs: 4800, shiftSw: -0.15, rampMs: 250 }, // snap-back overshoot past center
+        { atMs: 5600, shiftSw: 0 },
+        { atMs: 7000, shiftSw: 0.7, rampMs: 250 },
+        { atMs: 7800, shiftSw: 0, rampMs: 300 },
+      ],
+      9500,
+    );
     expect(Math.min(...lanes(zoneTrace))).toBe(0);
   });
 

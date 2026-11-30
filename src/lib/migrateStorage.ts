@@ -16,4 +16,6 @@ export function migrateRenamedStorage(storage: Storage): void {
 // Runs on import, ahead of any module that reads storage while loading.
 try {
   migrateRenamedStorage(localStorage);
-} catch { /* no storage, or no room: the app starts with defaults */ }
+} catch {
+  /* no storage, or no room: the app starts with defaults */
+}

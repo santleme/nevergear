@@ -10,8 +10,14 @@ export function NevergearSplash({ onDone }: { onDone: () => void }) {
     return () => window.clearTimeout(timer);
   }, [onDone]);
 
-  return <div className="nevergear-splash" aria-hidden="true">
-    <div className="nevergear-half left"><img className="brand-logo" src="/images/nevergear-logo.webp" alt="" width={1200} height={234} /></div>
-    <div className="nevergear-half right"><img className="brand-logo" src="/images/nevergear-logo.webp" alt="" width={1200} height={234} /></div>
-  </div>;
+  return (
+    <div className="nevergear-splash" aria-hidden="true">
+      <div className="nevergear-half left">
+        <img className="brand-logo" src="/images/nevergear-logo.webp" alt="" width={1200} height={234} />
+      </div>
+      <div className="nevergear-half right">
+        <img className="brand-logo" src="/images/nevergear-logo.webp" alt="" width={1200} height={234} />
+      </div>
+    </div>
+  );
 }

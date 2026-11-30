@@ -12,7 +12,9 @@ try {
   for (const key of Object.keys(localStorage)) {
     if (key.startsWith('draw-studio-')) localStorage.removeItem(key);
   }
-} catch { /* Without storage, there is nothing to clear. */ }
+} catch {
+  /* Without storage, there is nothing to clear. */
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

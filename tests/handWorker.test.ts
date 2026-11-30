@@ -95,7 +95,10 @@ describe('hand worker', () => {
     await init();
     for (let requestId = 1; requestId <= 5; requestId++) await frame(requestId).done;
 
-    expect(replies.slice(-2)).toMatchObject([{ type: 'FALLBACK', to: 'CPU' }, { type: 'HAND', requestId: 5 }]);
+    expect(replies.slice(-2)).toMatchObject([
+      { type: 'FALLBACK', to: 'CPU' },
+      { type: 'HAND', requestId: 5 },
+    ]);
     expect(replies.some((reply) => reply.type === 'ERROR')).toBe(false);
     expect(mediaPipe.timestamps.at(-1)).toEqual({ delegate: 'CPU', timestampMs: 0 });
   });

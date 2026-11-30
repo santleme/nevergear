@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { HINT_AFTER_S, LEARNING_TRAVEL, TennisTutorial } from '../src/games/tennis/tutorial';
 
-const stroke = (side: 'forehand' | 'backhand', travel = 3, hand: 'left' | 'right' = 'right') => ({ hand, side, travel });
+const stroke = (side: 'forehand' | 'backhand', travel = 3, hand: 'left' | 'right' = 'right') => ({
+  hand,
+  side,
+  travel,
+});
 
 describe('tennis warm-up', () => {
   it('updates tutorial text when the game language changes', () => {

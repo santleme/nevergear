@@ -27,7 +27,9 @@ describe('storage after the rename', () => {
 
   it('keeps the old value when the new one cannot be written', () => {
     localStorage.setItem('wii-lang', 'en');
-    const write = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('full'); });
+    const write = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('full');
+    });
     expect(() => migrateRenamedStorage(localStorage)).toThrow();
     write.mockRestore();
     expect(localStorage.getItem('wii-lang')).toBe('en');

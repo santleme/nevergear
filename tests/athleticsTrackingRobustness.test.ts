@@ -63,23 +63,38 @@ function runnerPose(
     } else if (index === 15) {
       x += dx;
       y = wristsHidden ? 1.15 : y + bounce + armPump;
-      if (wristsHidden) { visibility = 0.1; presence = 0.1; }
+      if (wristsHidden) {
+        visibility = 0.1;
+        presence = 0.1;
+      }
     } else if (index === 16) {
       x += dx;
       y = wristsHidden ? 1.15 : y + bounce - armPump;
-      if (wristsHidden) { visibility = 0.1; presence = 0.1; }
+      if (wristsHidden) {
+        visibility = 0.1;
+        presence = 0.1;
+      }
     } else if (index === 23 || index === 24) {
       x += dx;
       y += hipsMoveWithTorso ? bounce : 0;
-      if (hipsHidden) { visibility = 0.1; presence = 0.1; }
+      if (hipsHidden) {
+        visibility = 0.1;
+        presence = 0.1;
+      }
     } else if (index === 25) {
       x += dx;
       y = point.y + (hipsMoveWithTorso ? bounce : 0) - Math.max(0, kneeLift);
-      if (hipsHidden || kneesHidden) { visibility = 0.1; presence = 0.1; }
+      if (hipsHidden || kneesHidden) {
+        visibility = 0.1;
+        presence = 0.1;
+      }
     } else if (index === 26) {
       x += dx;
       y = point.y + (hipsMoveWithTorso ? bounce : 0) - Math.max(0, -kneeLift);
-      if (hipsHidden || kneesHidden) { visibility = 0.1; presence = 0.1; }
+      if (hipsHidden || kneesHidden) {
+        visibility = 0.1;
+        presence = 0.1;
+      }
     }
     return { ...point, x, y, visibility, presence };
   });
@@ -92,7 +107,14 @@ describe('athletics tracking robustness against real-world intermittent dropouts
     const runFrame = (t: number): Body => {
       const bounce = 0.018 * Math.sin((2 * Math.PI * 2.8 * t) / 1000);
       const arm = 0.08 * Math.sin((2 * Math.PI * 1.4 * t) / 1000);
-      return { head: 0.3 + bounce, shoulders: 0.5 + bounce, width: WIDTH, x: 0, leftWrist: 0.78 + arm, rightWrist: 0.78 - arm };
+      return {
+        head: 0.3 + bounce,
+        shoulders: 0.5 + bounce,
+        width: WIDTH,
+        x: 0,
+        leftWrist: 0.78 + arm,
+        rightWrist: 0.78 - arm,
+      };
     };
     let before = 0;
     for (let t = 0; t <= 2000; t += 33) before = meter.update(t, runFrame(t), true);
@@ -139,7 +161,10 @@ describe('athletics tracking robustness against real-world intermittent dropouts
       // Heavy anti-phase shoulder roll at stride frequency (85% of vertical bounce -> corr(L, R) ~ 0.16).
       const shoulderRoll = 0.015 * Math.sin((2 * Math.PI * 1.4 * t) / 1000);
       const armPump = 0.09 * Math.sin((2 * Math.PI * 1.4 * t) / 1000);
-      const res = pipeline.update(runnerPose(t, { bounce, shoulderRoll, armPump, headRatio: 0.9, hipsHidden: true }), profile);
+      const res = pipeline.update(
+        runnerPose(t, { bounce, shoulderRoll, armPump, headRatio: 0.9, hipsHidden: true }),
+        profile,
+      );
       if (t >= 2500) efforts.push(res.rawEffort);
     }
     expect(efforts.every((e) => e > 0.35)).toBe(true);
@@ -151,7 +176,9 @@ describe('athletics tracking robustness against real-world intermittent dropouts
     const hipsEfforts: number[] = [];
     for (let t = 0; t <= 5000; t += 33) {
       const bounce = 0.016 * Math.sin((2 * Math.PI * 2.6 * t) / 1000);
-      const res = withHips.update(runnerPose(t, { bounce, headRatio: 0.5, hipsMoveWithTorso: true, kneesHidden: true }));
+      const res = withHips.update(
+        runnerPose(t, { bounce, headRatio: 0.5, hipsMoveWithTorso: true, kneesHidden: true }),
+      );
       if (t >= 2500) hipsEfforts.push(res.rawEffort);
     }
     expect(hipsEfforts.every((e) => e > 0.25)).toBe(true);
@@ -161,7 +188,14 @@ describe('athletics tracking robustness against real-world intermittent dropouts
     const laptopEfforts: number[] = [];
     for (let t = 0; t <= 5000; t += 33) {
       const bounce = 0.013 * Math.sin((2 * Math.PI * 2.7 * t) / 1000); // ~0.037 sw shoulders, ~0.028 sw head
-      const res = laptop.update(runnerPose(t, { bounce, headRatio: 0.76, hipsHidden: true, armPump: 0.06 * Math.sin((2 * Math.PI * 1.35 * t) / 1000) }));
+      const res = laptop.update(
+        runnerPose(t, {
+          bounce,
+          headRatio: 0.76,
+          hipsHidden: true,
+          armPump: 0.06 * Math.sin((2 * Math.PI * 1.35 * t) / 1000),
+        }),
+      );
       if (t >= 2600) laptopEfforts.push(res.rawEffort);
     }
     expect(laptopEfforts.every((e) => e > 0.25)).toBe(true);
@@ -174,7 +208,9 @@ describe('athletics tracking robustness against real-world intermittent dropouts
       // Gentle 0.025 sw bounce (below 0.030 standalone floor) + foot-to-foot lateral sway + steady 162 spm.
       const bounce = 0.009 * Math.sin((2 * Math.PI * 2.7 * t) / 1000);
       const sway = 0.07 * Math.sin((2 * Math.PI * 1.35 * t) / 1000);
-      const res = pipeline.update(runnerPose(t, { bounce, sway, hipsHidden: true, armPump: 0.05 * Math.sin((2 * Math.PI * 1.35 * t) / 1000) }));
+      const res = pipeline.update(
+        runnerPose(t, { bounce, sway, hipsHidden: true, armPump: 0.05 * Math.sin((2 * Math.PI * 1.35 * t) / 1000) }),
+      );
       if (t >= 3000) tailEfforts.push(res.rawEffort);
     }
     expect(tailEfforts.every((e) => e > 0.2)).toBe(true);

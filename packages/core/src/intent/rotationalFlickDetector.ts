@@ -146,12 +146,7 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 function finite3(point: Point3 | undefined): point is Point3 {
-  return (
-    point !== undefined &&
-    Number.isFinite(point.x) &&
-    Number.isFinite(point.y) &&
-    Number.isFinite(point.z)
-  );
+  return point !== undefined && Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z);
 }
 
 function subtract(a: Point3, b: Point3): Vector3 {
@@ -252,7 +247,8 @@ function relativeRotationVector(current: PalmBasis, previous: PalmBasis): Vector
     Math.max(0, (rotation[1]![1]! + 1) / 2),
     Math.max(0, (rotation[2]![2]! + 1) / 2),
   ];
-  const largest = diagonal[0]! >= diagonal[1]! && diagonal[0]! >= diagonal[2]! ? 0 : diagonal[1]! >= diagonal[2]! ? 1 : 2;
+  const largest =
+    diagonal[0]! >= diagonal[1]! && diagonal[0]! >= diagonal[2]! ? 0 : diagonal[1]! >= diagonal[2]! ? 1 : 2;
   const axis = [Math.sqrt(diagonal[0]!), Math.sqrt(diagonal[1]!), Math.sqrt(diagonal[2]!)] as const;
   const mutableAxis = [...axis];
   if (largest === 0) {
@@ -363,14 +359,9 @@ export class RotationalFlickDetector {
     if (this.previousTimestampMs !== undefined) {
       const dtMs = sample.timestampMs - this.previousTimestampMs;
       if (dtMs <= 0) return this.invalidate(sample.timestampMs, 'nonmonotonic-timestamp', basis, handedness);
-      if (dtMs > this.config.maxFrameGapMs)
-        return this.invalidate(sample.timestampMs, 'frame-gap', basis, handedness);
+      if (dtMs > this.config.maxFrameGapMs) return this.invalidate(sample.timestampMs, 'frame-gap', basis, handedness);
     }
-    if (
-      handedness !== undefined &&
-      this.previousHandedness !== undefined &&
-      handedness !== this.previousHandedness
-    ) {
+    if (handedness !== undefined && this.previousHandedness !== undefined && handedness !== this.previousHandedness) {
       return this.invalidate(sample.timestampMs, 'handedness-change', basis, handedness);
     }
 
@@ -511,7 +502,9 @@ export class RotationalFlickDetector {
       } else {
         this.invalidCandidateShapeSinceMs = undefined;
         const oppositeImpulse =
-          this.candidateDirection !== 0 && moveDirection === -this.candidateDirection && speed >= this.config.reversalSpeedDegPerSec;
+          this.candidateDirection !== 0 &&
+          moveDirection === -this.candidateDirection &&
+          speed >= this.config.reversalSpeedDegPerSec;
         if (oppositeImpulse) return this.cancel('direction-reversed', timestampMs);
         if (moveDirection === this.candidateDirection && speed >= this.config.candidateMinSpeedDegPerSec) {
           this.strongCandidateMs += dtMs ?? 0;
@@ -554,7 +547,9 @@ export class RotationalFlickDetector {
         return velocityDegPerSec;
       }
       const reversalImpulse =
-        this.committedDirection !== 0 && moveDirection === -this.committedDirection && speed >= this.config.reversalSpeedDegPerSec;
+        this.committedDirection !== 0 &&
+        moveDirection === -this.committedDirection &&
+        speed >= this.config.reversalSpeedDegPerSec;
       if (reversalImpulse) {
         this.reversalSinceMs ??= timestampMs;
         if (timestampMs - this.reversalSinceMs >= this.config.reversalHoldMs) {

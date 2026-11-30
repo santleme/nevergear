@@ -36,7 +36,13 @@ afterEach(() => vi.restoreAllMocks());
 
 function fight() {
   const states: BoxingHudState[] = [];
-  const game = new BoxingGame(document.createElement('canvas'), (state) => states.push(state), undefined, () => 0, { mode: 'fight' });
+  const game = new BoxingGame(
+    document.createElement('canvas'),
+    (state) => states.push(state),
+    undefined,
+    () => 0,
+    { mode: 'fight' },
+  );
   const run = (seconds: number) => {
     for (let step = 0; step < Math.round(seconds / STEP_S); step += 1) {
       wallMs += STEP_S * 1000;

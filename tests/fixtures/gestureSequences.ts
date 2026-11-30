@@ -21,10 +21,7 @@ function seededRandom(seed: number): () => number {
 }
 
 /** Creates deterministic, timestamped hand features for gesture accuracy and rejection checks. */
-export function syntheticGestureSequence(
-  kind: SyntheticGesture,
-  options: SyntheticGestureOptions = {},
-): number[][] {
+export function syntheticGestureSequence(kind: SyntheticGesture, options: SyntheticGestureOptions = {}): number[][] {
   const frameCount = options.frameCount ?? 20;
   const frameIntervalMs = options.frameIntervalMs ?? 33;
   const noise = options.noise ?? 0;

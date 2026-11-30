@@ -10,7 +10,10 @@ import { LangProvider } from '../src/i18n';
 
 // The arena warms the MediaPipe HTTP cache on mount; the smoke test is about routing, not
 // the network, so fetch stays offline and quiet instead of hitting happy-dom's loopback.
-vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline in the route smoke test'))));
+vi.stubGlobal(
+  'fetch',
+  vi.fn(() => Promise.reject(new Error('offline in the route smoke test'))),
+);
 
 interface RenderedRoute {
   container: HTMLElement;
@@ -21,13 +24,19 @@ async function renderRoute(path: string): Promise<RenderedRoute> {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
-  await act(async () => root.render(
-    <MemoryRouter initialEntries={[path]}>
-      <LangProvider><App /></LangProvider>
-    </MemoryRouter>,
-  ));
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={[path]}>
+        <LangProvider>
+          <App />
+        </LangProvider>
+      </MemoryRouter>,
+    ),
+  );
   // Lazy routes and the lazy arena resolve through real dynamic imports.
-  await act(async () => { await vi.dynamicImportSettled(); });
+  await act(async () => {
+    await vi.dynamicImportSettled();
+  });
   return {
     container,
     unmount: async () => {

@@ -16,15 +16,18 @@ export function groundImpact(ball: BallState) {
   const { groundY } = DEFAULT_BALLISTICS;
   const { position, velocity } = ball;
   const gravity = gravityFor(velocity.z, ball.spin01, DEFAULT_BALLISTICS);
-  const seconds = (velocity.y + Math.sqrt(Math.max(0, velocity.y ** 2 + 2 * gravity * (position.y - groundY)))) / gravity;
+  const seconds =
+    (velocity.y + Math.sqrt(Math.max(0, velocity.y ** 2 + 2 * gravity * (position.y - groundY)))) / gravity;
   return { seconds, x: position.x + velocity.x * seconds, z: position.z + velocity.z * seconds };
 }
 
 export function legalLanding(x: number, z: number, hitter: PlayerSide, serveSide?: 1 | -1): boolean {
   const halfLine = LINE_WIDTH / 2;
   const depth = z * (hitter === 'player' ? -1 : 1);
-  return depth > 0
-    && depth <= (serveSide === undefined ? BASELINE_Z : SERVICE_LINE_Z) + halfLine
-    && Math.abs(x) <= COURT_HALF_WIDTH + halfLine
-    && (serveSide === undefined || x * serveSide * (hitter === 'player' ? 1 : -1) <= halfLine);
+  return (
+    depth > 0 &&
+    depth <= (serveSide === undefined ? BASELINE_Z : SERVICE_LINE_Z) + halfLine &&
+    Math.abs(x) <= COURT_HALF_WIDTH + halfLine &&
+    (serveSide === undefined || x * serveSide * (hitter === 'player' ? 1 : -1) <= halfLine)
+  );
 }

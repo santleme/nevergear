@@ -14,7 +14,12 @@ function rng(seed: number) {
 }
 
 /** Per-landmark independent image jitter, in normalized units — typical webcam MediaPipe noise. */
-function noisy(snapshot: PoseSnapshot, noise: () => number, sigma: number, overrides: Record<number, { dx?: number; dy?: number }> = {}): PoseSnapshot {
+function noisy(
+  snapshot: PoseSnapshot,
+  noise: () => number,
+  sigma: number,
+  overrides: Record<number, { dx?: number; dy?: number }> = {},
+): PoseSnapshot {
   return {
     ...snapshot,
     landmarks: snapshot.landmarks.map((point, index) => ({
@@ -63,10 +68,16 @@ describe('standing still must never produce actions (regression: phantom jump/ru
   });
 
   it('ignores slow breathing and weight shifting', () => {
-    const { types, maxSpeed } = run((t, noise) => noisy(
-      pose(t, { hipRise: 0.02 * Math.sin((2 * Math.PI * 0.3 * t) / 1000), shiftUserRightSw: 0.15 * Math.sin((2 * Math.PI * 0.2 * t) / 1000) }),
-      noise, 0.006,
-    ));
+    const { types, maxSpeed } = run((t, noise) =>
+      noisy(
+        pose(t, {
+          hipRise: 0.02 * Math.sin((2 * Math.PI * 0.3 * t) / 1000),
+          shiftUserRightSw: 0.15 * Math.sin((2 * Math.PI * 0.2 * t) / 1000),
+        }),
+        noise,
+        0.006,
+      ),
+    );
     expect(types).toEqual({});
     expect(maxSpeed).toBe(0);
   });
@@ -75,7 +86,10 @@ describe('standing still must never produce actions (regression: phantom jump/ru
     const { types, maxSpeed } = run((t, noise) => {
       const wave = 0.06 * Math.sin((2 * Math.PI * 2.2 * t) / 1000);
       return noisy(pose(t), noise, 0.006, {
-        13: { dy: wave }, 14: { dy: -wave }, 15: { dy: wave * 1.5 }, 16: { dy: -wave * 1.5 },
+        13: { dy: wave },
+        14: { dy: -wave },
+        15: { dy: wave * 1.5 },
+        16: { dy: -wave * 1.5 },
       });
     });
     expect(types).toEqual({});
@@ -92,9 +106,12 @@ describe('standing still must never produce actions (regression: phantom jump/ru
   });
 
   it('ignores knee noise alone (the limb-drive channel must not fire on jitter)', () => {
-    const { types, maxSpeed } = run((t, noise) => noisy(pose(t), noise, 0.003, {
-      25: { dy: noise() * 0.012 }, 26: { dy: noise() * 0.012 },
-    }));
+    const { types, maxSpeed } = run((t, noise) =>
+      noisy(pose(t), noise, 0.003, {
+        25: { dy: noise() * 0.012 },
+        26: { dy: noise() * 0.012 },
+      }),
+    );
     expect(types).toEqual({});
     expect(maxSpeed).toBe(0);
   });
@@ -109,7 +126,9 @@ function startLatencyMs(spm: number, amplitude: number, sigma: number, hipsHidde
   for (let t = 0; t <= 12000; t += 33) {
     const units = t >= startAt ? amplitude * Math.sin((2 * Math.PI * (spm / 60) * (t - startAt)) / 1000) : 0;
     const base = noisy(pose(t, { hipRise: units }), noise, sigma);
-    const frame = hipsHidden ? { ...base, landmarks: base.landmarks.map((p, i) => (i >= 23 ? { ...p, visibility: 0.15 } : p)) } : base;
+    const frame = hipsHidden
+      ? { ...base, landmarks: base.landmarks.map((p, i) => (i >= 23 ? { ...p, visibility: 0.15 } : p)) }
+      : base;
     if (pipeline.update(frame, profile).controls.sprintSpeed01 > 0) return t - startAt;
   }
   return Number.POSITIVE_INFINITY;

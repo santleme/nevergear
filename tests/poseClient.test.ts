@@ -11,7 +11,9 @@ class FakeWorker {
   throwOnNextFrame = false;
   terminated = false;
 
-  constructor(_url: URL, _options: WorkerOptions) { FakeWorker.instance = this; }
+  constructor(_url: URL, _options: WorkerOptions) {
+    FakeWorker.instance = this;
+  }
 
   postMessage(message: WorkerRequest, transfer: Transferable[] = []): void {
     if (message.type === 'FRAME' && this.throwOnNextFrame) {
@@ -21,11 +23,15 @@ class FakeWorker {
     this.sent.push(message);
     this.transfers.push(transfer);
     if (message.type === 'INIT') {
-      queueMicrotask(() => this.onmessage?.({ data: { type: 'READY', delegate: message.delegate } } as MessageEvent<WorkerReply>));
+      queueMicrotask(() =>
+        this.onmessage?.({ data: { type: 'READY', delegate: message.delegate } } as MessageEvent<WorkerReply>),
+      );
     }
   }
 
-  terminate(): void { this.terminated = true; }
+  terminate(): void {
+    this.terminated = true;
+  }
 
   reply(message: WorkerReply): void {
     this.onmessage?.({ data: message } as MessageEvent<WorkerReply>);
@@ -41,7 +47,9 @@ function makeVideo(): HTMLVideoElement & { fireFrame(now: number): void } {
       callback = nextCallback;
       return ++nextId;
     },
-    cancelVideoFrameCallback: () => { callback = undefined; },
+    cancelVideoFrameCallback: () => {
+      callback = undefined;
+    },
     fireFrame(now: number) {
       const frameCallback = callback;
       callback = undefined;
@@ -98,7 +106,10 @@ describe('PoseClient capture sessions', () => {
     vi.stubGlobal('location', { origin: 'http://localhost' });
     vi.stubGlobal('window', { setTimeout, clearTimeout });
     vi.stubGlobal('HTMLMediaElement', { HAVE_CURRENT_DATA: 2 });
-    vi.stubGlobal('createImageBitmap', vi.fn(async () => bitmap));
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => bitmap),
+    );
 
     const client = new PoseClient();
     const onPose = vi.fn();
@@ -152,7 +163,10 @@ describe('PoseClient capture sessions', () => {
     vi.stubGlobal('location', { origin: 'http://localhost' });
     vi.stubGlobal('window', { setTimeout, clearTimeout });
     vi.stubGlobal('HTMLMediaElement', { HAVE_CURRENT_DATA: 2 });
-    vi.stubGlobal('createImageBitmap', vi.fn(async () => bitmap));
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => bitmap),
+    );
 
     const client = new PoseClient();
     const oldOnPose = vi.fn();
@@ -232,7 +246,10 @@ describe('PoseClient capture sessions', () => {
     vi.stubGlobal('location', { origin: 'http://localhost' });
     vi.stubGlobal('window', { setTimeout, clearTimeout });
     vi.stubGlobal('HTMLMediaElement', { HAVE_CURRENT_DATA: 2 });
-    vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ close: vi.fn() })));
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => ({ close: vi.fn() })),
+    );
 
     const client = new PoseClient();
     const callbacks = { onPose: vi.fn(), onStatus: vi.fn() };
@@ -244,7 +261,15 @@ describe('PoseClient capture sessions', () => {
     await flushCapture();
     const frame = worker.sent.find((message) => message.type === 'FRAME')!;
     const request = { requestId: frame.requestId, captureEpoch: frame.captureEpoch };
-    worker.reply({ type: 'POSE', ...request, timestampMs: 10, landmarks: [], worldLandmarks: [], frameWidth: 640, frameHeight: 480 });
+    worker.reply({
+      type: 'POSE',
+      ...request,
+      timestampMs: 10,
+      landmarks: [],
+      worldLandmarks: [],
+      frameWidth: 640,
+      frameHeight: 480,
+    });
     expect(callbacks.onPose).toHaveBeenCalledOnce();
 
     worker.reply({ type: 'ERROR', stage: 'detect', fatal: true, ...request, message: 'CPU initialization failed' });
@@ -258,7 +283,10 @@ describe('PoseClient capture sessions', () => {
     vi.stubGlobal('location', { origin: 'http://localhost' });
     vi.stubGlobal('window', { setTimeout, clearTimeout });
     vi.stubGlobal('HTMLMediaElement', { HAVE_CURRENT_DATA: 2 });
-    vi.stubGlobal('createImageBitmap', vi.fn(async () => bitmap));
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => bitmap),
+    );
 
     const client = new PoseClient();
     const onStatus = vi.fn();
@@ -280,8 +308,11 @@ describe('PoseClient capture sessions', () => {
     expect(worker.sent.filter((message) => message.type === 'FRAME')).toHaveLength(1);
 
     worker.reply({
-      type: 'ERROR', stage: 'detect', fatal: false,
-      requestId: oldFrame.requestId, captureEpoch: oldFrame.captureEpoch,
+      type: 'ERROR',
+      stage: 'detect',
+      fatal: false,
+      requestId: oldFrame.requestId,
+      captureEpoch: oldFrame.captureEpoch,
       message: 'GPU falhou; próxima captura será processada em CPU.',
     });
     await flushCapture();
@@ -294,8 +325,11 @@ describe('PoseClient capture sessions', () => {
     expect(newFrame.captureEpoch).toBeGreaterThan(oldFrame.captureEpoch);
 
     worker.reply({
-      type: 'ERROR', stage: 'detect', fatal: false,
-      requestId: newFrame.requestId + 1, captureEpoch: newFrame.captureEpoch,
+      type: 'ERROR',
+      stage: 'detect',
+      fatal: false,
+      requestId: newFrame.requestId + 1,
+      captureEpoch: newFrame.captureEpoch,
       message: 'Erro de outro quadro.',
     });
     video.fireFrame(25);
@@ -304,8 +338,11 @@ describe('PoseClient capture sessions', () => {
     expect(worker.sent.filter((message) => message.type === 'FRAME')).toHaveLength(2);
 
     worker.reply({
-      type: 'ERROR', stage: 'detect', fatal: false,
-      requestId: newFrame.requestId, captureEpoch: newFrame.captureEpoch,
+      type: 'ERROR',
+      stage: 'detect',
+      fatal: false,
+      requestId: newFrame.requestId,
+      captureEpoch: newFrame.captureEpoch,
       message: 'GPU falhou; próxima captura será processada em CPU.',
     });
     await flushCapture();
@@ -324,7 +361,13 @@ describe('PoseClient capture sessions', () => {
     vi.stubGlobal('location', { origin: 'http://localhost' });
     vi.stubGlobal('window', { setTimeout, clearTimeout });
     vi.stubGlobal('HTMLMediaElement', { HAVE_CURRENT_DATA: 2 });
-    vi.stubGlobal('createImageBitmap', () => new Promise<ImageBitmap>((resolve) => { resolveBitmap = resolve; }));
+    vi.stubGlobal(
+      'createImageBitmap',
+      () =>
+        new Promise<ImageBitmap>((resolve) => {
+          resolveBitmap = resolve;
+        }),
+    );
 
     const client = new PoseClient();
     const onPose = vi.fn();
@@ -352,7 +395,10 @@ describe('PoseClient capture sessions', () => {
     vi.stubGlobal('location', { origin: 'http://localhost' });
     vi.stubGlobal('window', { setTimeout, clearTimeout });
     vi.stubGlobal('HTMLMediaElement', { HAVE_CURRENT_DATA: 2 });
-    vi.stubGlobal('createImageBitmap', vi.fn(async () => bitmap));
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => bitmap),
+    );
 
     const client = new PoseClient();
     const onStatus = vi.fn();
@@ -378,10 +424,13 @@ describe('PoseClient capture sessions', () => {
     vi.stubGlobal('location', { origin: 'http://localhost' });
     vi.stubGlobal('window', { setTimeout, clearTimeout });
     vi.stubGlobal('HTMLMediaElement', { HAVE_CURRENT_DATA: 2 });
-    vi.stubGlobal('createImageBitmap', vi.fn(() => {
-      copies += 1;
-      return copies === 1 ? Promise.reject(new Error('bitmap copy failed')) : Promise.resolve(bitmap);
-    }));
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(() => {
+        copies += 1;
+        return copies === 1 ? Promise.reject(new Error('bitmap copy failed')) : Promise.resolve(bitmap);
+      }),
+    );
 
     const client = new PoseClient();
     const onStatus = vi.fn();

@@ -112,11 +112,7 @@ export function analyzePeriodicity(
   const endT = samples[samples.length - 1]!.t;
   const startCutoff = endT - windowMs;
   let first = samples.length - 1;
-  while (
-    first > 0
-    && samples[first - 1]!.t >= startCutoff
-    && samples[first]!.t - samples[first - 1]!.t <= maxGapMs
-  ) {
+  while (first > 0 && samples[first - 1]!.t >= startCutoff && samples[first]!.t - samples[first - 1]!.t <= maxGapMs) {
     first -= 1;
   }
 
@@ -202,11 +198,12 @@ export function analyzePeriodicity(
       pairs += 1;
     }
     // Reject sparse or vanishing-energy lags so masked holes or transient pulses cannot fake periodicity.
-    acf[k] = pairs >= Math.max(6, Math.floor(m * MIN_PAIR_COVERAGE))
-      && e1 >= MIN_ENERGY_SHARE * totalEnergy
-      && e2 >= MIN_ENERGY_SHARE * totalEnergy
-      ? dot / Math.sqrt(e1 * e2)
-      : 0;
+    acf[k] =
+      pairs >= Math.max(6, Math.floor(m * MIN_PAIR_COVERAGE)) &&
+      e1 >= MIN_ENERGY_SHARE * totalEnergy &&
+      e2 >= MIN_ENERGY_SHARE * totalEnergy
+        ? dot / Math.sqrt(e1 * e2)
+        : 0;
   }
 
   // Require a genuine negative half-cycle trough before accepting the first positive peak.
@@ -238,9 +235,7 @@ export function analyzePeriodicity(
   const center = acf[peakK]!;
   const right = acf[peakK + 1]!;
   const curvature = left - 2 * center + right;
-  const offset = curvature < -1e-9
-    ? Math.max(-0.5, Math.min(0.5, (0.5 * (left - right)) / curvature))
-    : 0;
+  const offset = curvature < -1e-9 ? Math.max(-0.5, Math.min(0.5, (0.5 * (left - right)) / curvature)) : 0;
   const periodMs = (peakK + offset) * dt;
   const r1 = center;
 
@@ -253,17 +248,17 @@ export function analyzePeriodicity(
   }
 
   const k2 = Math.round(2 * (peakK + offset));
-  const r2 = k2 < n - 8
-    ? normalizedDot(x, valid, k2, 0, n - k2, Math.max(5, Math.floor((n - k2) * MIN_PAIR_COVERAGE)))
-    : r1;
+  const r2 =
+    k2 < n - 8 ? normalizedDot(x, valid, k2, 0, n - k2, Math.max(5, Math.floor((n - k2) * MIN_PAIR_COVERAGE))) : r1;
   const overlap = n - peakK;
   const half = Math.floor(overlap / 2);
-  const halfReg = half >= 6
-    ? Math.min(
-      normalizedDot(x, valid, peakK, 0, half, Math.max(4, Math.floor(half * MIN_PAIR_COVERAGE))),
-      normalizedDot(x, valid, peakK, half, overlap, Math.max(4, Math.floor((overlap - half) * MIN_PAIR_COVERAGE))),
-    )
-    : r1;
+  const halfReg =
+    half >= 6
+      ? Math.min(
+          normalizedDot(x, valid, peakK, 0, half, Math.max(4, Math.floor(half * MIN_PAIR_COVERAGE))),
+          normalizedDot(x, valid, peakK, half, overlap, Math.max(4, Math.floor((overlap - half) * MIN_PAIR_COVERAGE))),
+        )
+      : r1;
   const regularity = Math.min(r1, r2, halfReg);
   return {
     periodic: r2 >= minR2 && halfReg >= minHalf,

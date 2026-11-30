@@ -63,7 +63,14 @@ export function createPunchingBag(): PunchingBag {
   topBand.name = 'punching-bag-top-band';
   const lowerBand = part(new THREE.CylinderGeometry(0.345, 0.345, 0.075, 22), 0x2477d2, material, 0, -0.36, 0);
   lowerBand.name = 'punching-bag-lower-band';
-  const target = part(new THREE.CylinderGeometry(0.18, 0.18, 0.025, 24).rotateX(Math.PI / 2), 0xffd66b, material, 0, 0.08, 0.345);
+  const target = part(
+    new THREE.CylinderGeometry(0.18, 0.18, 0.025, 24).rotateX(Math.PI / 2),
+    0xffd66b,
+    material,
+    0,
+    0.08,
+    0.345,
+  );
   target.name = 'punching-bag-target';
   swing.add(body, topBand, lowerBand, target);
 

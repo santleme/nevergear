@@ -21,10 +21,18 @@ export default function ProductPage() {
       <section className="product-content">
         <div className="uc-row">
           <ConstructionSign />
-          <Link className="product-status product-emerge group" style={{ '--emerge': 300 } as CSSProperties} to="/app" onClick={enterArena} aria-label={tr('Em construção. Abrir a arena Nevergear.', 'Under construction. Open the Nevergear arena.')}>
+          <Link
+            className="product-status product-emerge group"
+            style={{ '--emerge': 300 } as CSSProperties}
+            to="/app"
+            onClick={enterArena}
+            aria-label={tr('Em construção. Abrir a arena Nevergear.', 'Under construction. Open the Nevergear arena.')}
+          >
             <span className="status-dot" />
             {tr('em construção', 'under construction')}
-            <span className="status-arrow" aria-hidden="true">↗</span>
+            <span className="status-arrow" aria-hidden="true">
+              ↗
+            </span>
           </Link>
           <ConstructionSign />
         </div>
@@ -35,7 +43,11 @@ export default function ProductPage() {
             fallback={
               <div className="hand-stage-fallback" role="alert">
                 <p>{tr('Não foi possível carregar a mão em 3D.', 'The 3D hand could not be loaded.')}</p>
-                <button type="button" className="article-retry" onClick={() => setStageLoadAttempt((attempt) => attempt + 1)}>
+                <button
+                  type="button"
+                  className="article-retry"
+                  onClick={() => setStageLoadAttempt((attempt) => attempt + 1)}
+                >
                   {tr('Tentar novamente', 'Try again')}
                 </button>
               </div>

@@ -76,12 +76,22 @@ export default function SiteFooter({ variant = 'full' }: { variant?: 'full' | 'm
   const copyright = <small>© {new Date().getFullYear()} NeverGear</small>;
 
   return (
-    <footer ref={ref} className={`site-footer${minimal ? ' is-minimal' : ''}`} data-seen={seen} data-active={inView} onPointerMove={nudge}>
+    <footer
+      ref={ref}
+      className={`site-footer${minimal ? ' is-minimal' : ''}`}
+      data-seen={seen}
+      data-active={inView}
+      onPointerMove={nudge}
+    >
       {BUBBLES.map((id) => (
         <Bubble key={id} id={id} />
       ))}
       <div className="site-footer-content">
-        {!minimal && <p className="footer-kicker" lang="en">The future is in your hands.</p>}
+        {!minimal && (
+          <p className="footer-kicker" lang="en">
+            The future is in your hands.
+          </p>
+        )}
         {/* Layers cut from nevergear-logo.webp: a static sticker base and one image per letter. */}
         <span className="footer-logo" role="img" aria-label="NeverGear">
           <img className="brand-logo" src="/images/logo-letters/base.webp" alt="" width={1200} height={234} />
@@ -98,7 +108,9 @@ export default function SiteFooter({ variant = 'full' }: { variant?: 'full' | 'm
             );
           })}
         </span>
-        <p className="footer-line">{tr('Uma nova forma de interagir com o mundo.', 'A new way to interact with the world.')}</p>
+        <p className="footer-line">
+          {tr('Uma nova forma de interagir com o mundo.', 'A new way to interact with the world.')}
+        </p>
       </div>
       <div className="site-footer-stage">
         {seen && (

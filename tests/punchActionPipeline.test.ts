@@ -66,9 +66,11 @@ describe('punch wiring in ActionPipeline', () => {
   it('keeps punching when the hips are cropped out of the webcam frame', () => {
     const cropHips = (snapshot: PoseSnapshot): PoseSnapshot => ({
       ...snapshot,
-      landmarks: snapshot.landmarks.map((point, index) => index === 23 || index === 24 ? { ...point, visibility: 0.1, presence: 0.1 } : point,
+      landmarks: snapshot.landmarks.map((point, index) =>
+        index === 23 || index === 24 ? { ...point, visibility: 0.1, presence: 0.1 } : point,
       ),
-      worldLandmarks: snapshot.worldLandmarks.map((point, index) => index === 23 || index === 24 ? { ...point, visibility: 0.1, presence: 0.1 } : point,
+      worldLandmarks: snapshot.worldLandmarks.map((point, index) =>
+        index === 23 || index === 24 ? { ...point, visibility: 0.1, presence: 0.1 } : point,
       ),
     });
     const pipeline = new ActionPipeline();
@@ -77,7 +79,8 @@ describe('punch wiring in ActionPipeline', () => {
       const extension = Math.min(1, Math.max(0, (time - 300) / 150));
       events.push(...pipeline.update(cropHips(rightArm(time, extension)), calibration()).events);
     }
-    expect(events.filter((event) => event.type === 'punch-start' || event.type === 'punch').map((event) => event.type),
+    expect(
+      events.filter((event) => event.type === 'punch-start' || event.type === 'punch').map((event) => event.type),
     ).toEqual(['punch-start', 'punch']);
   });
 
@@ -90,7 +93,8 @@ describe('punch wiring in ActionPipeline', () => {
       // Start the duck after the onset race: the onset is already legitimate, but the
       // shoulder reference drops while the punch is being confirmed.
       const drop = 0.06 * Math.min(1, Math.max(0, (time - 400) / 150));
-      const landmarks = snapshot.landmarks.map((point, index) => [0, 11, 12, 23, 24].includes(index) ? { ...point, y: point.y + drop } : point,
+      const landmarks = snapshot.landmarks.map((point, index) =>
+        [0, 11, 12, 23, 24].includes(index) ? { ...point, y: point.y + drop } : point,
       );
       events.push(...pipeline.update({ ...snapshot, landmarks }, calibration()).events);
     }
@@ -114,7 +118,9 @@ describe('punch wiring in ActionPipeline', () => {
       const both = (time: number) => {
         const snapshot = rightArm(time, extension);
         const world = [...snapshot.worldLandmarks];
-        for (const [from, to] of [[14, 13], [16, 15],
+        for (const [from, to] of [
+          [14, 13],
+          [16, 15],
         ] as const) {
           world[to] = { ...world[from]!, x: world[11]!.x };
         }
@@ -140,8 +146,11 @@ describe('punch echo between the arms', () => {
       const right = rightArm(time, extension * rightShare);
       const world = [...right.worldLandmarks];
       const left = rightArm(time, extension * leftShare).worldLandmarks;
-      for (const [from, to] of [[14, 13], [16, 15],
-      ] as const) world[to] = { ...left[from]!, x: world[11]!.x };
+      for (const [from, to] of [
+        [14, 13],
+        [16, 15],
+      ] as const)
+        world[to] = { ...left[from]!, x: world[11]!.x };
       for (const event of pipeline.update({ ...right, worldLandmarks: world }, calibration()).events) {
         if (event.type === 'punch') hands.push(event.hand);
       }
@@ -149,14 +158,18 @@ describe('punch echo between the arms', () => {
     return hands;
   }
 
-  it.each([['left', 1, 0.75], ['right', 0.75, 1],
+  it.each([
+    ['left', 1, 0.75],
+    ['right', 0.75, 1],
   ] as const)('reports the %s arm when it travelled farther', (hand, left, right) => {
     expect(oneTwo(left, right)).toEqual([hand]);
   });
 });
 
 describe('punch onset between the arms', () => {
-  it.each([['left', 1, 0.75], ['right', 0.75, 1],
+  it.each([
+    ['left', 1, 0.75],
+    ['right', 0.75, 1],
   ] as const)('announces only the %s arm when its elbow opens faster', (hand, leftShare, rightShare) => {
     const pipeline = new ActionPipeline();
     const starts: string[] = [];
@@ -165,8 +178,11 @@ describe('punch onset between the arms', () => {
       const right = rightArm(time, extension * rightShare);
       const world = [...right.worldLandmarks];
       const left = rightArm(time, extension * leftShare).worldLandmarks;
-      for (const [from, to] of [[14, 13], [16, 15],
-      ] as const) world[to] = { ...left[from]!, x: world[11]!.x };
+      for (const [from, to] of [
+        [14, 13],
+        [16, 15],
+      ] as const)
+        world[to] = { ...left[from]!, x: world[11]!.x };
       for (const event of pipeline.update({ ...right, worldLandmarks: world }, calibration()).events) {
         if (event.type === 'punch-start') starts.push(event.hand);
       }
@@ -190,15 +206,22 @@ describe('punch echo across frames', () => {
       const right = rightArm(time, extensionAt(time, 450, 90, 1));
       const left = rightArm(time, extensionAt(time, 300, 240, 0.75)).worldLandmarks;
       const world = [...right.worldLandmarks];
-      for (const [from, to] of [[14, 13], [16, 15]] as const) world[to] = { ...left[from]!, x: world[11]!.x };
-      const punches = pipeline.update({ ...right, worldLandmarks: world }, calibration()).events
-        .filter((event): event is Extract<SportActionEvent, { type: 'punch' }> => event.type === 'punch');
+      for (const [from, to] of [
+        [14, 13],
+        [16, 15],
+      ] as const)
+        world[to] = { ...left[from]!, x: world[11]!.x };
+      const punches = pipeline
+        .update({ ...right, worldLandmarks: world }, calibration())
+        .events.filter((event): event is Extract<SportActionEvent, { type: 'punch' }> => event.type === 'punch');
       if (punches.length > 1) confirmations.push(...punches);
     }
 
     expect(confirmations).toHaveLength(2);
     expect(confirmations[0]!.peakTimestampMs).toBeLessThan(confirmations[1]!.peakTimestampMs);
-    expect(confirmations[0]!.measurement?.netDisplacement).toBeLessThan(confirmations[1]!.measurement?.netDisplacement ?? 0);
+    expect(confirmations[0]!.measurement?.netDisplacement).toBeLessThan(
+      confirmations[1]!.measurement?.netDisplacement ?? 0,
+    );
     expect(confirmations[0]!.id).toBeLessThan(confirmations[1]!.id);
     expect(confirmations.map(({ hand }) => hand)).toEqual(['left', 'right']);
   });
@@ -211,8 +234,11 @@ describe('punch echo across frames', () => {
       const left = rightArm(time, Math.min(1, Math.max(0, (time - 300) / 150)) * 0.75).worldLandmarks;
       const right = rightArm(time, Math.min(1, Math.max(0, (time - 333) / 150)));
       const world = [...right.worldLandmarks];
-      for (const [from, to] of [[14, 13], [16, 15],
-      ] as const) world[to] = { ...left[from]!, x: world[11]!.x };
+      for (const [from, to] of [
+        [14, 13],
+        [16, 15],
+      ] as const)
+        world[to] = { ...left[from]!, x: world[11]!.x };
       const result = pipeline.update({ ...right, worldLandmarks: world }, calibration());
       suppressions.push(...result.punchSuppressions.map(({ type }) => type));
       for (const event of result.events) {

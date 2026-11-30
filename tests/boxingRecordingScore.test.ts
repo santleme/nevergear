@@ -3,14 +3,10 @@ import { scorePunchCueAgreement, scorePunchSequence } from '../src/kinematics/bo
 
 describe('guided boxing punch scoring', () => {
   it('scores one-two punches by their unrounded peak time, not callback order', () => {
-    const result = scorePunchSequence(
-      ['left', 'right'],
-      2,
-      [
-        { hand: 'right' as const, timestampMs: 370, peakTimestampMs: 300.4 },
-        { hand: 'left' as const, timestampMs: 400, peakTimestampMs: 100.2 },
-      ],
-    );
+    const result = scorePunchSequence(['left', 'right'], 2, [
+      { hand: 'right' as const, timestampMs: 370, peakTimestampMs: 300.4 },
+      { hand: 'left' as const, timestampMs: 400, peakTimestampMs: 100.2 },
+    ]);
 
     expect(result.punches.map(({ hand, sequenceResult }) => [hand, sequenceResult])).toEqual([
       ['left', 'expected'],
@@ -22,15 +18,11 @@ describe('guided boxing punch scoring', () => {
   });
 
   it('counts a repeated requested hand as extra and a different hand as wrong', () => {
-    const result = scorePunchSequence(
-      ['left'],
-      1,
-      [
-        { hand: 'left' as const, timestampMs: 100 },
-        { hand: 'left' as const, timestampMs: 200 },
-        { hand: 'right' as const, timestampMs: 300 },
-      ],
-    );
+    const result = scorePunchSequence(['left'], 1, [
+      { hand: 'left' as const, timestampMs: 100 },
+      { hand: 'left' as const, timestampMs: 200 },
+      { hand: 'right' as const, timestampMs: 300 },
+    ]);
 
     expect(
       result.punches.map(({ sequenceResult, matchesExpectedHand }) => [sequenceResult, matchesExpectedHand]),
@@ -43,30 +35,24 @@ describe('guided boxing punch scoring', () => {
   });
 
   it('keeps an out-of-order one-two incomplete until the requested next hand arrives', () => {
-    const result = scorePunchSequence(
-      ['left', 'right'],
-      2,
-      [
-        { hand: 'right' as const, timestampMs: 100 },
-        { hand: 'left' as const, timestampMs: 300 },
-      ],
-    );
+    const result = scorePunchSequence(['left', 'right'], 2, [
+      { hand: 'right' as const, timestampMs: 100 },
+      { hand: 'left' as const, timestampMs: 300 },
+    ]);
 
     expect(result.punches.map(({ sequenceResult }) => sequenceResult)).toEqual(['wrong-hand', 'expected']);
     expect(result.nextExpectedHandIndex).toBe(1);
   });
 
   it('counts confirmations beyond the requested reps when the cue allows either hand', () => {
-    const result = scorePunchSequence(
-      [],
-      1,
-      [
-        { hand: 'left' as const, timestampMs: 100 },
-        { hand: 'right' as const, timestampMs: 200 },
-      ],
-    );
+    const result = scorePunchSequence([], 1, [
+      { hand: 'left' as const, timestampMs: 100 },
+      { hand: 'right' as const, timestampMs: 200 },
+    ]);
 
-    expect(result.punches.map(({ sequenceResult, matchesExpectedHand }) => [sequenceResult, matchesExpectedHand])).toEqual([
+    expect(
+      result.punches.map(({ sequenceResult, matchesExpectedHand }) => [sequenceResult, matchesExpectedHand]),
+    ).toEqual([
       ['expected', true],
       ['extra', true],
     ]);
@@ -75,28 +61,20 @@ describe('guided boxing punch scoring', () => {
   });
 
   it('marks confirmations in a no-punch window as false positives', () => {
-    const result = scorePunchSequence(
-      [],
-      0,
-      [{ hand: 'left' as const, timestampMs: 100 }],
-    );
+    const result = scorePunchSequence([], 0, [{ hand: 'left' as const, timestampMs: 100 }]);
 
-    expect(result.punches.map(({ sequenceResult, matchesExpectedHand }) => [sequenceResult, matchesExpectedHand])).toEqual([
-      ['false-positive', false],
-    ]);
+    expect(
+      result.punches.map(({ sequenceResult, matchesExpectedHand }) => [sequenceResult, matchesExpectedHand]),
+    ).toEqual([['false-positive', false]]);
     expect(result.expectedSequenceConfirmations).toBe(0);
     expect(result.correctHandConfirmations).toBe(0);
   });
 
   it('reports hook-prompt agreement separately from sequence credit and extras', () => {
-    const sequence = scorePunchSequence(
-      [],
-      1,
-      [
-        { hand: 'left' as const, timestampMs: 100, kind: 'uppercut' as const, target: 'head' as const },
-        { hand: 'right' as const, timestampMs: 200, kind: 'hook' as const, target: 'head' as const },
-      ],
-    );
+    const sequence = scorePunchSequence([], 1, [
+      { hand: 'left' as const, timestampMs: 100, kind: 'uppercut' as const, target: 'head' as const },
+      { hand: 'right' as const, timestampMs: 200, kind: 'hook' as const, target: 'head' as const },
+    ]);
 
     expect(sequence.expectedSequenceConfirmations).toBe(1);
     expect(sequence.punches.map(({ sequenceResult }) => sequenceResult)).toEqual(['expected', 'extra']);
@@ -118,7 +96,9 @@ describe('guided boxing punch scoring', () => {
     ['hook', 'hook'],
     ['uppercut', 'uppercut'],
   ] as const)('checks the %s prompt against detected %s punches', (cue, kind) => {
-    const sequence = scorePunchSequence([], 1, [{ hand: 'left' as const, timestampMs: 100, kind, target: 'head' as const }]);
+    const sequence = scorePunchSequence([], 1, [
+      { hand: 'left' as const, timestampMs: 100, kind, target: 'head' as const },
+    ]);
     expect(scorePunchCueAgreement(cue, 1, sequence.punches)).toMatchObject({
       criterion: 'punch-kind',
       expected: kind,

@@ -33,10 +33,12 @@ function confidence(points: readonly Point3[]): number {
   // Same anchor as the live client: the shoulders.
   const indices = [11, 12];
   if (indices.some((index) => !points[index])) return 0;
-  return Math.min(...indices.map((index) => {
-    const point = points[index]!;
-    return Math.min(point.visibility ?? point.presence ?? 0, point.presence ?? point.visibility ?? 0);
-  }));
+  return Math.min(
+    ...indices.map((index) => {
+      const point = points[index]!;
+      return Math.min(point.visibility ?? point.presence ?? 0, point.presence ?? point.visibility ?? 0);
+    }),
+  );
 }
 
 function snapshotFromReply(reply: Extract<WorkerReply, { type: 'POSE' }>): PoseSnapshot {
@@ -57,7 +59,11 @@ async function sha256(data: ArrayBuffer): Promise<string> {
 }
 
 async function verifiedModel(sums: string, modelName: string) {
-  const expectedHash = sums.split(/\r?\n/).find((line) => line.trim().endsWith(modelName))?.trim().split(/\s+/)[0];
+  const expectedHash = sums
+    .split(/\r?\n/)
+    .find((line) => line.trim().endsWith(modelName))
+    ?.trim()
+    .split(/\s+/)[0];
   if (!expectedHash) throw new Error(`Model ${modelName} is not listed in SHA256SUMS.`);
   const modelUrl = new URL(`/mediapipe/models/${modelName}`, location.origin).href;
   const modelResponse = await fetch(modelUrl);
@@ -88,9 +94,18 @@ function loadVideo(file: File): Promise<void> {
   currentUrl = URL.createObjectURL(file);
   video.src = currentUrl;
   return new Promise<void>((resolve, reject) => {
-    const timeout = window.setTimeout(() => reject(new Error('Video metadata did not load within 15 seconds.')), 15_000);
-    video.onloadedmetadata = () => { window.clearTimeout(timeout); resolve(); };
-    video.onerror = () => { window.clearTimeout(timeout); reject(new Error('Browser could not decode this video.')); };
+    const timeout = window.setTimeout(
+      () => reject(new Error('Video metadata did not load within 15 seconds.')),
+      15_000,
+    );
+    video.onloadedmetadata = () => {
+      window.clearTimeout(timeout);
+      resolve();
+    };
+    video.onerror = () => {
+      window.clearTimeout(timeout);
+      reject(new Error('Browser could not decode this video.'));
+    };
     video.load();
   }).then(() => waitForVideoFrame(video));
 }
@@ -110,7 +125,10 @@ function errors(reference: PoseRecording, actual: PoseRecording) {
     const observed = actual.frames[frameIndex]!.snapshot;
     confidence.push(Math.abs(expected.bodyConfidence - observed.bodyConfidence));
     trackingStateMismatch ||= expected.trackingState !== observed.trackingState;
-    if (expected.landmarks.length !== observed.landmarks.length || expected.worldLandmarks.length !== observed.worldLandmarks.length) {
+    if (
+      expected.landmarks.length !== observed.landmarks.length ||
+      expected.worldLandmarks.length !== observed.worldLandmarks.length
+    ) {
       topologyMismatch = true;
       continue;
     }
@@ -142,7 +160,13 @@ function errors(reference: PoseRecording, actual: PoseRecording) {
       p95AbsError: sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))]!,
     };
   };
-  return { topologyMismatch, trackingStateMismatch, image: stats(image), world: stats(world), confidence: stats(confidence) };
+  return {
+    topologyMismatch,
+    trackingStateMismatch,
+    image: stats(image),
+    world: stats(world),
+    confidence: stats(confidence),
+  };
 }
 
 async function run(): Promise<void> {
@@ -162,7 +186,9 @@ async function run(): Promise<void> {
   const videoHash = await sha256(await videoFile.arrayBuffer());
   const requestedDelegate = delegateInput.value as 'CPU' | 'GPU';
   const model = await modelAssets(requestedDelegate, modelInput.value as PoseReplayModelChoice);
-  const worker = new Worker(new URL('../packages/core/src/providers/pose.worker.ts', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('../packages/core/src/providers/pose.worker.ts', import.meta.url), {
+    type: 'module',
+  });
   activeWorker = worker;
   const session = new PoseWorkerSession(worker, requestedDelegate);
   await session.initialize(model.wasmBaseUrl, model.modelUrl, model.cpuModelUrl);
@@ -174,9 +200,10 @@ async function run(): Promise<void> {
     const timestampMs = sequence * SAMPLE_STEP_MS;
     await seekVideoTo(video, timestampMs / 1000);
     // Resized exactly as the live client does it.
-    const bitmap = video.videoWidth > 640
-      ? await createImageBitmap(video, { resizeWidth: 640, resizeQuality: 'medium' })
-      : await createImageBitmap(video);
+    const bitmap =
+      video.videoWidth > 640
+        ? await createImageBitmap(video, { resizeWidth: 640, resizeQuality: 'medium' })
+        : await createImageBitmap(video);
     const reply = await session.detect(bitmap, timestampMs);
     session.assertSingleConfigurationRun();
     if (!reply) {
@@ -190,23 +217,27 @@ async function run(): Promise<void> {
 
   session.dispose();
   activeWorker = undefined;
-  currentRecording = createPoseRecording(snapshots, {
-    kind: 'mediapipe',
-    tasksVisionVersion: MEDIAPIPE_WASM_VERSION,
-    modelSha256: (session.sampledDelegate ?? session.delegate) === 'CPU' ? model.cpuModelSha256 : model.modelSha256,
-    delegate: session.sampledDelegate ?? session.delegate,
-    runningMode: 'VIDEO',
-    samplingFps: SAMPLE_FPS,
-    droppedFrameCount,
-    runtime: { userAgent: navigator.userAgent, platform: navigator.platform },
-    input: {
-      width: video.videoWidth,
-      height: video.videoHeight,
-      rotationDegrees: 0,
-      mirrored: false,
-      sha256: videoHash,
+  currentRecording = createPoseRecording(
+    snapshots,
+    {
+      kind: 'mediapipe',
+      tasksVisionVersion: MEDIAPIPE_WASM_VERSION,
+      modelSha256: (session.sampledDelegate ?? session.delegate) === 'CPU' ? model.cpuModelSha256 : model.modelSha256,
+      delegate: session.sampledDelegate ?? session.delegate,
+      runningMode: 'VIDEO',
+      samplingFps: SAMPLE_FPS,
+      droppedFrameCount,
+      runtime: { userAgent: navigator.userAgent, platform: navigator.platform },
+      input: {
+        width: video.videoWidth,
+        height: video.videoHeight,
+        rotationDegrees: 0,
+        mirrored: false,
+        sha256: videoHash,
+      },
     },
-  }, 'media-time');
+    'media-time',
+  );
   if (EVAL_MODE) (window as Window & { POSE_RECORDING?: PoseRecording }).POSE_RECORDING = currentRecording;
   downloadButton.disabled = false;
 
@@ -226,8 +257,13 @@ async function run(): Promise<void> {
   const reasons = incompatibleReasons(reference, currentRecording);
   const difference = errors(reference, currentRecording);
   const hasValues = difference.image.comparedValues > 0 && difference.world.comparedValues > 0;
-  const passed = reasons.length === 0 && hasValues && !difference.topologyMismatch && !difference.trackingStateMismatch &&
-    difference.image.maxAbsError! <= imageTolerance && difference.world.maxAbsError! <= worldTolerance &&
+  const passed =
+    reasons.length === 0 &&
+    hasValues &&
+    !difference.topologyMismatch &&
+    !difference.trackingStateMismatch &&
+    difference.image.maxAbsError! <= imageTolerance &&
+    difference.world.maxAbsError! <= worldTolerance &&
     difference.confidence.maxAbsError! <= confidenceTolerance;
   const result = {
     status: reasons.length > 0 ? 'incomparable' : !hasValues ? 'inconclusive' : passed ? 'pass' : 'fail',
@@ -252,11 +288,19 @@ runButton.addEventListener('click', () => {
   downloadButton.disabled = true;
   currentRecording = undefined;
   report.textContent = 'Starting local Pose inference…';
-  void run().catch((error: unknown) => {
-    report.textContent = JSON.stringify({ status: 'error', message: error instanceof Error ? error.message : String(error) }, null, 2);
-    activeWorker?.terminate();
-    activeWorker = undefined;
-  }).finally(() => { runButton.disabled = false; });
+  void run()
+    .catch((error: unknown) => {
+      report.textContent = JSON.stringify(
+        { status: 'error', message: error instanceof Error ? error.message : String(error) },
+        null,
+        2,
+      );
+      activeWorker?.terminate();
+      activeWorker = undefined;
+    })
+    .finally(() => {
+      runButton.disabled = false;
+    });
 });
 
 downloadButton.addEventListener('click', () => {

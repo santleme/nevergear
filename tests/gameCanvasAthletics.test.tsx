@@ -13,7 +13,9 @@ beforeEach(() => localStorage.setItem('nevergear-lang', 'pt'));
 
 vi.mock('../src/games/athletics/AthleticsGame', () => ({
   AthleticsGame: class {
-    constructor(_canvas: HTMLCanvasElement, updateHud: (state: AthleticsHudState) => void) { athletics.updateHud = updateHud; }
+    constructor(_canvas: HTMLCanvasElement, updateHud: (state: AthleticsHudState) => void) {
+      athletics.updateHud = updateHud;
+    }
     dispose(): void {}
   },
 }));
@@ -23,29 +25,52 @@ it('labels estimated finish times until the race results are complete', async ()
   document.body.appendChild(container);
   const root = createRoot(container);
   try {
-    await act(async () => { root.render(<LangProvider><GameCanvas sport="athletics" onEngine={() => {}} tracking="TRACKING" /></LangProvider>); });
+    await act(async () => {
+      root.render(
+        <LangProvider>
+          <GameCanvas sport="athletics" onEngine={() => {}} tracking="TRACKING" />
+        </LangProvider>,
+      );
+    });
     const hud: AthleticsHudState = {
-      score: 100, label: '0:14.0', speed01: 0, status: 'Chegada!',
+      score: 100,
+      label: '0:14.0',
+      speed01: 0,
+      status: 'Chegada!',
       finished: {
-        title: 'PROVA EM ANDAMENTO', detail: '0:14.0 nos 100 m', standingsFinal: false, restart01: 0,
+        title: 'PROVA EM ANDAMENTO',
+        detail: '0:14.0 nos 100 m',
+        standingsFinal: false,
+        restart01: 0,
         standings: [
           { name: 'Você', time: '0:14.0', you: true, status: 'confirmed', place: 1 },
           { name: 'Bia', time: '0:20.0', you: false, status: 'estimated', place: 2 },
         ],
       },
     };
-    await act(async () => { athletics.updateHud!(hud); });
+    await act(async () => {
+      athletics.updateHud!(hud);
+    });
     expect(container.textContent).toContain('Classificação em andamento');
     expect(container.textContent).toContain('0:20.0 (estimado)');
-    await act(async () => { athletics.updateHud!({ ...hud, finished: {
-      ...hud.finished!, title: 'VOCÊ VENCEU!', standingsFinal: true,
-      standings: hud.finished!.standings.map((runner) => ({ ...runner, status: 'confirmed' })),
-    } }); });
+    await act(async () => {
+      athletics.updateHud!({
+        ...hud,
+        finished: {
+          ...hud.finished!,
+          title: 'VOCÊ VENCEU!',
+          standingsFinal: true,
+          standings: hud.finished!.standings.map((runner) => ({ ...runner, status: 'confirmed' })),
+        },
+      });
+    });
     expect(container.textContent).toContain('VOCÊ VENCEU!');
     expect(container.textContent).not.toContain('(estimado)');
     expect(container.textContent).not.toContain('Classificação em andamento');
   } finally {
-    await act(async () => { root.unmount(); });
+    await act(async () => {
+      root.unmount();
+    });
     container.remove();
   }
 });

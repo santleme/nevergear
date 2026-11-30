@@ -7,4 +7,3 @@ import type { Delegate } from '@nevergear/spatial-core';
 export function preferredDelegate(search: string = globalThis.location?.search ?? ''): Delegate {
   return new URLSearchParams(search).get('delegate') === 'gpu' ? 'GPU' : 'CPU';
 }
-

@@ -8,9 +8,7 @@ export default function ScrollbarControl() {
   const [scrollPercent, setScrollPercent] = useState(0);
   const thumbPosition = useTransform(scrollYProgress, [0, 1], [0, 48]);
 
-  useMotionValueEvent(scrollYProgress, 'change', (value) =>
-    setScrollPercent(Math.round(value * 100)),
-  );
+  useMotionValueEvent(scrollYProgress, 'change', (value) => setScrollPercent(Math.round(value * 100)));
 
   function seekScroll(clientY: number, rail: HTMLDivElement) {
     const bounds = rail.getBoundingClientRect();

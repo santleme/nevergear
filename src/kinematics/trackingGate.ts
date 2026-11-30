@@ -62,12 +62,17 @@ export class TrackingGate {
       else if (this.state !== 'tracked') this.state = 'degraded';
     } else {
       this.goodFrames = 0;
-      const blackoutMs = this.lastGoodAt === undefined ? Number.POSITIVE_INFINITY : snapshot.timestampMs - this.lastGoodAt;
+      const blackoutMs =
+        this.lastGoodAt === undefined ? Number.POSITIVE_INFINITY : snapshot.timestampMs - this.lastGoodAt;
       if (blackoutMs >= LOST_AFTER_MS) this.state = 'lost';
       else this.state = 'degraded';
     }
     return { state: this.state, confidence };
   }
 
-  reset(): void { this.goodFrames = 0; this.lastGoodAt = undefined; this.state = 'lost'; }
+  reset(): void {
+    this.goodFrames = 0;
+    this.lastGoodAt = undefined;
+    this.state = 'lost';
+  }
 }

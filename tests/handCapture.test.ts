@@ -120,7 +120,10 @@ describe('HandClient capture loop', () => {
       'VideoFrame',
       class {
         close = vi.fn();
-        constructor(_video: unknown, readonly init: VideoFrameInit) {
+        constructor(
+          _video: unknown,
+          readonly init: VideoFrameInit,
+        ) {
           frames.push(this);
         }
       },
@@ -203,10 +206,13 @@ describe('HandClient capture loop', () => {
     const bitmap = { close: vi.fn() } as unknown as ImageBitmap;
     let copies = 0;
     stubBrowser();
-    vi.stubGlobal('createImageBitmap', vi.fn(() => {
-      copies += 1;
-      return copies === 1 ? Promise.reject(new Error('bitmap copy failed')) : Promise.resolve(bitmap);
-    }));
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(() => {
+        copies += 1;
+        return copies === 1 ? Promise.reject(new Error('bitmap copy failed')) : Promise.resolve(bitmap);
+      }),
+    );
 
     const client = makeClient();
     await client.init({ onStatus: vi.fn() }, 'GPU');

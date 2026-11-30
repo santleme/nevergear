@@ -89,7 +89,12 @@ export default function SiteAsciiHand({ onProduct, onBack }: Props) {
     const canvas = document.createElement('canvas');
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: false,
+        alpha: true,
+        powerPreference: 'high-performance',
+      });
     } catch {
       settledRef.current = true;
       setSettled(true);
@@ -135,11 +140,10 @@ export default function SiteAsciiHand({ onProduct, onBack }: Props) {
       const stageCanvas = onProduct ? document.querySelector('.hand-stage-canvas') : null;
       const stage = stageCanvas ? stageProjection(stageCanvas.getBoundingClientRect()) : undefined;
       const handVisible = live && (stage !== undefined || presence > 0);
-      const animating = live && !reducedMotion.matches && (
-        (onProduct && stage !== undefined && presence < 1) ||
-        (presence > 0 && presence < 1) ||
-        sparkAnimating
-      );
+      const animating =
+        live &&
+        !reducedMotion.matches &&
+        ((onProduct && stage !== undefined && presence < 1) || (presence > 0 && presence < 1) || sparkAnimating);
       if (animating && now - lastRenderAt < ASCII_FRAME_INTERVAL_MS) {
         wake();
         return;
@@ -279,7 +283,10 @@ export default function SiteAsciiHand({ onProduct, onBack }: Props) {
   return (
     <div ref={hostRef} className="hand-layer" aria-hidden="true">
       {pointerRef.current && (
-        <div className="site-tip" style={{ transform: `translate3d(${pointerRef.current.x}px, ${pointerRef.current.y}px, 0)` }}>
+        <div
+          className="site-tip"
+          style={{ transform: `translate3d(${pointerRef.current.x}px, ${pointerRef.current.y}px, 0)` }}
+        >
           {webglFailed && live && input.visible && <span className="site-tip-cross">+</span>}
           {acting && input.pinching && <span className="site-tip-pulse" />}
           {acting && backProgress > 0 && (

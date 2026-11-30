@@ -1,4 +1,14 @@
-import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useState, type ErrorInfo, type ReactNode } from 'react';
+import {
+  Component,
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ErrorInfo,
+  type ReactNode,
+} from 'react';
 import { domAnimation, LazyMotion, m } from 'motion/react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { afterArrival } from '../lib/arrival';
@@ -27,11 +37,14 @@ export default function App() {
   const [routeLoadAttempt, setRouteLoadAttempt] = useState(0);
   // Recreate lazy route modules on retry so a rejected page chunk can be requested again.
   // biome-ignore lint/correctness/useExhaustiveDependencies: routeLoadAttempt intentionally resets the failed lazy routes.
-  const { PapersPage, ProductPage, VisionPage } = useMemo(() => ({
-    PapersPage: lazy(() => import('../pages/PapersPage')),
-    ProductPage: lazy(() => import('../pages/ProductPage')),
-    VisionPage: lazy(() => import('../pages/VisionPage')),
-  }), [routeLoadAttempt]);
+  const { PapersPage, ProductPage, VisionPage } = useMemo(
+    () => ({
+      PapersPage: lazy(() => import('../pages/PapersPage')),
+      ProductPage: lazy(() => import('../pages/ProductPage')),
+      VisionPage: lazy(() => import('../pages/VisionPage')),
+    }),
+    [routeLoadAttempt],
+  );
   // Recreate lazy() on retry so a rejected import can be requested again.
   // biome-ignore lint/correctness/useExhaustiveDependencies: articleLoadAttempt intentionally resets the failed lazy boundary.
   const ArticlePage = useMemo(() => lazy(() => import('../pages/ArticlePage')), [articleLoadAttempt]);
@@ -58,54 +71,63 @@ export default function App() {
   return (
     <LazyMotion features={domAnimation}>
       <SiteHandProvider inArena={inArena}>
-      {introOpen && <Intro onDone={() => setIntroOpen(false)} />}
-      {!inArena && <DrawTip />}
-      {!inArena && <SiteHeader
-        onRepeatProduct={() => {
-          setProductRefresh((revision) => revision + 1);
-          window.scrollTo({ top: 0, behavior: 'instant' });
-        }}
-      />}
-      <m.div
-        className="route-transition"
-        key={location.pathname}
-        initial={false}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.28, ease: 'easeOut' }}
-      >
-        <RouteLoadBoundary
-          key={`${location.pathname}:${routeLoadAttempt}`}
-          onRetry={() => setRouteLoadAttempt((attempt) => attempt + 1)}
+        {introOpen && <Intro onDone={() => setIntroOpen(false)} />}
+        {!inArena && <DrawTip />}
+        {!inArena && (
+          <SiteHeader
+            onRepeatProduct={() => {
+              setProductRefresh((revision) => revision + 1);
+              window.scrollTo({ top: 0, behavior: 'instant' });
+            }}
+          />
+        )}
+        <m.div
+          className="route-transition"
+          key={location.pathname}
+          initial={false}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, ease: 'easeOut' }}
         >
-          <Suspense fallback={<RouteLoading />}>
-            <Routes location={location}>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/vision" element={<VisionPage />} />
-          <Route path="/papers" element={<PapersPage />} />
-          <Route path="/papers/:n" element={
-            <ArticleLoadBoundary
-              key={`${location.pathname}:${articleLoadAttempt}`}
-              onRetry={() => setArticleLoadAttempt((attempt) => attempt + 1)}
-            >
-              <Suspense fallback={<ArticleLoading />}><ArticlePage /></Suspense>
-            </ArticleLoadBoundary>
-          } />
-          <Route path="/product" element={<ProductPage key={productRefresh} />} />
-          <Route path="/app" element={<ArenaShell />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-            {/* One footer for the site's top-level pages (compact on vision and papers); inside Suspense so it never shows above a loading page. */}
-            {FOOTER_ROUTES.test(location.pathname) && <SiteFooter variant={MINIMAL_FOOTER_ROUTES.test(location.pathname) ? 'minimal' : 'full'} />}
+          <RouteLoadBoundary
+            key={`${location.pathname}:${routeLoadAttempt}`}
+            onRetry={() => setRouteLoadAttempt((attempt) => attempt + 1)}
+          >
+            <Suspense fallback={<RouteLoading />}>
+              <Routes location={location}>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/vision" element={<VisionPage />} />
+                <Route path="/papers" element={<PapersPage />} />
+                <Route
+                  path="/papers/:n"
+                  element={
+                    <ArticleLoadBoundary
+                      key={`${location.pathname}:${articleLoadAttempt}`}
+                      onRetry={() => setArticleLoadAttempt((attempt) => attempt + 1)}
+                    >
+                      <Suspense fallback={<ArticleLoading />}>
+                        <ArticlePage />
+                      </Suspense>
+                    </ArticleLoadBoundary>
+                  }
+                />
+                <Route path="/product" element={<ProductPage key={productRefresh} />} />
+                <Route path="/app" element={<ArenaShell />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+              {/* One footer for the site's top-level pages (compact on vision and papers); inside Suspense so it never shows above a loading page. */}
+              {FOOTER_ROUTES.test(location.pathname) && (
+                <SiteFooter variant={MINIMAL_FOOTER_ROUTES.test(location.pathname) ? 'minimal' : 'full'} />
+              )}
+            </Suspense>
+          </RouteLoadBoundary>
+        </m.div>
+        {!inArena && <ScrollbarControl />}
+        {!inArena && !introOpen && plazaReady && (
+          <Suspense fallback={null}>
+            <SiteMiiPlaza />
           </Suspense>
-        </RouteLoadBoundary>
-      </m.div>
-      {!inArena && <ScrollbarControl />}
-      {!inArena && !introOpen && plazaReady && (
-        <Suspense fallback={null}>
-          <SiteMiiPlaza />
-        </Suspense>
-      )}
-      {!inArena && <SiteHandControls />}
+        )}
+        {!inArena && <SiteHandControls />}
       </SiteHandProvider>
     </LazyMotion>
   );
@@ -155,7 +177,9 @@ function RouteFailed({ onRetry }: { onRetry: () => void }) {
     <main className="route-loading" id="page-content">
       <div>
         <p role="alert">{tr('Não foi possível carregar esta página.', 'This page could not be loaded.')}</p>
-        <button className="article-retry" type="button" onClick={onRetry}>{tr('Tentar novamente', 'Try again')}</button>
+        <button className="article-retry" type="button" onClick={onRetry}>
+          {tr('Tentar novamente', 'Try again')}
+        </button>
       </div>
     </main>
   );
@@ -191,9 +215,13 @@ function ArticleFailed({ onRetry }: { onRetry: () => void }) {
   const { tr } = useLang();
   return (
     <main className="article" id="page-content">
-      <Link className="article-back" to="/papers">← papers</Link>
+      <Link className="article-back" to="/papers">
+        ← papers
+      </Link>
       <p role="alert">{tr('Não foi possível carregar este artigo.', 'This article could not be loaded.')}</p>
-      <button className="article-retry" type="button" onClick={onRetry}>{tr('Tentar novamente', 'Try again')}</button>
+      <button className="article-retry" type="button" onClick={onRetry}>
+        {tr('Tentar novamente', 'Try again')}
+      </button>
     </main>
   );
 }

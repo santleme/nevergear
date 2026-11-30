@@ -131,7 +131,12 @@ const KNEE_QUIET_SPREAD_SW = 0.04;
 const KNEE_MIN_CYCLE_MS = 370;
 const KNEE_MAX_CYCLE_MS = 1000;
 const KNEE_SUSTAIN_MS = 200;
-const SPEED_BY_CADENCE = [[40, 0.1], [100, 0.3], [137.5, 0.55], [200, 1]] as const;
+const SPEED_BY_CADENCE = [
+  [40, 0.1],
+  [100, 0.3],
+  [137.5, 0.55],
+  [200, 1],
+] as const;
 /** Short holes inside one stride do not reset the continuity clock used for measurement admission. */
 const SOMATIC_CONTINUITY_GAP_MS = 300;
 
@@ -150,7 +155,10 @@ function rmsCentered(window: readonly TimedValue[], nowMs: number, maxAgeMs: num
   let count = 0;
   let sum = 0;
   for (const entry of window) {
-    if (nowMs - entry.t <= maxAgeMs) { sum += entry.value; count += 1; }
+    if (nowMs - entry.t <= maxAgeMs) {
+      sum += entry.value;
+      count += 1;
+    }
   }
   if (count < 2) return 0;
   const mean = sum / count;
@@ -165,7 +173,10 @@ export function speedFromCadence(spm: number): number {
   if (spm <= 0) return 0;
   let [fromSpm, fromSpeed]: readonly [number, number] = SPEED_BY_CADENCE[0];
   for (const [toSpm, toSpeed] of SPEED_BY_CADENCE) {
-    if (spm <= toSpm) return toSpm === fromSpm ? toSpeed : fromSpeed + (toSpeed - fromSpeed) * Math.min(1, Math.max(0, (spm - fromSpm) / (toSpm - fromSpm)));
+    if (spm <= toSpm)
+      return toSpm === fromSpm
+        ? toSpeed
+        : fromSpeed + (toSpeed - fromSpeed) * Math.min(1, Math.max(0, (spm - fromSpm) / (toSpm - fromSpm)));
     [fromSpm, fromSpeed] = [toSpm, toSpeed];
   }
   return fromSpeed;
@@ -259,10 +270,11 @@ export class CadenceTracker {
       const { left, right, width, head, x, hips, kneeDelta } = sample.shoulders;
       const bounce = this.bounce.update(t, left, right, width, head, hips);
       bounceCandidate = bounce.candidate;
-      weakVertical = bounce.spread >= WEAK_VERTICAL_SPREAD_SW
-        && bounce.coherent
-        && bounce.gentleCorroborated
-        && bounce.recentSpread >= RECENT_VERTICAL_FLOOR_SW;
+      weakVertical =
+        bounce.spread >= WEAK_VERTICAL_SPREAD_SW &&
+        bounce.coherent &&
+        bounce.gentleCorroborated &&
+        bounce.recentSpread >= RECENT_VERTICAL_FLOOR_SW;
       // Right after a jump the window is still filling; the run it interrupted carries on meanwhile.
       this.moving = bounce.moving;
       if (bounce.rise) {
@@ -290,9 +302,9 @@ export class CadenceTracker {
       const verticalLive = bounce.coherent && bounce.recentSpread >= RECENT_VERTICAL_FLOOR_SW;
       const periodicity = verticalLive
         ? analyzePeriodicity(this.verticalWindow, PERIODIC_MIN_MS, PERIODIC_MAX_MS, {
-          windowMs: 1800,
-          minSpanMs: 1400,
-        })
+            windowMs: 1800,
+            minSpanMs: 1400,
+          })
         : { periodic: false, periodMs: 0, regularity: 0 };
       if (periodicity.periodic) {
         if (this.periodicSince === undefined || t - this.periodicAt > PERIODIC_DROPOUT_MS) this.periodicSince = t;
@@ -310,13 +322,13 @@ export class CadenceTracker {
         periodicSpm = this.lastPeriodicSpm;
       }
 
-      glidingRun = !this.moving
-        && periodicEvidence
-        && bounce.coherent
-        && bounce.gentleCorroborated
-        && bounce.recentSpread >= RECENT_VERTICAL_FLOOR_SW
-        && (bounce.spread >= STABILIZED_MIN_SPREAD_SW
-          || (this.lateralActive && bounce.spread >= GLIDING_MIN_SPREAD_SW));
+      glidingRun =
+        !this.moving &&
+        periodicEvidence &&
+        bounce.coherent &&
+        bounce.gentleCorroborated &&
+        bounce.recentSpread >= RECENT_VERTICAL_FLOOR_SW &&
+        (bounce.spread >= STABILIZED_MIN_SPREAD_SW || (this.lateralActive && bounce.spread >= GLIDING_MIN_SPREAD_SW));
 
       // Alternating knee lift when legs are clearly inside frame: detects smooth full-body runners
       // even when their head and shoulders stay completely flat.
@@ -370,7 +382,8 @@ export class CadenceTracker {
     }
     const activeRun = this.moving || kneeRunning || glidingRun;
     if (activeRun) {
-      if (!Number.isFinite(this.somaticSince) || nowMs - this.lastSomaticAt > SOMATIC_CONTINUITY_GAP_MS) this.somaticSince = nowMs;
+      if (!Number.isFinite(this.somaticSince) || nowMs - this.lastSomaticAt > SOMATIC_CONTINUITY_GAP_MS)
+        this.somaticSince = nowMs;
       this.lastSomaticAt = nowMs;
     } else if (nowMs - this.lastSomaticAt > SOMATIC_CONTINUITY_GAP_MS) {
       this.somaticSince = Number.POSITIVE_INFINITY;
@@ -400,16 +413,25 @@ export class CadenceTracker {
     const regular = (list: readonly number[]) => Math.max(...list) <= Math.min(...list) * STRIDE_REGULARITY;
     const recentStrides = this.intervals.slice(-STRIDES_CORROBORATING);
     const extendedStrides = this.intervals.slice(-STRIDES_EXTENDED);
-    const strideEvidence = recentStrides.length >= STRIDES_CORROBORATING
-      && regular(recentStrides)
-      && inBand(meanOf(recentStrides))
-      && ((recentStrides.every(inBand) && recentStrides.some(strictlyInBand))
-        || (extendedStrides.length >= STRIDES_EXTENDED && inBand(meanOf(extendedStrides)) && regular(extendedStrides)));
-    if ((!activeRun && !this.lateralActive && nowMs - this.lastMovingAt >= RUN_TRUST_HOLD_MS)
-      || nowMs - this.lastStrideAt >= LATERAL_BRIDGE_CAP_MS) this.trusted = false;
-    else if (!this.trusted && (kneeRunning
-      || (activeRun && nowMs - this.movingSince >= RUN_TRUST_MS
-        && (this.lateralActive || strideEvidence || periodicEvidence)))) this.trusted = true;
+    const strideEvidence =
+      recentStrides.length >= STRIDES_CORROBORATING &&
+      regular(recentStrides) &&
+      inBand(meanOf(recentStrides)) &&
+      ((recentStrides.every(inBand) && recentStrides.some(strictlyInBand)) ||
+        (extendedStrides.length >= STRIDES_EXTENDED && inBand(meanOf(extendedStrides)) && regular(extendedStrides)));
+    if (
+      (!activeRun && !this.lateralActive && nowMs - this.lastMovingAt >= RUN_TRUST_HOLD_MS) ||
+      nowMs - this.lastStrideAt >= LATERAL_BRIDGE_CAP_MS
+    )
+      this.trusted = false;
+    else if (
+      !this.trusted &&
+      (kneeRunning ||
+        (activeRun &&
+          nowMs - this.movingSince >= RUN_TRUST_MS &&
+          (this.lateralActive || strideEvidence || periodicEvidence)))
+    )
+      this.trusted = true;
     // Running wins: its bounce also sways.
     const evidence: CadenceEvidence = {
       walking: this.walking,
@@ -434,20 +456,33 @@ export class CadenceTracker {
       };
     }
     const cadenceSpm = this.moving
-      ? (this.intervals.length ? 60_000 / median(this.intervals) : (periodicSpm > 0 ? periodicSpm : DEFAULT_SPM))
-      : (kneeRunning ? kneeSpm : periodicSpm);
+      ? this.intervals.length
+        ? 60_000 / median(this.intervals)
+        : periodicSpm > 0
+          ? periodicSpm
+          : DEFAULT_SPM
+      : kneeRunning
+        ? kneeSpm
+        : periodicSpm;
     const measurementSource: CadenceMeasurementSource = this.moving
-      ? (this.intervals.length ? 'stride' : (periodicSpm > 0 ? 'periodic' : 'assumed'))
-      : (kneeRunning ? 'knee' : 'periodic');
-    const measurementConfidence01 = measurementSource === 'stride'
-      ? Math.min(0.8, 0.4 + this.intervals.length * 0.1)
-      : measurementSource === 'knee'
-        ? 0.8
-        : measurementSource === 'periodic'
-          ? 0.65
-          : measurementSource === 'assumed'
-            ? 0.2
-            : 0;
+      ? this.intervals.length
+        ? 'stride'
+        : periodicSpm > 0
+          ? 'periodic'
+          : 'assumed'
+      : kneeRunning
+        ? 'knee'
+        : 'periodic';
+    const measurementConfidence01 =
+      measurementSource === 'stride'
+        ? Math.min(0.8, 0.4 + this.intervals.length * 0.1)
+        : measurementSource === 'knee'
+          ? 0.8
+          : measurementSource === 'periodic'
+            ? 0.65
+            : measurementSource === 'assumed'
+              ? 0.2
+              : 0;
     return {
       cadenceSpm,
       speed01: speedFromCadence(cadenceSpm),

@@ -19,7 +19,9 @@ function firstBoxingAttack(seed: number, style: OpponentObservation['style'], gu
   const state = createOpponentAi(0, rng, 0.5);
   if (state.phase.kind !== 'guard') throw new Error('expected guard');
   const { state: next } = stepOpponent(state, state.phase.untilMs, 0, rng, {
-    inRange: true, playerGuarding: guarding, style,
+    inRange: true,
+    playerGuarding: guarding,
+    style,
   });
   if (next.phase.kind !== 'windup') throw new Error('expected windup');
   return next.phase;
@@ -28,8 +30,8 @@ function firstBoxingAttack(seed: number, style: OpponentObservation['style'], gu
 describe('reproducible NPC scenarios', () => {
   it('samples 100 seeds per distance within the fixed-pace baseline envelope', () => {
     const baseline: Record<Goal, number[]> = {
-      100: [20.200, 17.833, 15.976],
-      200: [41.020, 36.141, 32.313],
+      100: [20.2, 17.833, 15.976],
+      200: [41.02, 36.141, 32.313],
       400: [89.718, 78.962, 70.522],
     };
     for (const goal of [100, 200, 400] as const) {
@@ -37,7 +39,8 @@ describe('reproducible NPC scenarios', () => {
       for (let seed = 1; seed <= 100; seed += 1) {
         const race = new Race(goal, seeded(seed));
         race.phase = 'racing';
-        for (let i = 0; i < 120 * 60 && race.rivals.some((rival) => rival.finishS === undefined); i += 1) race.step(1 / 60);
+        for (let i = 0; i < 120 * 60 && race.rivals.some((rival) => rival.finishS === undefined); i += 1)
+          race.step(1 / 60);
         race.rivals.forEach((rival, i) => {
           expect(rival.finishS).toBeDefined();
           samples[i]!.push(rival.finishS!);

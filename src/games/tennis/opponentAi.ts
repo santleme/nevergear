@@ -160,10 +160,15 @@ export function canContactBall(
   geometry: OpponentContactGeometry,
   position: { readonly x: number; readonly y: number; readonly z: number },
 ): boolean {
-  return Number.isFinite(position.x) && Number.isFinite(position.y) && Number.isFinite(position.z)
-    && Math.abs(position.x - geometry.x) <= geometry.lateralReach
-    && Math.abs(position.z - geometry.z) <= geometry.forwardReach
-    && position.y >= geometry.minimumHeight && position.y <= geometry.maximumHeight;
+  return (
+    Number.isFinite(position.x) &&
+    Number.isFinite(position.y) &&
+    Number.isFinite(position.z) &&
+    Math.abs(position.x - geometry.x) <= geometry.lateralReach &&
+    Math.abs(position.z - geometry.z) <= geometry.forwardReach &&
+    position.y >= geometry.minimumHeight &&
+    position.y <= geometry.maximumHeight
+  );
 }
 
 interface OpponentMotionState {

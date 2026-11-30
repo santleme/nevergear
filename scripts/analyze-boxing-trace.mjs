@@ -142,13 +142,19 @@ printCounts(
   'Game verdicts',
   countBy(verdicts, (event) => `${event.outcome}${event.reason ? `/${event.reason}` : ''}`),
 );
-printCounts('Diagnostic counter epochs', [...counterEpochs].filter(([, count]) => count > 0));
+printCounts(
+  'Diagnostic counter epochs',
+  [...counterEpochs].filter(([, count]) => count > 0),
+);
 if (trace.schemaVersion === 1) {
   console.log('Detector resets by hand: unavailable in schema version 1');
 } else if (latestCounters.size === 0) {
   console.log('Detector resets by hand: unavailable (no detector snapshots)');
 } else {
-  printCounts('Detector resets by hand', [...latestCounters].map(([hand, counters]) => [hand, counters.resets ?? 0]));
+  printCounts(
+    'Detector resets by hand',
+    [...latestCounters].map(([hand, counters]) => [hand, counters.resets ?? 0]),
+  );
   printCounts(
     'Resets with pending punches by hand',
     [...latestCounters].map(([hand, counters]) => [hand, counters.resetsWithPendingPunch ?? 0]),

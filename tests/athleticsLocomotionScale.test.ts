@@ -13,14 +13,19 @@ function drive(frameAt: (t: number) => ReturnType<typeof pose>, seconds = 6) {
 function walking(t: number) {
   const stepHz = 110 / 60;
   const strideHz = stepHz / 2;
-  return poseWithHipBounce(t, 0.0015 * Math.sin(2 * Math.PI * stepHz * t / 1000), undefined, 0.018 * Math.sin(2 * Math.PI * strideHz * t / 1000));
+  return poseWithHipBounce(
+    t,
+    0.0015 * Math.sin((2 * Math.PI * stepHz * t) / 1000),
+    undefined,
+    0.018 * Math.sin((2 * Math.PI * strideHz * t) / 1000),
+  );
 }
 
 function running(t: number, armPump = 0.12) {
   const hz = 175 / 60;
-  const snapshot = poseWithHipBounce(t, 0.016 * Math.sin(2 * Math.PI * hz * t / 1000));
+  const snapshot = poseWithHipBounce(t, 0.016 * Math.sin((2 * Math.PI * hz * t) / 1000));
   const landmarks = snapshot.landmarks.map((point) => ({ ...point }));
-  const swing = armPump * Math.sin(2 * Math.PI * hz * t / 1000);
+  const swing = armPump * Math.sin((2 * Math.PI * hz * t) / 1000);
   landmarks[15] = { ...landmarks[15]!, y: landmarks[15]!.y + swing };
   landmarks[16] = { ...landmarks[16]!, y: landmarks[16]!.y - swing };
   return { ...snapshot, landmarks };
@@ -42,7 +47,9 @@ describe('athletics locomotion intensity scale', () => {
   });
 
   it('keeps big arm waves without locomotion near zero intensity', () => {
-    const result = drive((t) => pose(t, { wristVertical: 0.5 * Math.sin(2 * Math.PI * 2.8 * t / 1000) })).at(-1)!.locomotion;
+    const result = drive((t) => pose(t, { wristVertical: 0.5 * Math.sin((2 * Math.PI * 2.8 * t) / 1000) })).at(
+      -1,
+    )!.locomotion;
     expect(result.gait).not.toBe('run');
     expect(result.intensity01).toBe(0);
   });
@@ -71,7 +78,6 @@ describe('athletics locomotion intensity scale', () => {
     expect(race.finishS).toBeDefined();
   });
 
-
   it('does not calibrate the sprint reference from walking locomotion', () => {
     const pipeline = new ActionPipeline();
     const race = new Race(100);
@@ -88,5 +94,4 @@ describe('athletics locomotion intensity scale', () => {
     expect(race.retries).toBeGreaterThan(0);
     expect(race.phase).toBe('warmup');
   });
-
 });

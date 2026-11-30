@@ -1,4 +1,11 @@
-import type { CalibrationProfile, Hand, Point3, PoseSnapshot, PunchMeasurement, PunchTrajectorySample } from '@nevergear/spatial-core';
+import type {
+  CalibrationProfile,
+  Hand,
+  Point3,
+  PoseSnapshot,
+  PunchMeasurement,
+  PunchTrajectorySample,
+} from '@nevergear/spatial-core';
 import { OneEuroFilter } from '@nevergear/spatial-core';
 import { BODY_JOINTS } from './bodyFeatures';
 import { bodyLocalPoint, bodyBasis, type BodyBasis } from './bodyFrame';
@@ -174,7 +181,11 @@ function trajectoryMetrics(samples: readonly PunchTrajectorySample[]): Trajector
   for (const sample of samples) {
     const current = point(sample);
     const forwardDistance = current.forward - originPoint.forward;
-    const radialDistance = Math.hypot(current.lateral - originPoint.lateral, current.vertical - originPoint.vertical, forwardDistance);
+    const radialDistance = Math.hypot(
+      current.lateral - originPoint.lateral,
+      current.vertical - originPoint.vertical,
+      forwardDistance,
+    );
     if (current.forward > point(contact).forward) contact = sample;
     if (radialDistance > maxDistance) {
       maxDistance = radialDistance;
@@ -202,7 +213,11 @@ function trajectoryMetrics(samples: readonly PunchTrajectorySample[]): Trajector
     maxElbowCosine = Math.max(maxElbowCosine, sample.rawElbowCosine ?? sample.elbowCosine);
     if (index > 0) {
       const previous = point(course[index - 1]!);
-      pathLength += Math.hypot(current.lateral - previous.lateral, current.vertical - previous.vertical, current.forward - previous.forward);
+      pathLength += Math.hypot(
+        current.lateral - previous.lateral,
+        current.vertical - previous.vertical,
+        current.forward - previous.forward,
+      );
     }
   }
   const contactPoint = point(contact);
@@ -217,7 +232,11 @@ function trajectoryMetrics(samples: readonly PunchTrajectorySample[]): Trajector
     verticalRise: maxVertical - originPoint.vertical,
     downwardTravel: originPoint.vertical - minVertical,
     pathLength,
-    netDisplacement: Math.hypot(motionPoint.lateral - originPoint.lateral, motionPoint.vertical - originPoint.vertical, motionPoint.forward - originPoint.forward),
+    netDisplacement: Math.hypot(
+      motionPoint.lateral - originPoint.lateral,
+      motionPoint.vertical - originPoint.vertical,
+      motionPoint.forward - originPoint.forward,
+    ),
     maxElbowCosine,
   };
 }
@@ -228,11 +247,22 @@ function radialSpeed(samples: readonly PunchTrajectorySample[], dt: number): num
   const origin = point(samples[0]!);
   const previous = point(samples.at(-2)!);
   const current = point(samples.at(-1)!);
-  const offset = { lateral: current.lateral - origin.lateral, vertical: current.vertical - origin.vertical, forward: current.forward - origin.forward };
-  const velocity = { lateral: (current.lateral - previous.lateral) / dt, vertical: (current.vertical - previous.vertical) / dt, forward: (current.forward - previous.forward) / dt };
+  const offset = {
+    lateral: current.lateral - origin.lateral,
+    vertical: current.vertical - origin.vertical,
+    forward: current.forward - origin.forward,
+  };
+  const velocity = {
+    lateral: (current.lateral - previous.lateral) / dt,
+    vertical: (current.vertical - previous.vertical) / dt,
+    forward: (current.forward - previous.forward) / dt,
+  };
   const radius = Math.hypot(offset.lateral, offset.vertical, offset.forward);
   if (radius < 0.01) return Math.hypot(velocity.lateral, velocity.vertical, velocity.forward);
-  return (offset.lateral * velocity.lateral + offset.vertical * velocity.vertical + offset.forward * velocity.forward) / radius;
+  return (
+    (offset.lateral * velocity.lateral + offset.vertical * velocity.vertical + offset.forward * velocity.forward) /
+    radius
+  );
 }
 
 /**
@@ -241,26 +271,36 @@ function radialSpeed(samples: readonly PunchTrajectorySample[], dt: number): num
  */
 function confirmsTrajectory(metrics: TrajectoryMetrics, minForwardTravel: number, closing: boolean): boolean {
   const extended = metrics.maxElbowCosine >= PUNCH_THRESHOLDS.confirmElbowCosine;
-  const straight = metrics.forwardTravel >= minForwardTravel && extended
+  const straight =
+    metrics.forwardTravel >= minForwardTravel &&
+    extended &&
     // A short one is judged only once complete: an arm about to sweep wide also starts forward.
-    && (metrics.forwardTravel >= PUNCH_THRESHOLDS.shortStraightTravel || (closing && metrics.forwardTravel >= metrics.lateralReach));
-  const hook = metrics.lateralReach >= PUNCH_THRESHOLDS.confirmLateralReach
-    && metrics.lateralExcursion >= PUNCH_THRESHOLDS.confirmLateralReach
-    && metrics.pathLength >= PUNCH_THRESHOLDS.confirmLateralReach
-    && metrics.forwardTravel < metrics.lateralReach * 1.5
+    (metrics.forwardTravel >= PUNCH_THRESHOLDS.shortStraightTravel ||
+      (closing && metrics.forwardTravel >= metrics.lateralReach));
+  const hook =
+    metrics.lateralReach >= PUNCH_THRESHOLDS.confirmLateralReach &&
+    metrics.lateralExcursion >= PUNCH_THRESHOLDS.confirmLateralReach &&
+    metrics.pathLength >= PUNCH_THRESHOLDS.confirmLateralReach &&
+    metrics.forwardTravel < metrics.lateralReach * 1.5 &&
     // A hook swings across: an arm dropping or lifting more than that is doing something else.
-    && metrics.lateralReach >= Math.max(metrics.verticalRise, metrics.downwardTravel)
-    && metrics.maxElbowCosine <= PUNCH_THRESHOLDS.hookMaxElbowCosine;
-  const uppercut = metrics.verticalRise >= PUNCH_THRESHOLDS.confirmVerticalRise
-    && metrics.pathLength >= PUNCH_THRESHOLDS.confirmVerticalRise
-    && metrics.maxElbowCosine >= 0.05
-    && metrics.maxElbowCosine <= PUNCH_THRESHOLDS.uppercutMaxElbowCosine
-    && metrics.motionPeak.vertical <= PUNCH_THRESHOLDS.uppercutMaxHeight;
+    metrics.lateralReach >= Math.max(metrics.verticalRise, metrics.downwardTravel) &&
+    metrics.maxElbowCosine <= PUNCH_THRESHOLDS.hookMaxElbowCosine;
+  const uppercut =
+    metrics.verticalRise >= PUNCH_THRESHOLDS.confirmVerticalRise &&
+    metrics.pathLength >= PUNCH_THRESHOLDS.confirmVerticalRise &&
+    metrics.maxElbowCosine >= 0.05 &&
+    metrics.maxElbowCosine <= PUNCH_THRESHOLDS.uppercutMaxElbowCosine &&
+    metrics.motionPeak.vertical <= PUNCH_THRESHOLDS.uppercutMaxHeight;
   return straight || (closing && (uppercut || hook));
 }
 
 /** Wrist position projected onto the frozen onset basis, in shoulder widths; forward toward camera. */
-function projectFrozen(wrist: Point3, shoulder: Point3, basis: BodyBasis, scale: number): { lateral: number; vertical: number; forward: number } {
+function projectFrozen(
+  wrist: Point3,
+  shoulder: Point3,
+  basis: BodyBasis,
+  scale: number,
+): { lateral: number; vertical: number; forward: number } {
   const relative = { x: wrist.x - shoulder.x, y: wrist.y - shoulder.y, z: wrist.z - shoulder.z };
   const dot = (axis: Point3) => relative.x * axis.x + relative.y * axis.y + relative.z * axis.z;
   return {
@@ -326,12 +366,24 @@ export function isGuardingPose(snapshot: PoseSnapshot, calibration: CalibrationP
     const wrist = world[wristIndex];
     if (!shoulder || !elbow || !wrist) return false;
     if (landmarkConfidence(shoulder, elbow, wrist) < GUARD_THRESHOLDS.minConfidence) return false;
-    const local = bodyLocalPoint(wrist, shoulder, leftShoulder, rightShoulder, leftHip, rightHip, calibration.world.shoulderWidth);
+    const local = bodyLocalPoint(
+      wrist,
+      shoulder,
+      leftShoulder,
+      rightShoulder,
+      leftHip,
+      rightHip,
+      calibration.world.shoulderWidth,
+    );
     const cosine = elbowCosine(shoulder, elbow, wrist);
-    return local !== undefined && cosine !== undefined
-      && local.y >= GUARD_THRESHOLDS.minWristHeight && local.y <= GUARD_THRESHOLDS.maxWristHeight
-      && Math.abs(local.x) <= GUARD_THRESHOLDS.maxWristSide
-      && cosine <= GUARD_THRESHOLDS.maxElbowCosine;
+    return (
+      local !== undefined &&
+      cosine !== undefined &&
+      local.y >= GUARD_THRESHOLDS.minWristHeight &&
+      local.y <= GUARD_THRESHOLDS.maxWristHeight &&
+      Math.abs(local.x) <= GUARD_THRESHOLDS.maxWristSide &&
+      cosine <= GUARD_THRESHOLDS.maxElbowCosine
+    );
   });
 }
 
@@ -344,7 +396,14 @@ export class PunchDetector {
   private readonly verticalFilter = new OneEuroFilter(FILTER_OPTIONS);
   private readonly forwardFilter = new OneEuroFilter(FILTER_OPTIONS);
   private readonly elbowFilter = new OneEuroFilter(FILTER_OPTIONS);
-  private previous?: { lateral: number; vertical: number; forward: number; cosine: number; time: number; sample?: PunchTrajectorySample };
+  private previous?: {
+    lateral: number;
+    vertical: number;
+    forward: number;
+    cosine: number;
+    time: number;
+    sample?: PunchTrajectorySample;
+  };
   /** Recent filtered samples, oldest first, for walking the punch's origin back before its onset. */
   private recent: {
     position: { lateral: number; vertical: number; forward: number };
@@ -396,11 +455,34 @@ export class PunchDetector {
     const rightShoulder = world[12];
     const leftHip = world[23];
     const rightHip = world[24];
-    if (!isFinitePoint(shoulder) || !isFinitePoint(elbow) || !isFinitePoint(wrist) || !isFinitePoint(leftShoulder)
-      || !isFinitePoint(rightShoulder) || !isFinitePoint(leftHip) || !isFinitePoint(rightHip)) { this.invalidSamples += 1; this.reset(); return undefined; }
-    const localWrist = bodyLocalPoint(wrist, shoulder, leftShoulder, rightShoulder, leftHip, rightHip, calibration.world.shoulderWidth);
+    if (
+      !isFinitePoint(shoulder) ||
+      !isFinitePoint(elbow) ||
+      !isFinitePoint(wrist) ||
+      !isFinitePoint(leftShoulder) ||
+      !isFinitePoint(rightShoulder) ||
+      !isFinitePoint(leftHip) ||
+      !isFinitePoint(rightHip)
+    ) {
+      this.invalidSamples += 1;
+      this.reset();
+      return undefined;
+    }
+    const localWrist = bodyLocalPoint(
+      wrist,
+      shoulder,
+      leftShoulder,
+      rightShoulder,
+      leftHip,
+      rightHip,
+      calibration.world.shoulderWidth,
+    );
     const rawCosine = elbowCosine(shoulder, elbow, wrist);
-    if (!localWrist || rawCosine === undefined) { this.invalidSamples += 1; this.reset(); return undefined; }
+    if (!localWrist || rawCosine === undefined) {
+      this.invalidSamples += 1;
+      this.reset();
+      return undefined;
+    }
 
     const time = snapshot.timestampMs;
     // Velocity across a long gap is meaningless: restart the chain and demand a fresh re-arm.
@@ -463,18 +545,32 @@ export class PunchDetector {
       if (extending && (!this.elbowCueActive || this.elbowCueAtMs === undefined)) this.elbowCueAtMs = time;
       this.speedCueActive = fastEnough;
       this.elbowCueActive = extending;
-      const cuesPaired = this.speedCueAtMs !== undefined && this.elbowCueAtMs !== undefined
-        && Math.abs(this.speedCueAtMs - this.elbowCueAtMs) <= cueWindowMs;
+      const cuesPaired =
+        this.speedCueAtMs !== undefined &&
+        this.elbowCueAtMs !== undefined &&
+        Math.abs(this.speedCueAtMs - this.elbowCueAtMs) <= cueWindowMs;
       if (!cuesPaired) return undefined;
       if (fastEnough && extending) this.onsetBothCues += 1;
       else this.onsetTemporalMatches += 1;
-      if (suppressOnset) { this.onsetSuppressed += 1; this.clearOnsetCues(); return undefined; }
-      if (time - this.lastPunchAt < PUNCH_THRESHOLDS.refractoryMs) { this.onsetRefractory += 1; this.clearOnsetCues(); return undefined; }
+      if (suppressOnset) {
+        this.onsetSuppressed += 1;
+        this.clearOnsetCues();
+        return undefined;
+      }
+      if (time - this.lastPunchAt < PUNCH_THRESHOLDS.refractoryMs) {
+        this.onsetRefractory += 1;
+        this.clearOnsetCues();
+        return undefined;
+      }
       this.onsets += 1;
       const slowFrom = Math.min(...this.slow.map((entry) => entry.forward));
       // Onset can be sideways or rising, not just forward. Walk back along the onset direction
       // until the movement reverses or the elbow was already extended in an earlier action.
-      const direction = { lateral: lateralSpeed / speed, vertical: verticalSpeed / speed, forward: forwardSpeed / speed };
+      const direction = {
+        lateral: lateralSpeed / speed,
+        vertical: verticalSpeed / speed,
+        forward: forwardSpeed / speed,
+      };
       const originSamples: PunchTrajectorySample[] = [];
       let walkIndex = this.recent.length - 1;
       while (walkIndex >= 0) {
@@ -489,7 +585,8 @@ export class PunchDetector {
           vertical: entry.position.vertical - earlier.position.vertical,
           forward: entry.position.forward - earlier.position.forward,
         };
-        const alongOnset = delta.lateral * direction.lateral + delta.vertical * direction.vertical + delta.forward * direction.forward;
+        const alongOnset =
+          delta.lateral * direction.lateral + delta.vertical * direction.vertical + delta.forward * direction.forward;
         if (alongOnset < -PUNCH_THRESHOLDS.originWalkBackEpsilon) break;
         walkIndex -= 1;
       }
@@ -497,7 +594,8 @@ export class PunchDetector {
       const frozenBasis = bodyBasis(leftShoulder, rightShoulder, leftHip, rightHip);
       if (frozenBasis) {
         for (const entry of this.recent) {
-          if (originSamples.includes(entry.sample)) entry.sample.frozen = projectFrozen(entry.worldWrist, entry.worldShoulder, frozenBasis, scale);
+          if (originSamples.includes(entry.sample))
+            entry.sample.frozen = projectFrozen(entry.worldWrist, entry.worldShoulder, frozenBasis, scale);
         }
         sample.frozen = projectFrozen(wrist, shoulder, frozenBasis, scale);
       }
@@ -510,9 +608,10 @@ export class PunchDetector {
         peak: { speed, confidence, timestampMs: time, sample },
         reached: false,
         sawExtension: initialMetrics.maxElbowCosine >= PUNCH_THRESHOLDS.confirmElbowCosine,
-        sawTravel: initialMetrics.forwardTravel >= this.minTravel
-          || initialMetrics.lateralReach >= PUNCH_THRESHOLDS.confirmLateralReach
-          || initialMetrics.verticalRise >= PUNCH_THRESHOLDS.confirmVerticalRise,
+        sawTravel:
+          initialMetrics.forwardTravel >= this.minTravel ||
+          initialMetrics.lateralReach >= PUNCH_THRESHOLDS.confirmLateralReach ||
+          initialMetrics.verticalRise >= PUNCH_THRESHOLDS.confirmVerticalRise,
         samples: originSamples,
       };
       this.mode = 'punch';
@@ -525,7 +624,8 @@ export class PunchDetector {
 
     if (this.mode === 'punch' && this.pending) {
       const pending = this.pending;
-      if (pending.frozenBasis) sample.frozen = projectFrozen(wrist, shoulder, pending.frozenBasis, calibration.world.shoulderWidth);
+      if (pending.frozenBasis)
+        sample.frozen = projectFrozen(wrist, shoulder, pending.frozenBasis, calibration.world.shoulderWidth);
       pending.samples.push(sample);
       const ageMs = time - pending.startedAt;
       const radialVelocity = radialSpeed(pending.samples, dt);
@@ -535,12 +635,14 @@ export class PunchDetector {
       if (!retracting && speed > pending.peak.speed) pending.peak = { speed, confidence, timestampMs: time, sample };
       const metrics = trajectoryMetrics(pending.samples);
       const extended = metrics.maxElbowCosine >= PUNCH_THRESHOLDS.confirmElbowCosine;
-      const travelled = metrics.forwardTravel >= this.minTravel
-        || metrics.lateralReach >= PUNCH_THRESHOLDS.confirmLateralReach
-        || metrics.verticalRise >= PUNCH_THRESHOLDS.confirmVerticalRise;
+      const travelled =
+        metrics.forwardTravel >= this.minTravel ||
+        metrics.lateralReach >= PUNCH_THRESHOLDS.confirmLateralReach ||
+        metrics.verticalRise >= PUNCH_THRESHOLDS.confirmVerticalRise;
       pending.sawExtension ||= extended;
       pending.sawTravel ||= travelled;
-      if (ageMs <= PUNCH_THRESHOLDS.maxDurationMs && confirmsTrajectory(metrics, this.minTravel, false)) pending.reached = true;
+      if (ageMs <= PUNCH_THRESHOLDS.maxDurationMs && confirmsTrajectory(metrics, this.minTravel, false))
+        pending.reached = true;
       if (retracting) pending.retractingSinceMs ??= time;
       // A hook or uppercut is only judged complete: a wrist that has all but stopped completes it.
       const slowed = speed <= pending.peak.speed * PUNCH_THRESHOLDS.deceleratedPeakRatio;
@@ -550,7 +652,9 @@ export class PunchDetector {
       const decelerated = pending.reached && slowed;
       // A confirmed punch ends as soon as it physically does; an unconfirmed one is granted the
       // retraction grace, because its extension peak only shows in the lagged filters then.
-      const graceOver = pending.retractingSinceMs !== undefined && time - pending.retractingSinceMs >= PUNCH_THRESHOLDS.retractionGraceMs;
+      const graceOver =
+        pending.retractingSinceMs !== undefined &&
+        time - pending.retractingSinceMs >= PUNCH_THRESHOLDS.retractionGraceMs;
       const closedOnRetraction = pending.reached ? retracting : graceOver;
       if (!closedOnRetraction && !decelerated && ageMs < PUNCH_THRESHOLDS.maxDurationMs) return undefined;
 
@@ -559,10 +663,11 @@ export class PunchDetector {
         pending.reached = confirmsTrajectory(metrics, this.minTravel, true);
         // A hesitation hides the first half of a straight punch from the short window: accept it
         // only when the arm ends fully straight and travelled twice the usual floor in all.
-        pending.reached ||= metrics.maxElbowCosine >= PUNCH_THRESHOLDS.hesitationElbowCosine
-          && metrics.contact.forward - pending.slowFrom >= 2 * this.minTravel
+        pending.reached ||=
+          metrics.maxElbowCosine >= PUNCH_THRESHOLDS.hesitationElbowCosine &&
+          metrics.contact.forward - pending.slowFrom >= 2 * this.minTravel &&
           // Straight means mostly forward: an arm opening aside or upward is neither.
-          && metrics.contact.forward - pending.slowFrom >= Math.max(metrics.lateralReach, metrics.verticalRise);
+          metrics.contact.forward - pending.slowFrom >= Math.max(metrics.lateralReach, metrics.verticalRise);
       }
       if (ageMs >= PUNCH_THRESHOLDS.maxDurationMs && !pending.reached) this.timedOut += 1;
       if (!pending.sawExtension) this.missingExtension += 1;
@@ -583,7 +688,10 @@ export class PunchDetector {
       this.confirmed += 1;
       return {
         kind: 'confirmed',
-        power01: clamp((pending.peak.speed - PUNCH_THRESHOLDS.onsetWristSpeed) / (PUNCH_THRESHOLDS.fullPowerWristSpeed - PUNCH_THRESHOLDS.onsetWristSpeed)),
+        power01: clamp(
+          (pending.peak.speed - PUNCH_THRESHOLDS.onsetWristSpeed) /
+            (PUNCH_THRESHOLDS.fullPowerWristSpeed - PUNCH_THRESHOLDS.onsetWristSpeed),
+        ),
         confidence: pending.peak.confidence,
         peakTimestampMs: pending.peak.timestampMs,
         onsetTimestampMs: pending.startedAt,
@@ -598,7 +706,9 @@ export class PunchDetector {
     else this.retractedSince = undefined;
     if (speed < PUNCH_THRESHOLDS.restWristSpeed) this.restSince ??= time;
     else this.restSince = undefined;
-    const retracted = stronglyFolded || this.retractedSince !== undefined && time - this.retractedSince >= PUNCH_THRESHOLDS.retractedDwellMs;
+    const retracted =
+      stronglyFolded ||
+      (this.retractedSince !== undefined && time - this.retractedSince >= PUNCH_THRESHOLDS.retractedDwellMs);
     const rested = this.restSince !== undefined && time - this.restSince >= PUNCH_THRESHOLDS.restDwellMs;
     if (retracted || rested) {
       this.mode = 'ready';
@@ -629,14 +739,29 @@ export class PunchDetector {
   }
 
   resetDiagnostics(): void {
-    this.onsets = 0; this.onsetSpeedOnly = 0; this.onsetElbowOnly = 0; this.onsetBothCues = 0; this.onsetTemporalMatches = 0; this.onsetSuppressed = 0; this.onsetRefractory = 0;
-    this.confirmed = 0; this.timedOut = 0; this.missingExtension = 0; this.missingTravel = 0; this.sampleGaps = 0; this.invalidSamples = 0;
-    this.resets = 0; this.resetsWithPendingPunch = 0;
+    this.onsets = 0;
+    this.onsetSpeedOnly = 0;
+    this.onsetElbowOnly = 0;
+    this.onsetBothCues = 0;
+    this.onsetTemporalMatches = 0;
+    this.onsetSuppressed = 0;
+    this.onsetRefractory = 0;
+    this.confirmed = 0;
+    this.timedOut = 0;
+    this.missingExtension = 0;
+    this.missingTravel = 0;
+    this.sampleGaps = 0;
+    this.invalidSamples = 0;
+    this.resets = 0;
+    this.resetsWithPendingPunch = 0;
     this.lastOnsetSignal = undefined;
   }
 
   /** Explicitly rejected/degraded samples break re-arm continuity even when no valid sample reaches this detector. */
-  interruptRearm(): void { this.retractedSince = undefined; this.restSince = undefined; }
+  interruptRearm(): void {
+    this.retractedSince = undefined;
+    this.restSince = undefined;
+  }
 
   private clearOnsetCues(): void {
     this.speedCueAtMs = undefined;

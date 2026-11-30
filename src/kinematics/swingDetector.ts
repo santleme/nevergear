@@ -66,7 +66,16 @@ interface Sample {
 interface PendingSwing {
   direction: -1 | 1;
   startedAt: number;
-  peak: { time: number; speed: number; verticalSpeed: number; y: number; confidence: number; bodyX: number; bodyY: number; bodyZ: number };
+  peak: {
+    time: number;
+    speed: number;
+    verticalSpeed: number;
+    y: number;
+    confidence: number;
+    bodyX: number;
+    bodyY: number;
+    bodyZ: number;
+  };
   origin: Sample;
   samplesObserved: number;
   /** Fastest sideways-and-up speed seen: the power of the stroke. */
@@ -95,7 +104,8 @@ export class SwingDetector {
     // One blurred frame in the middle of a stroke is skipped, not a reason to drop the stroke; a real
     // hole is caught above by its length.
     const worldWrist = snapshot.worldLandmarks[this.hand === 'right' ? 16 : 15];
-    if (!wrist || !left || !right || !worldWrist || landmarkConfidence(wrist, worldWrist) < MIN_WRIST_CONFIDENCE) return undefined;
+    if (!wrist || !left || !right || !worldWrist || landmarkConfidence(wrist, worldWrist) < MIN_WRIST_CONFIDENCE)
+      return undefined;
     const shoulderLeft = snapshot.worldLandmarks[11];
     const shoulderRight = snapshot.worldLandmarks[12];
     if (!shoulderLeft || !shoulderRight) return undefined;
@@ -122,11 +132,12 @@ export class SwingDetector {
       time,
       // Project the wrist into the shoulder line, so camera roll and torso yaw do not
       // turn a natural cross-body stroke into a different screen-space direction.
-      bodyX: (
-        (worldWrist.x - shoulderMidX) * shoulderDx
-        + (worldWrist.y - shoulderMidY) * shoulderDy
-        + (worldWrist.z - shoulderMidZ) * shoulderDz
-      ) / (shoulderWidth * shoulderWidth) * handMirror,
+      bodyX:
+        (((worldWrist.x - shoulderMidX) * shoulderDx +
+          (worldWrist.y - shoulderMidY) * shoulderDy +
+          (worldWrist.z - shoulderMidZ) * shoulderDz) /
+          (shoulderWidth * shoulderWidth)) *
+        handMirror,
       bodyY: -(worldWrist.y - shoulderMidY) / shoulderWidth,
       bodyZ: (worldWrist.z - shoulderMidZ) / shoulderWidth,
       confidence,
@@ -168,8 +179,14 @@ export class SwingDetector {
       if (Math.sign(vx) === pending.direction) pending.force = Math.max(pending.force, force);
       if (Math.sign(vx) === pending.direction && speed > pending.peak.speed) {
         pending.peak = {
-          time, speed, verticalSpeed: vy, y: sample.y, confidence,
-          bodyX: sample.bodyX, bodyY: sample.bodyY, bodyZ: sample.bodyZ,
+          time,
+          speed,
+          verticalSpeed: vy,
+          y: sample.y,
+          confidence,
+          bodyX: sample.bodyX,
+          bodyY: sample.bodyY,
+          bodyZ: sample.bodyZ,
         };
       }
       const slowed = Math.sign(vx) !== pending.direction || speed <= pending.peak.speed * 0.65;
@@ -184,7 +201,9 @@ export class SwingDetector {
         peakTimestampMs: pending.peak.time,
         onsetTimestampMs: pending.startedAt,
         // Where the stroke will finish: high above the shoulders, or down by the waist.
-        contactY: Math.max(pending.peak.y, sample.y) + Math.min(MAX_FOLLOW_THROUGH, Math.max(0, pending.peak.verticalSpeed) * FOLLOW_THROUGH_S),
+        contactY:
+          Math.max(pending.peak.y, sample.y) +
+          Math.min(MAX_FOLLOW_THROUGH, Math.max(0, pending.peak.verticalSpeed) * FOLLOW_THROUGH_S),
         verticalSpeed: pending.peak.verticalSpeed,
         measurement: {
           direction: {
@@ -214,8 +233,14 @@ export class SwingDetector {
       origin,
       samplesObserved: 1,
       peak: {
-        time, speed, verticalSpeed: vy, y: sample.y, confidence,
-        bodyX: sample.bodyX, bodyY: sample.bodyY, bodyZ: sample.bodyZ,
+        time,
+        speed,
+        verticalSpeed: vy,
+        y: sample.y,
+        confidence,
+        bodyX: sample.bodyX,
+        bodyY: sample.bodyY,
+        bodyZ: sample.bodyZ,
       },
     };
     return { kind: 'onset', timestampMs: time, side: this.sideOf(direction) };
@@ -227,7 +252,9 @@ export class SwingDetector {
   }
 
   /** A swing in flight that has not confirmed yet: the arbiter may hold a rival's confirmation for it. */
-  hasPending(): boolean { return this.pending !== undefined; }
+  hasPending(): boolean {
+    return this.pending !== undefined;
+  }
 
   private forget(): void {
     this.samples = [];

@@ -13,7 +13,10 @@ vi.mock('@mediapipe/tasks-vision', () => ({
 }));
 
 describe('pose worker frame ownership', () => {
-  let scope: { onmessage: ((event: MessageEvent<WorkerRequest>) => Promise<void>) | null; postMessage: ReturnType<typeof vi.fn> };
+  let scope: {
+    onmessage: ((event: MessageEvent<WorkerRequest>) => Promise<void>) | null;
+    postMessage: ReturnType<typeof vi.fn>;
+  };
   const dispatch = (data: WorkerRequest) => scope.onmessage!({ data } as MessageEvent<WorkerRequest>);
   const replies = () => scope.postMessage.mock.calls.map(([reply]) => reply as WorkerReply);
   const frame = () => ({ width: 640, height: 480, close: vi.fn() }) as unknown as ImageBitmap;
@@ -23,7 +26,10 @@ describe('pose worker frame ownership', () => {
     mediaPipe.detectForVideo.mockReset().mockReturnValue({ landmarks: [], worldLandmarks: [] });
     scope = { onmessage: null, postMessage: vi.fn() };
     vi.stubGlobal('self', scope);
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(1) })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(1) })),
+    );
     await import('../packages/core/src/providers/pose.worker');
   });
 

@@ -22,15 +22,24 @@ function shoulderWidth(snapshot: PoseSnapshot): number {
   return left && right ? Math.hypot(left.x - right.x, (left.y - right.y) * aspectOf(snapshot)) : 0;
 }
 
-function landmarkConfidence(point: NonNullable<PoseSnapshot['landmarks'][number]>): { value: number; measured: boolean } {
+function landmarkConfidence(point: NonNullable<PoseSnapshot['landmarks'][number]>): {
+  value: number;
+  measured: boolean;
+} {
   const scores = [point.visibility, point.presence].filter((score): score is number => Number.isFinite(score));
   return scores.length ? { value: Math.min(...scores), measured: true } : { value: 1, measured: false };
 }
 
 /** `undefined` for an arm that cannot be seen: the boxer keeps its own stance there. */
-export function readArmPose(snapshot: PoseSnapshot, hand: 'left' | 'right', ruler = shoulderWidth(snapshot)): ArmPose | undefined {
+export function readArmPose(
+  snapshot: PoseSnapshot,
+  hand: 'left' | 'right',
+  ruler = shoulderWidth(snapshot),
+): ArmPose | undefined {
   const [shoulderIndex, elbowIndex, wristIndex] = hand === 'right' ? [12, 14, 16] : [11, 13, 15];
-  const [left, right, shoulder, elbow, wrist] = [11, 12, shoulderIndex!, elbowIndex!, wristIndex!].map((index) => snapshot.landmarks[index]);
+  const [left, right, shoulder, elbow, wrist] = [11, 12, shoulderIndex!, elbowIndex!, wristIndex!].map(
+    (index) => snapshot.landmarks[index],
+  );
   const [a, b, c] = [shoulderIndex!, elbowIndex!, wristIndex!].map((index) => snapshot.worldLandmarks[index]);
   if (!left || !right || !shoulder || !elbow || !wrist || !a || !b || !c) return undefined;
   if ((wrist.visibility ?? 0) < MIN_VISIBILITY) return undefined;
@@ -69,5 +78,7 @@ export class ArmPoseReader {
     return { left: readArmPose(snapshot, 'left', this.width), right: readArmPose(snapshot, 'right', this.width) };
   }
 
-  reset(): void { this.width = 0; }
+  reset(): void {
+    this.width = 0;
+  }
 }

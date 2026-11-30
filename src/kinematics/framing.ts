@@ -29,7 +29,10 @@ export class HeadWarning {
     return this.shown;
   }
 
-  reset(): void { this.outSince = undefined; this.shown = false; }
+  reset(): void {
+    this.outSince = undefined;
+    this.shown = false;
+  }
 }
 
 /** Hips above shoulders cannot be a standing player: the tracker is hallucinating. */
@@ -50,7 +53,8 @@ const MAX_CENTER_X = 0.7;
 /** What the player should change before a race, or undefined when the picture is good. */
 export function framingAdvice(snapshot: PoseSnapshot): string | undefined {
   const [nose, left, right] = [0, 11, 12].map((index) => snapshot.landmarks[index]);
-  if (!nose || !left || !right || Math.min(left.visibility ?? 0, right.visibility ?? 0) < 0.5) return 'Apareça na câmera';
+  if (!nose || !left || !right || Math.min(left.visibility ?? 0, right.visibility ?? 0) < 0.5)
+    return 'Apareça na câmera';
   const span = Math.abs(left.x - right.x);
   if (span > MAX_SHOULDER_SPAN) return 'Afaste-se da câmera';
   if (nose.y < MIN_HEADROOM) return 'Incline a câmera para cima ou afaste-se';
@@ -70,7 +74,12 @@ export function handsHidden(snapshot: PoseSnapshot): boolean {
  * and a hand out of the picture cannot be seen at all.
  */
 export function handsRaised(snapshot: PoseSnapshot): boolean {
-  return ([[15, 11], [16, 12]] as const).every(([wrist, shoulder]) => {
+  return (
+    [
+      [15, 11],
+      [16, 12],
+    ] as const
+  ).every(([wrist, shoulder]) => {
     const hand = snapshot.landmarks[wrist];
     const base = snapshot.landmarks[shoulder];
     return hand !== undefined && base !== undefined && (hand.visibility ?? 0) >= 0.5 && hand.y < base.y;
@@ -84,7 +93,12 @@ export function handsRaised(snapshot: PoseSnapshot): boolean {
 export function raisedTossHand(snapshot: PoseSnapshot): Hand | undefined {
   const nose = snapshot.landmarks[0];
   if (!nose) return undefined;
-  const [left, right] = ([[15, 11], [16, 12]] as const).map(([wrist, shoulder]) => {
+  const [left, right] = (
+    [
+      [15, 11],
+      [16, 12],
+    ] as const
+  ).map(([wrist, shoulder]) => {
     const hand = snapshot.landmarks[wrist];
     const base = snapshot.landmarks[shoulder];
     const seen = hand !== undefined && base !== undefined && (hand.visibility ?? 0) >= 0.5;
@@ -100,12 +114,16 @@ export function raisedTossHand(snapshot: PoseSnapshot): Hand | undefined {
  * the other, below the shoulders (so it can never read as the raised hands that play again).
  */
 export function armsCrossed(snapshot: PoseSnapshot): boolean {
-  const [leftShoulder, rightShoulder, leftWrist, rightWrist] = [11, 12, 15, 16].map((index) => snapshot.landmarks[index]);
+  const [leftShoulder, rightShoulder, leftWrist, rightWrist] = [11, 12, 15, 16].map(
+    (index) => snapshot.landmarks[index],
+  );
   if (!leftShoulder || !rightShoulder || !leftWrist || !rightWrist) return false;
   if ((leftWrist.visibility ?? 0) < 0.5 || (rightWrist.visibility ?? 0) < 0.5) return false;
   const width = Math.abs(leftShoulder.x - rightShoulder.x);
   const shoulderY = Math.min(leftShoulder.y, rightShoulder.y);
   // Facing the camera the right wrist is normally at the smaller x.
-  return rightWrist.x - leftWrist.x > width * 0.25
-    && [leftWrist, rightWrist].every((wrist) => wrist.y > shoulderY && wrist.y < shoulderY + width * 1.8);
+  return (
+    rightWrist.x - leftWrist.x > width * 0.25 &&
+    [leftWrist, rightWrist].every((wrist) => wrist.y > shoulderY && wrist.y < shoulderY + width * 1.8)
+  );
 }

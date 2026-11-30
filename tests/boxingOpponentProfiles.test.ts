@@ -11,7 +11,9 @@ describe('boxing opponent profiles', () => {
   });
 
   it('gives every opponent a distinct shirt, shorts and glove palette', () => {
-    const palettes = OPPONENT_PROFILES.map((profile) => [profile.shirtColor, profile.shortsColor, profile.gloveColor].join('/'));
+    const palettes = OPPONENT_PROFILES.map((profile) =>
+      [profile.shirtColor, profile.shortsColor, profile.gloveColor].join('/'),
+    );
     expect(new Set(palettes).size).toBe(OPPONENT_PROFILES.length);
     for (const profile of OPPONENT_PROFILES) {
       expect(opponentProfile(profile.id)).toBe(profile);

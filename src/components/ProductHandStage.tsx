@@ -61,7 +61,12 @@ export default function ProductHandStage({ ref }: { ref?: Ref<ProductHandStageHa
     if (!canvas) return;
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: false,
+        alpha: true,
+        powerPreference: 'high-performance',
+      });
     } catch {
       setNoWebgl(true);
       return;
@@ -91,7 +96,11 @@ export default function ProductHandStage({ ref }: { ref?: Ref<ProductHandStageHa
     let disposed = false;
 
     const blocked = () =>
-      disposed || contextLost || shutdownRef.current || document.hidden || document.body.classList.contains('intro-active');
+      disposed ||
+      contextLost ||
+      shutdownRef.current ||
+      document.hidden ||
+      document.body.classList.contains('intro-active');
     const animatingIdleHand = () => !liveRef.current && !reducedMotion.matches;
 
     const render = (now: number) => {
@@ -231,22 +240,21 @@ export default function ProductHandStage({ ref }: { ref?: Ref<ProductHandStageHa
 
   const errorText =
     error &&
-    ({
-      unsupported: tr(
-        'A câmera exige HTTPS e um navegador compatível.',
-        'The camera needs HTTPS and a supported browser.',
-      ),
-      denied: tr(
-        'Permissão da câmera negada. Libere o acesso no navegador e tente de novo.',
-        'Camera permission denied. Allow access in your browser and try again.',
-      ),
-      missing: tr('Nenhuma câmera encontrada.', 'No camera found.'),
-      busy: tr(
-        'A câmera está em uso por outro aplicativo.',
-        'The camera is being used by another application.',
-      ),
-      failed: tr('Não foi possível iniciar o rastreamento da mão.', 'Hand tracking could not start.'),
-    } satisfies Record<SiteCameraError, string>)[error];
+    (
+      {
+        unsupported: tr(
+          'A câmera exige HTTPS e um navegador compatível.',
+          'The camera needs HTTPS and a supported browser.',
+        ),
+        denied: tr(
+          'Permissão da câmera negada. Libere o acesso no navegador e tente de novo.',
+          'Camera permission denied. Allow access in your browser and try again.',
+        ),
+        missing: tr('Nenhuma câmera encontrada.', 'No camera found.'),
+        busy: tr('A câmera está em uso por outro aplicativo.', 'The camera is being used by another application.'),
+        failed: tr('Não foi possível iniciar o rastreamento da mão.', 'Hand tracking could not start.'),
+      } satisfies Record<SiteCameraError, string>
+    )[error];
 
   const buttonText =
     camera === 'on'

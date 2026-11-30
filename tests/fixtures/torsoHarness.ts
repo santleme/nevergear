@@ -10,6 +10,7 @@ import { TorsoVerticalChannel } from '../../src/kinematics/torsoVertical';
 export function cadenceHarness() {
   const tracker = new CadenceTracker();
   const channel = new TorsoVerticalChannel();
-  const feed = (snapshot: PoseSnapshot): CadenceResult => tracker.update(channel.update(snapshot), snapshot.timestampMs);
+  const feed = (snapshot: PoseSnapshot): CadenceResult =>
+    tracker.update(channel.update(snapshot), snapshot.timestampMs);
   return { tracker, feed };
 }

@@ -4,12 +4,7 @@ import { CarouselController, type CarouselGestureSample } from '../src/ui/carous
 const idle: CarouselGestureSample = { phase: 'IDLE', angularVelocityDegPerSec: 0 };
 const rotating = (speed: number): CarouselGestureSample => ({ phase: 'ROTATING', angularVelocityDegPerSec: speed });
 
-function run(
-  controller: CarouselController,
-  frames: number,
-  stepMs: number,
-  gesture: CarouselGestureSample = idle,
-) {
+function run(controller: CarouselController, frames: number, stepMs: number, gesture: CarouselGestureSample = idle) {
   const states = [];
   for (let index = 0; index < frames; index += 1) states.push(controller.step(stepMs, gesture));
   return states;
