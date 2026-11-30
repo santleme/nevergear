@@ -2,7 +2,15 @@
   "$schema": "https://biomejs.dev/schemas/2.6.8/schema.json",
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!dist", "!packages/core/dist", "!node_modules", "!public/mediapipe/wasm*", "!tests/recordings"]
+    "includes": [
+      "**",
+      "!coverage",
+      "!dist",
+      "!packages/core/dist",
+      "!node_modules",
+      "!public/mediapipe/wasm*",
+      "!tests/recordings"
+    ]
   },
   "formatter": {
     "enabled": true,
