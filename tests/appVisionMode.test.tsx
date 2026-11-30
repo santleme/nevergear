@@ -305,6 +305,7 @@ it('shows the auto-upgrade disclosure without requiring hover', async () => {
     await act(async () => {
       root.render(
         <LangProvider>
+          <LanguageSwitchButton />
           <App />
         </LangProvider>,
       );
@@ -325,6 +326,9 @@ it('shows the auto-upgrade disclosure without requiring hover', async () => {
     expect(autoUpgrade).toBeDefined();
     expect(autoUpgrade?.textContent).toContain('Pontos do corpo');
     expect(autoUpgrade?.textContent).toContain('nunca vídeo');
+    await click('pt');
+    expect(autoUpgrade?.textContent).toContain('Body points');
+    expect(autoUpgrade?.textContent).toContain('never video');
   } finally {
     await act(async () => {
       root.unmount();
