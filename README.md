@@ -68,6 +68,8 @@ npm run build   # type-check and create the static production build
 
 Camera access works on `localhost` in development. In production, browsers require HTTPS before they will grant camera access.
 
+The development and preview servers bind to `localhost` by default. To make one available on your local network, opt in with `npm run dev -- --host 0.0.0.0` or `npm run preview -- --host 0.0.0.0`. For a tunnel or reverse proxy with a custom hostname, add that exact hostname to `server.allowedHosts` in `vite.config.ts`; do not set `allowedHosts: true`.
+
 ## Deployment
 
 The project deploys as a static Vite build on Vercel. Use the repository root as the Root Directory, `npm run build` as the build command, and `dist` as the output directory. With an authenticated Vercel CLI, run:
