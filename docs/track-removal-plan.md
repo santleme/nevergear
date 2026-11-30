@@ -1,13 +1,13 @@
 # Track removal plan
 
 > **Status: proposal, awaiting owner approval. No code has been removed.**
-> Written against `main` @ `55e2cad` and re-checked against `7d4523a` (November 29, 2026). Line numbers drift; re-verify before executing.
+> Written against `main` @ `55e2cad` and re-checked against `7d4523a` (November 29, 2026). Line numbers drift; re-verify before executing. The HUD type rebase in step 1 has since been completed as independent type surgery; the game itself remains wired for compatibility.
 
 The legacy obstacle-course game in `src/games/track/` predates the three-sport arena. It is not in the arena menu (`NevergearMenu.tsx` lists only challenge/athletics/boxing/tennis), and AGENTS.md already describes it as "the legacy `track/` obstacle course ... outside the menu". No menu path selects it; only the `Sport` type, the `GameCanvas` branch, and the `GameLobby`/HUD text entries still carry it. This document is the removal plan requested in the cleanup plan, with the evidence corrected against the current code.
 
 ## 1. What would be removed
 
-### Game code — `src/games/track/` (12 files, 1,034 lines)
+### Game code — `src/games/track/` (12 files, 1,033 lines)
 
 `TrackGame.ts`, `biomes.ts`, `feedback.ts`, `gait.ts`, `hurdleFlow.ts`, `itemAssets.ts`, `jump.ts`, `ranking.ts`, `scenery.ts`, `scroll.ts`, `spawn.ts`, `trackScore.ts` — the entire directory. Nothing outside `games/track/` imports these modules except the wiring below.
 
@@ -17,7 +17,7 @@ The legacy obstacle-course game in `src/games/track/` predates the three-sport a
 |---|---|---|
 | `src/ui/GameCanvas.tsx:55` | `type Sport = 'track' \| 'athletics' \| 'tennis' \| 'boxing'` | drop `'track'` |
 | `src/ui/GameCanvas.tsx:318-319` | lazy `import('../games/track/TrackGame')` branch | drop branch (ternary chain collapses) |
-| `src/ui/GameCanvas.tsx:19-27` | `GameHudState = Omit<TrackHudState, 'feedback' \| 'banner'> & {...}` — the arena HUD type is *derived from the track HUD shape* | re-derive from `CoreHudState` (`games/core/`) or inline the feedback/banner shape; **this is the least mechanical part of the removal** — every sport's HUD type currently depends on the track type |
+| `src/ui/GameCanvas.tsx` | `GameHudState` is now based on `CoreHudState`; only the legacy `combo`/`result` fields remain structural | completed independently; no removal action needed |
 | `src/ui/GameLobby.tsx:10` | `track: { name: 'Corrida/Track', ... }` entry | drop entry |
 | `src/App.tsx:187-190` | `track \|\| athletics` guard around jump and step audio | **keep the guard for athletics** (it plays its step audio); drop only the `'track'` operand and the jump-audio line |
 | `src/ui/hudText.ts:5` | `track` entry in `HUD_TEXT` | drop entry |
@@ -49,7 +49,7 @@ The cleanup plan claimed `step`/`sprint`/`jump` events in `actionPipeline.ts` an
 
 ## 4. Suggested execution order (each its own PR)
 
-1. Rebase HUD typing off `TrackHudState` (behaviour-preserving type surgery).
+1. ~~Rebase HUD typing off `TrackHudState` (behaviour-preserving type surgery).~~ Completed independently.
 2. Remove the `Sport` literal, `GameLobby` entry, `GameCanvas` branch, `App.tsx` guards — the game becomes unreachable.
 3. Delete `src/games/track/` + the tests that cover only it; trim the track cases from the mixed files listed in §1.
 4. Separately: check whether the jump branch is dead and prune only that with measurement of the per-frame cost saved in `ActionPipeline.update`.
