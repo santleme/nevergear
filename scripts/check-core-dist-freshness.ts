@@ -1,6 +1,7 @@
 import { readdir, stat } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { TestProject } from 'vitest/node';
 
 const BUILD_INSTRUCTION = 'Run `npm run build:core` before invoking Vitest directly; `npm test` already does this.';
 const BUILD_INPUT_FILES = [
@@ -15,6 +16,10 @@ const BUILD_INPUT_FILES = [
 interface FileTimestamp {
   path: string;
   mtimeMs: number;
+}
+
+interface TestsRerunRegistrar {
+  onTestsRerun(callback: (testFiles: unknown[]) => Promise<void> | void): void;
 }
 
 async function listFiles(directory: string): Promise<string[]> {
@@ -74,7 +79,23 @@ export async function assertCoreDistFresh(root: string): Promise<void> {
   );
 }
 
-/** Vitest global setup: runs once per invocation instead of in every test worker. */
-export default function checkCoreDistFreshness(): Promise<void> {
-  return assertCoreDistFresh(fileURLToPath(new URL('../', import.meta.url)));
+/** Register a watch-mode rerun check without rerunning it in every test worker. */
+export function registerCoreDistFreshnessRerun(project: TestsRerunRegistrar, root: string): void {
+  project.onTestsRerun(async (testFiles) => {
+    try {
+      await assertCoreDistFresh(root);
+    } catch (error) {
+      // Vitest has no veto result for this hook and rethrowing escapes as an unhandled rejection
+      // that ends the watch session. Blocking the specifications keeps that one rerun alive.
+      testFiles.length = 0;
+      console.error(error instanceof Error ? error.message : String(error));
+    }
+  });
+}
+
+/** Vitest global setup: check startup once, then every watch-mode rerun before workers start. */
+export default async function checkCoreDistFreshness(project: TestProject): Promise<void> {
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  await assertCoreDistFresh(root);
+  registerCoreDistFreshnessRerun(project, root);
 }
