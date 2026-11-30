@@ -140,21 +140,21 @@ const SPEED_BY_CADENCE = [
 /** Short holes inside one stride do not reset the continuity clock used for measurement admission. */
 const SOMATIC_CONTINUITY_GAP_MS = 300;
 
-function trimWindow(window: TimedValue[], nowMs: number, maxAgeMs: number): void {
+function trimWindow(entries: TimedValue[], nowMs: number, maxAgeMs: number): void {
   let retained = 0;
-  for (const entry of window) {
+  for (const entry of entries) {
     if (nowMs - entry.t <= maxAgeMs) {
-      window[retained] = entry;
+      entries[retained] = entry;
       retained += 1;
     }
   }
-  window.length = retained;
+  entries.length = retained;
 }
 
-function rmsCentered(window: readonly TimedValue[], nowMs: number, maxAgeMs: number): number {
+function rmsCentered(entries: readonly TimedValue[], nowMs: number, maxAgeMs: number): number {
   let count = 0;
   let sum = 0;
-  for (const entry of window) {
+  for (const entry of entries) {
     if (nowMs - entry.t <= maxAgeMs) {
       sum += entry.value;
       count += 1;
@@ -163,7 +163,7 @@ function rmsCentered(window: readonly TimedValue[], nowMs: number, maxAgeMs: num
   if (count < 2) return 0;
   const mean = sum / count;
   let sq = 0;
-  for (const entry of window) {
+  for (const entry of entries) {
     if (nowMs - entry.t <= maxAgeMs) sq += (entry.value - mean) ** 2;
   }
   return Math.sqrt(sq / count);
