@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { autoUpgradePlugin } from './scripts/auto-upgrade-plugin';
+import { autoUpgradePlugin } from './scripts/auto-upgrade-plugin.ts';
 
 const projectRoot = fileURLToPath(new URL('.', import.meta.url));
 
@@ -19,6 +19,7 @@ export default defineConfig(({ mode }) => ({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.{ts,tsx}'],
+    globalSetup: ['./scripts/check-core-dist-freshness.ts'],
     clearMocks: true,
     coverage: {
       provider: 'v8',
@@ -27,6 +28,12 @@ export default defineConfig(({ mode }) => ({
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/data/**', 'src/**/*.d.ts'],
       reporter: ['text', 'json-summary'],
+      thresholds: {
+        statements: 78,
+        branches: 74,
+        functions: 76,
+        lines: 80,
+      },
     },
   },
 }));
