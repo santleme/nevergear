@@ -18,7 +18,7 @@ describe('ShowcaseArrow', () => {
     await act(async () => root.render(<MemoryRouter><LangProvider><GamesShowcase /></LangProvider></MemoryRouter>));
 
     const arrows = [...container.querySelectorAll('li')].map((item) => item.querySelector('.showcase-arrow'));
-    expect(arrows.map((arrow) => arrow && arrow.classList.contains('is-flipped'))).toEqual([false, true, null]);
+    expect(arrows.map((arrow) => (arrow ? arrow.classList.contains('is-flipped') : null))).toEqual([false, true, null]);
 
     await act(async () => root.unmount());
   });

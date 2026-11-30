@@ -244,7 +244,6 @@
   .cue-frame.is-lost, .cue-frame.is-lost * { animation-play-state: paused; }
   .cue-frame.is-lost .tutorial-cue :is(.cue-echo-1, .cue-echo-2) { display: none; }
   /* A pause or a verdict can land in the invisible part of the loop; only !important outranks a keyframe. */
-  /* biome-ignore lint/complexity/noImportantStyles: overrides an animated value */
   .cue-frame:is(.is-lost, .is-good, .is-bad) .cue-lead .cue-move { opacity: 1 !important; }
   /* The judgement pop drops below the instruction while one is on screen. */
   .game-viewport.is-learning .game-feedback { z-index: 6; }
