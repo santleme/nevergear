@@ -1,10 +1,10 @@
 # Tests
 
-`npm test` runs the deterministic suite: synthetic fixtures, replay logic and pure detectors, green on any machine and in CI.
+`npm test` runs the deterministic suite: synthetic fixtures, replay logic and pure detectors, green on any machine and in CI. `syntheticReplayFloor.test.ts` also replays jittered, noisy traces with dropped frames through calibration and the action pipeline; it provides a CI safety floor, not a replacement for recording-based evaluation.
 
 ## The recordings suite is manual and local
 
-Eight files replay **real webcam recordings** through the detectors and scoreboards. They use `describe.skipIf` and skip silently when the recordings are absent — which is always the case in CI and on a fresh clone, because `tests/recordings/` is gitignored personal data that must never be committed (see the privacy rules in `AGENTS.md`). This is intentional: the deterministic suite is the CI gate, and the recordings suite is a manual floor each developer runs on their own machine when changing a detector.
+Eight files replay **local recording traces** through the detectors and scoreboards. These include real webcam recordings and pose replays derived from UTD-MHAD. They use `describe.skipIf` and skip silently when the recordings are absent — which is always the case in CI and on a fresh clone, because `tests/recordings/` is gitignored personal data that must never be committed (see the privacy rules in `AGENTS.md`). The deterministic synthetic suite is the CI safety floor; recording-based evaluations remain a manual floor each developer runs on their own machine when changing a detector.
 
 ### Running it
 
