@@ -1,3 +1,3 @@
 # Third-party notices
 
-The full third-party notices shipped with the static site are maintained in [`public/THIRD_PARTY_NOTICES.md`](public/THIRD_PARTY_NOTICES.md) and served at `/THIRD_PARTY_NOTICES.md`.
+The full notices shipped with the static site are in [public/THIRD_PARTY_NOTICES.md](public/THIRD_PARTY_NOTICES.md) and are served at [nevergear.vercel.app/THIRD_PARTY_NOTICES.md](https://nevergear.vercel.app/THIRD_PARTY_NOTICES.md).
