@@ -1,6 +1,14 @@
 import type { Delegate, Hand, Point3, TrackingState } from '../types';
+import type { GpuFallbackReason, WorkerFailure } from './providerStatus';
 
 export type { Delegate, Hand, Point3, PoseSnapshot, TrackingState } from '../types';
+export type {
+  GpuFallbackReason,
+  PerceptionProvider,
+  ProviderErrorReason,
+  ProviderStatusDetail,
+  WorkerFailure,
+} from './providerStatus';
 export interface CalibrationProfile {
   version: 3;
   completedAtMs: number;
@@ -121,9 +129,16 @@ export type WorkerReply =
        */
       delegate?: Delegate;
     }
-  | { type: 'FALLBACK'; from: 'GPU'; to: 'CPU'; reason: string }
-  | { type: 'ERROR'; stage: 'init'; fatal: boolean; message: string }
-  | { type: 'ERROR'; stage: 'detect'; fatal: boolean; message: string; requestId: number; captureEpoch: number };
+  | { type: 'FALLBACK'; from: 'GPU'; to: 'CPU'; reason: GpuFallbackReason; medianMs?: number }
+  | { type: 'ERROR'; stage: 'init'; fatal: true; failure: WorkerFailure }
+  | {
+      type: 'ERROR';
+      stage: 'detect';
+      fatal: boolean;
+      failure: WorkerFailure;
+      requestId: number;
+      captureEpoch: number;
+    };
 
 export type SportActionEvent =
   | (ActionBase & { type: 'sprint'; speed01: number; cadenceSpm: number })

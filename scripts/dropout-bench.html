@@ -62,6 +62,9 @@ await video.play();
 
 const worker = new Worker(WORKER_URL, { type: 'module' });
 const frames = []; // {ts, latencyMs, empty, torsoConf}
+const workerFailureSummary = (failure) => failure
+  ? `${failure.code}${failure.httpStatus === undefined ? '' : ` (HTTP ${failure.httpStatus})`}`
+  : 'missing failure payload';
 let delegate = 'GPU';
 let readyResolve;
 const readyPromise = new Promise((r) => { readyResolve = r; });
@@ -82,7 +85,7 @@ worker.onmessage = (e) => {
   }
   if (m.type === 'ERROR') {
     if (m.requestId === inFlight) inFlight = 0;
-    invalidate(`erro do worker em ${m.stage}: ${m.message}`);
+    invalidate(`worker ${m.stage} failed: ${workerFailureSummary(m.failure)}`);
     return;
   }
   if (m.type === 'POSE') {

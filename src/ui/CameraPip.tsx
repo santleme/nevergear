@@ -1,11 +1,12 @@
 import { type RefObject, useEffect, useState } from 'react';
+import type { ProviderStatusDetail } from '../cv/protocol';
 import { useLang } from '../i18n';
 
 interface Props {
   videoRef: RefObject<HTMLVideoElement | null>;
   canvasRef: RefObject<HTMLCanvasElement | null>;
   cameraOn: boolean;
-  status: string;
+  status: string | ProviderStatusDetail;
   tracking: string;
   onStart: () => void;
   onStop: () => void;
@@ -67,14 +68,6 @@ const CAMERA_STATUS_TEXT: Readonly<Record<string, { pt: string; en: string }>> =
   'Câmera desligada': { pt: 'Câmera desligada', en: 'Camera off' },
   'clip-save-failed': { pt: 'Não foi possível salvar o trecho.', en: 'Could not save the clip.' },
   'camera-disconnected': { pt: 'A câmera foi desconectada.', en: 'The camera was disconnected.' },
-  'Carregando MediaPipe e modelo local…': {
-    pt: 'Carregando MediaPipe e modelo local…',
-    en: 'Loading MediaPipe and local model…',
-  },
-  'Carregando MediaPipe Hand Landmarker e modelo local…': {
-    pt: 'Carregando MediaPipe Hand Landmarker e modelo local…',
-    en: 'Loading MediaPipe Hand Landmarker and local model…',
-  },
   'Auto-upgrade: the segment could not be sent.': {
     pt: 'Autoaprimoramento: não foi possível enviar o trecho.',
     en: 'Auto-upgrade: the segment could not be sent.',
@@ -102,94 +95,94 @@ const CAMERA_STATUS_TEXT: Readonly<Record<string, { pt: string; en: string }>> =
     pt: 'A câmera não respondeu em 10 segundos.',
     en: 'The camera did not respond within 10 seconds.',
   },
-  'Reinicializando em CPU; frame descartado.': {
-    pt: 'Reinicializando em CPU; frame descartado.',
-    en: 'Switching to CPU; frame dropped.',
-  },
-  'GPU falhou; próxima captura será processada em CPU.': {
-    pt: 'GPU falhou; próxima captura será processada em CPU.',
-    en: 'GPU failed; the next capture will use the CPU.',
-  },
-  'GPU indisponível; usando CPU.': { pt: 'GPU indisponível; usando CPU.', en: 'GPU unavailable; using the CPU.' },
-  'Falha no Worker de visão.': { pt: 'Falha no Worker de visão.', en: 'Vision worker failed.' },
-  'Falha no Worker do Hand Landmarker.': {
-    pt: 'Falha no Worker do Hand Landmarker.',
-    en: 'Hand Landmarker worker failed.',
-  },
-  'Inicialização do MediaPipe excedeu 30 segundos.': {
-    pt: 'Inicialização do MediaPipe excedeu 30 segundos.',
-    en: 'MediaPipe initialization timed out after 30 seconds.',
-  },
-  'Inicialização do Hand Landmarker excedeu 30 segundos.': {
-    pt: 'Inicialização do Hand Landmarker excedeu 30 segundos.',
-    en: 'Hand Landmarker initialization timed out after 30 seconds.',
-  },
-  'Hand Landmarker foi descartado durante a inicialização.': {
-    pt: 'Hand Landmarker foi descartado durante a inicialização.',
-    en: 'Hand Landmarker was disposed during initialization.',
-  },
-  'PoseClient was disposed before initialization completed.': {
-    pt: 'PoseClient foi descartado antes de concluir a inicialização.',
-    en: 'PoseClient was disposed before initialization completed.',
-  },
-  '2D canvas is unavailable': { pt: 'Canvas 2D indisponível', en: '2D canvas is unavailable' },
-  'PoseLandmarker is not initialized': {
-    pt: 'PoseLandmarker não foi inicializado',
-    en: 'PoseLandmarker is not initialized',
-  },
-  'HandLandmarker is not initialized': {
-    pt: 'HandLandmarker não foi inicializado',
-    en: 'HandLandmarker is not initialized',
-  },
 };
 
-function localizedStatus(value: string, lang: 'pt' | 'en'): string {
+function localizedStatus(value: string | ProviderStatusDetail, lang: 'pt' | 'en'): string {
+  if (typeof value !== 'string') return localizedProviderStatus(value, lang);
   const exact = CAMERA_STATUS_TEXT[value];
-  if (exact) return exact[lang];
+  return exact ? exact[lang] : value;
+}
 
-  const poseReadyCapturing = value.match(/^MediaPipe pronto · (CPU|GPU) · capturando$/);
-  if (poseReadyCapturing) {
-    return lang === 'pt'
-      ? `MediaPipe pronto · ${poseReadyCapturing[1]} · capturando`
-      : `MediaPipe ready · ${poseReadyCapturing[1]} · capturing`;
+function localizedProviderStatus(status: ProviderStatusDetail, lang: 'pt' | 'en'): string {
+  const label =
+    status.provider === 'pose'
+      ? { pt: 'pose', en: 'pose', enTitle: 'Pose' }
+      : { pt: 'mão', en: 'hand', enTitle: 'Hand' };
+
+  switch (status.code) {
+    case 'loading':
+      return status.provider === 'pose'
+        ? lang === 'pt'
+          ? 'Carregando MediaPipe e modelo local…'
+          : 'Loading MediaPipe and local model…'
+        : lang === 'pt'
+          ? 'Carregando MediaPipe Hand Landmarker e modelo local…'
+          : 'Loading MediaPipe Hand Landmarker and local model…';
+    case 'ready':
+      return status.provider === 'pose'
+        ? lang === 'pt'
+          ? `MediaPipe pronto · ${status.delegate}`
+          : `MediaPipe ready · ${status.delegate}`
+        : lang === 'pt'
+          ? `Hand Landmarker pronto · ${status.delegate}`
+          : `Hand Landmarker ready · ${status.delegate}`;
+    case 'capturing':
+      return lang === 'pt'
+        ? `MediaPipe pronto · ${status.delegate} · capturando`
+        : `MediaPipe ready · ${status.delegate} · capturing`;
+    case 'fallback':
+      if (status.reason === 'gpu-slow') {
+        return lang === 'pt'
+          ? `GPU lento (mediana ${status.medianMs ?? '—'} ms/frame)`
+          : `GPU is slow (median ${status.medianMs ?? '—'} ms/frame)`;
+      }
+      return lang === 'pt'
+        ? `GPU falhou; rastreamento de ${label.pt} usando CPU.`
+        : `GPU failed; ${label.en} tracking is using the CPU.`;
+    case 'frame-dropped':
+      return lang === 'pt' ? 'CPU ativo; frame da troca descartado.' : 'CPU is active; transition frame dropped.';
+    case 'error':
+      switch (status.reason) {
+        case 'model-load-failed':
+          return lang === 'pt'
+            ? `Falha ao carregar o modelo de ${label.pt} (${status.httpStatus ?? 'erro'}).`
+            : `Could not load the ${label.en} model (${status.httpStatus ?? 'error'}).`;
+        case 'fallback-failed':
+          if (status.httpStatus !== undefined) {
+            return lang === 'pt'
+              ? `Não foi possível iniciar o rastreamento de ${label.pt} em GPU nem em CPU (modelo CPU HTTP ${status.httpStatus}).`
+              : `Could not start ${label.en} tracking on the GPU or CPU (CPU model HTTP ${status.httpStatus}).`;
+          }
+          return lang === 'pt'
+            ? `Não foi possível iniciar o rastreamento de ${label.pt} em GPU nem em CPU.`
+            : `Could not start ${label.en} tracking on the GPU or CPU.`;
+        case 'provider-initialization-failed':
+          return lang === 'pt'
+            ? `Não foi possível inicializar o rastreamento de ${label.pt}.`
+            : `Could not initialize ${label.en} tracking.`;
+        case 'provider-not-ready':
+          return lang === 'pt'
+            ? `O rastreador de ${label.pt} não está pronto.`
+            : `The ${label.en} tracker is not ready.`;
+        case 'inference-failed':
+          return lang === 'pt' ? `Falha no rastreamento de ${label.pt}.` : `${label.enTitle} tracking failed.`;
+        case 'frame-dropped':
+          return lang === 'pt' ? 'CPU ativo; frame da troca descartado.' : 'CPU is active; transition frame dropped.';
+        case 'initialization-timeout':
+          return lang === 'pt'
+            ? `A inicialização do rastreamento de ${label.pt} excedeu 30 segundos.`
+            : `${label.enTitle} tracking initialization timed out after 30 seconds.`;
+        case 'worker-crashed':
+          return lang === 'pt' ? `Falha no worker de ${label.pt}.` : `${label.enTitle} worker failed.`;
+        case 'capture-failed':
+          return lang === 'pt'
+            ? `Falha ao capturar frames para ${label.pt}.`
+            : `Could not capture frames for ${label.en} tracking.`;
+      }
   }
 
-  const poseReady = value.match(/^MediaPipe pronto · (CPU|GPU)$/);
-  if (poseReady) return lang === 'pt' ? `MediaPipe pronto · ${poseReady[1]}` : `MediaPipe ready · ${poseReady[1]}`;
-
-  const handReady = value.match(/^Hand Landmarker pronto · (CPU|GPU)$/);
-  if (handReady)
-    return lang === 'pt' ? `Hand Landmarker pronto · ${handReady[1]}` : `Hand Landmarker ready · ${handReady[1]}`;
-
-  const poseModelFailed = value.match(/^Pose model request failed \((\d+)\)$/);
-  if (poseModelFailed) return lang === 'pt' ? `Falha ao carregar o modelo de pose (${poseModelFailed[1]}).` : value;
-
-  const handModelFailed = value.match(/^Hand model request failed \((\d+)\)$/);
-  if (handModelFailed) return lang === 'pt' ? `Falha ao carregar o modelo de mão (${handModelFailed[1]}).` : value;
-
-  const portugueseFallback = value.match(/^GPU falhou \((.*)\); fallback CPU também falhou \((.*)\)\.$/);
-  if (portugueseFallback && lang === 'en')
-    return `GPU failed (${portugueseFallback[1]}); CPU fallback also failed (${portugueseFallback[2]}).`;
-
-  const englishFallback = value.match(/^GPU failed \((.*)\); CPU fallback also failed \((.*)\)\.$/);
-  if (englishFallback && lang === 'pt')
-    return `GPU falhou (${englishFallback[1]}); fallback CPU também falhou (${englishFallback[2]}).`;
-
-  const portugueseSlowGpu = value.match(/^GPU lento \(mediana (.+) ms\/frame — provável GL de software\)$/);
-  if (portugueseSlowGpu && lang === 'en')
-    return `GPU is slow (median ${portugueseSlowGpu[1]} ms/frame — software GL is likely).`;
-
-  const englishSlowGpu = value.match(/^GPU is slow \(median (.+) ms\/frame — software GL is likely\)$/);
-  if (englishSlowGpu && lang === 'pt')
-    return `GPU lento (mediana ${englishSlowGpu[1]} ms/frame — provável GL de software)`;
-
-  const missingModel = value.match(/^Model (.+) is missing from SHA256SUMS\.$/);
-  if (missingModel)
-    return lang === 'pt'
-      ? `Modelo ${missingModel[1]} não está no SHA256SUMS.`
-      : `Model ${missingModel[1]} is missing from SHA256SUMS.`;
-
-  return value;
+  const unreachable: never = status;
+  return unreachable;
 }
 
 const ACTIVITY_LABELS: Readonly<Record<string, { pt: string; en: string }>> = {

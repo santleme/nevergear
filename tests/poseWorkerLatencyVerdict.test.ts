@@ -101,7 +101,7 @@ describe('pose worker latency verdict', () => {
     expect(replies().some((reply) => reply.type === 'POSE' && reply.requestId === 5)).toBe(false);
     const fatal = replies().find((reply) => reply.type === 'ERROR' && 'requestId' in reply && reply.requestId === 5);
     expect(fatal).toMatchObject({ type: 'ERROR', stage: 'detect', fatal: true });
-    expect((fatal as { message: string }).message).toContain('fallback CPU também falhou');
+    expect(fatal).toMatchObject({ type: 'ERROR', failure: { code: 'fallback-failed' } });
     expect(bitmaps.every((bitmap) => bitmap.close.mock.calls.length === 1)).toBe(true);
   });
 });

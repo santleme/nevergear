@@ -79,11 +79,11 @@ class FakeHandClient implements HandProviderClient {
   throwOnProcessFrame = false;
 
   async init(callbacks: HandClientCallbacks, _preferred?: Delegate): Promise<void> {
-    callbacks.onStatus('loading', 'hand loading');
+    callbacks.onStatus('loading', { code: 'loading', provider: 'hand' });
     await this.initialize;
     if (this.disposed) return;
     this.isReady = true;
-    callbacks.onStatus('ready', 'hand ready');
+    callbacks.onStatus('ready', { code: 'ready', provider: 'hand', delegate: 'CPU' });
   }
 
   processFrame(bitmap: ImageBitmap, timestampMs: number): Promise<HandSnapshot | undefined> {
@@ -129,7 +129,7 @@ class FakePoseClient implements PoseProviderClient {
 
   async init(callbacks: PoseProviderCallbacks, _preferred?: Delegate): Promise<void> {
     this.isReady = true;
-    callbacks.onStatus('ready', 'pose ready');
+    callbacks.onStatus('ready', { code: 'ready', provider: 'pose', delegate: 'CPU' });
   }
 
   beginCapture(_video: HTMLVideoElement, callbacks: PoseProviderCallbacks): void {
@@ -193,11 +193,11 @@ describe('SpatialRuntime context switching', () => {
     });
 
     await expect(runtime.activate('pose')).resolves.toBe(false);
-    expect(onStatus).toHaveBeenCalledWith(
-      'pose',
-      'error',
-      'A pose provider adapter must be supplied to activate the pose context.',
-    );
+    expect(onStatus).toHaveBeenCalledWith('pose', 'error', {
+      code: 'error',
+      provider: 'pose',
+      reason: 'provider-initialization-failed',
+    });
     expect(runtime.activeContext).toBeUndefined();
   });
 
@@ -345,7 +345,11 @@ describe('SpatialRuntime context switching', () => {
     await expect(runtime.activate('pose')).resolves.toBe(false);
     expect(poseClient.beginCount).toBe(1);
     expect(poseClient.disposeCount).toBe(1);
-    expect(onStatus).toHaveBeenCalledWith('pose', 'error', 'capture startup failed');
+    expect(onStatus).toHaveBeenCalledWith('pose', 'error', {
+      code: 'error',
+      provider: 'pose',
+      reason: 'provider-initialization-failed',
+    });
     expect(runtime.activeContext).toBeUndefined();
     runtime.dispose();
   });
@@ -428,7 +432,11 @@ describe('SpatialRuntime context switching', () => {
 
     expect(hand.frames).toHaveLength(1);
     expect(bitmap.close).toHaveBeenCalledOnce();
-    expect(onStatus).toHaveBeenCalledWith('hand', 'error', 'adapter failed before accepting the frame');
+    expect(onStatus).toHaveBeenCalledWith('hand', 'error', {
+      code: 'error',
+      provider: 'hand',
+      reason: 'capture-failed',
+    });
     runtime.dispose();
   });
 

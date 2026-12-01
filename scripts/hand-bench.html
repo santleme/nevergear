@@ -46,6 +46,16 @@ const MODEL = `${location.origin}/mediapipe/models/hand_landmarker.${sha8}.task`
 const FRAMES = 60;
 const SETTLE = 8;
 
+function workerError(data) {
+  return {
+    source: 'worker',
+    stage: data.stage,
+    fatal: data.fatal,
+    ...(data.requestId === undefined ? {} : { requestId: data.requestId }),
+    failure: data.failure ?? { code: 'missing-failure-payload' },
+  };
+}
+
 function stats(values) {
   if (!values.length) return { n: 0 };
   const sorted = [...values].sort((a, b) => a - b);
@@ -61,7 +71,7 @@ async function bench(delegate, source, width, label) {
   worker.onmessage = ({ data }) => {
     if (data.type === 'READY') { out.delegate = data.delegate; ready?.(true); }
     else if (data.type === 'FALLBACK') out.fellBack = data.reason;
-    else if (data.type === 'ERROR' && data.stage === 'init') { out.errors.push(data.message); ready?.(false); }
+    else if (data.type === 'ERROR' && data.stage === 'init') { out.errors.push(workerError(data)); ready?.(false); }
     else pending?.(data);
   };
   const started = performance.now();
@@ -71,6 +81,9 @@ async function bench(delegate, source, width, label) {
     setTimeout(() => resolve(false), 45_000);
   });
   out.initMs = +(performance.now() - started).toFixed(1);
+  if (!isReady && !out.errors.length) {
+    out.errors.push({ source: 'timeout', stage: 'init', message: 'worker readiness timeout >45s' });
+  }
   const times = [];
   const copies = [];
   let lastTs = 0;
@@ -81,12 +94,18 @@ async function bench(delegate, source, width, label) {
     lastTs = Math.max(performance.now(), lastTs + 0.01);
     const sentAt = performance.now();
     const reply = await new Promise((resolve) => {
-      const timeout = setTimeout(() => resolve({ type: 'ERROR', message: 'frame timeout >15s' }), 15_000);
+      const timeout = setTimeout(() => resolve({ type: 'TIMEOUT', message: 'frame timeout >15s' }), 15_000);
       pending = (data) => { clearTimeout(timeout); resolve(data); };
       worker.postMessage({ type: 'FRAME', requestId: i + 1, timestampMs: lastTs, bitmap }, [bitmap]);
     });
     const ms = performance.now() - sentAt;
-    if (reply.type !== 'HAND') { out.errors.push(reply.message); if (reply.fatal !== false || out.errors.length > 3) break; continue; }
+    if (reply.type !== 'HAND') {
+      out.errors.push(
+        reply.type === 'ERROR' ? workerError(reply) : { source: 'timeout', stage: 'detect', message: reply.message },
+      );
+      if (reply.fatal !== false || out.errors.length > 3) break;
+      continue;
+    }
     if (i === 0) out.firstFrameMs = +ms.toFixed(1);
     // After fallback, timings come from another delegate and must not share percentiles.
     if (out.fellBack) break;

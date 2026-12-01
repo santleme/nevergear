@@ -115,7 +115,7 @@ export class PoseWorkerSession {
     } else if (message.type === 'FALLBACK') {
       this.effectiveDelegate = message.to;
     } else if (message.type === 'ERROR') {
-      const error = new Error(message.message);
+      const error = new Error(`Pose worker failed: ${message.failure.code}`);
       if (message.stage === 'init') {
         if (message.fatal) this.settleReady(error);
         return;

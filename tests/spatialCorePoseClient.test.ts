@@ -15,7 +15,7 @@ class InitFailureWorker {
     if (message.type === 'INIT') {
       queueMicrotask(() => {
         this.onmessage?.({
-          data: { type: 'ERROR', stage: 'init', fatal: true, message: 'model load failed' },
+          data: { type: 'ERROR', stage: 'init', fatal: true, failure: { code: 'model-load-failed', httpStatus: 404 } },
         } as MessageEvent<WorkerReply>);
       });
     }
@@ -57,9 +57,14 @@ describe('spatial-core PoseClient initialization', () => {
     vi.stubGlobal('window', { setTimeout, clearTimeout });
     const client = new PoseClient({ wasmBaseUrl: '/wasm', modelUrl: '/pose.task' });
 
-    await expect(client.init(callbacks, 'CPU')).rejects.toThrow('model load failed');
+    await expect(client.init(callbacks, 'CPU')).rejects.toThrow('Pose provider initialization failed.');
     expect(client.isReady).toBe(false);
-    expect(callbacks.onStatus).toHaveBeenCalledWith('error', 'model load failed');
+    expect(callbacks.onStatus).toHaveBeenCalledWith('error', {
+      code: 'error',
+      provider: 'pose',
+      reason: 'model-load-failed',
+      httpStatus: 404,
+    });
   });
 
   it('rejects init when the worker does not become ready before the initialization timeout', async () => {
@@ -73,9 +78,13 @@ describe('spatial-core PoseClient initialization', () => {
     });
     const client = new PoseClient({ wasmBaseUrl: '/wasm', modelUrl: '/pose.task' });
 
-    await expect(client.init(callbacks, 'CPU')).rejects.toThrow(/excedeu 30 segundos/i);
+    await expect(client.init(callbacks, 'CPU')).rejects.toThrow('Pose initialization timed out.');
     expect(client.isReady).toBe(false);
-    expect(callbacks.onStatus).toHaveBeenCalledWith('error', expect.stringMatching(/excedeu 30 segundos/i));
+    expect(callbacks.onStatus).toHaveBeenCalledWith('error', {
+      code: 'error',
+      provider: 'pose',
+      reason: 'initialization-timeout',
+    });
   });
 
   it('rejects an in-progress init and terminates the worker immediately when disposed without waiting for DISPOSE delivery', async () => {
@@ -104,7 +113,7 @@ describe('spatial-core PoseClient initialization', () => {
 
     client.dispose();
 
-    await expect(initialization).rejects.toThrow(/disposed before initialization/i);
+    await expect(initialization).rejects.toThrow('Pose client initialization was cancelled.');
     expect(terminated).toBe(true);
     expect(worker.onmessage).toBeNull();
     expect(worker.onerror).toBeNull();
@@ -131,7 +140,7 @@ describe('spatial-core PoseClient initialization', () => {
       'CPU',
     );
 
-    await expect(initialization).rejects.toThrow(/disposed before initialization/i);
+    await expect(initialization).rejects.toThrow('Pose client initialization was cancelled.');
     expect(UnconstructedWorker.instance).toBeUndefined();
   });
 });

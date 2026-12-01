@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { Delegate, Hand, PoseSnapshot, SportActionEvent } from './cv/protocol';
+import type { Delegate, Hand, PoseSnapshot, ProviderStatusDetail, SportActionEvent } from './cv/protocol';
 import { HandClient } from './cv/handClient';
 import { PoseClient, type PoseClientCallbacks } from './cv/poseClient';
 import { BoxingTraceRecorder } from './cv/diagnostics/boxingTrace';
@@ -90,7 +90,9 @@ export default function ArenaApp({ exit }: { exit?: ReactNode }) {
   const [ironResults, setIronResults] = useState<IronManResult[] | null>(null);
   const [goal, setGoal] = useState<Goal>(100);
   const [cameraOn, setCameraOn] = useState(false);
-  const [cameraStatus, setCameraStatus] = useState('Permissão da câmera ainda não solicitada');
+  const [cameraStatus, setCameraStatus] = useState<string | ProviderStatusDetail>(
+    'Permissão da câmera ainda não solicitada',
+  );
   const [tracking, setTracking] = useState('SEM POSE');
   const [muted, setMuted] = useState(readMutedPreference);
   // Hand samples stay out of React state, so the camera rate never re-renders App.
@@ -421,10 +423,10 @@ export default function ArenaApp({ exit }: { exit?: ReactNode }) {
   );
 
   const failVisionActivation = useCallback(
-    (attempt: number, activation: number, mode: VisionMode, error: unknown, fallback: string) => {
+    (attempt: number, activation: number, mode: VisionMode) => {
       if (!isCurrentVisionActivation(attempt, activation, mode)) return;
       stopCameraAfterFailure();
-      setCameraStatus(error instanceof Error ? error.message : fallback);
+      setCameraStatus({ code: 'error', provider: mode, reason: 'provider-initialization-failed' });
     },
     [isCurrentVisionActivation, stopCameraAfterFailure],
   );
@@ -552,8 +554,8 @@ export default function ArenaApp({ exit }: { exit?: ReactNode }) {
             rotationOrientation: state.rotationOrientation,
           });
         },
-        (error) => {
-          if (!stale()) setCameraStatus(error.message);
+        () => {
+          if (!stale()) setCameraStatus({ code: 'error', provider: 'hand', reason: 'capture-failed' });
         },
       );
     },
@@ -619,12 +621,12 @@ export default function ArenaApp({ exit }: { exit?: ReactNode }) {
     captureStartedRef.current = { cameraAttempt: attempt, visionActivation: activation };
 
     if (next === 'hand') {
-      void startHandCapture(video, attempt, activation).catch((error: unknown) => {
-        failVisionActivation(attempt, activation, 'hand', error, 'Não foi possível iniciar o modo de mão.');
+      void startHandCapture(video, attempt, activation).catch(() => {
+        failVisionActivation(attempt, activation, 'hand');
       });
     } else {
-      void startPoseCapture(video, attempt, activation).catch((error: unknown) => {
-        failVisionActivation(attempt, activation, 'pose', error, 'Não foi possível iniciar o modo de pose.');
+      void startPoseCapture(video, attempt, activation).catch(() => {
+        failVisionActivation(attempt, activation, 'pose');
       });
     }
   }, [screen, cameraOn, activateVisionMode, failVisionActivation, startHandCapture, startPoseCapture, handStore]);
@@ -665,8 +667,8 @@ export default function ArenaApp({ exit }: { exit?: ReactNode }) {
           },
         });
       }
-      void visionReady.catch((error: unknown) => {
-        failVisionActivation(attempt, activation, desiredMode, error, 'Não foi possível iniciar a visão.');
+      void visionReady.catch(() => {
+        failVisionActivation(attempt, activation, desiredMode);
       });
 
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -701,7 +703,7 @@ export default function ArenaApp({ exit }: { exit?: ReactNode }) {
       await waitForFirstFrame(video, CAMERA_FIRST_FRAME_TIMEOUT_MS);
       if (stale()) return;
       setCameraOn(true);
-    } catch (error) {
+    } catch (error: unknown) {
       if (stale()) return;
       stopCamera();
       setCameraStatus(error instanceof Error ? error.message : 'Não foi possível iniciar a câmera.');

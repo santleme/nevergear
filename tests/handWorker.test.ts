@@ -7,6 +7,7 @@ const mediaPipe = vi.hoisted(() => ({
   /** Simulated GPU inference cost on the stubbed clock. */
   gpuCostMs: 0,
   cpuFails: false,
+  cpuInferenceFails: false,
   clockMs: 0,
 }));
 
@@ -24,6 +25,7 @@ vi.mock('@mediapipe/tasks-vision', () => ({
         detectForVideo: (_image: unknown, timestampMs: number) => {
           mediaPipe.timestamps.push({ delegate, timestampMs });
           if (delegate === 'GPU') mediaPipe.clockMs += mediaPipe.gpuCostMs;
+          if (delegate === 'CPU' && mediaPipe.cpuInferenceFails) throw new Error('CPU inference failed.');
           return { landmarks: [], worldLandmarks: [], handedness: [] };
         },
       };
@@ -43,7 +45,14 @@ describe('hand worker', () => {
 
   beforeEach(async () => {
     vi.resetModules();
-    Object.assign(mediaPipe, { timestamps: [], options: [], gpuCostMs: 0, cpuFails: false, clockMs: 0 });
+    Object.assign(mediaPipe, {
+      timestamps: [],
+      options: [],
+      gpuCostMs: 0,
+      cpuFails: false,
+      cpuInferenceFails: false,
+      clockMs: 0,
+    });
     replies.length = 0;
     const scope = {
       onmessage: null as ((event: { data: HandWorkerRequest }) => Promise<void>) | null,
@@ -117,5 +126,47 @@ describe('hand worker', () => {
 
     expect(replies.filter((reply) => reply.type === 'HAND')).toHaveLength(4);
     expect(replies.at(-1)).toMatchObject({ type: 'ERROR', fatal: true, requestId: 5 });
+  });
+
+  it('reports a CPU inference failure without describing it as a GPU fallback failure', async () => {
+    mediaPipe.cpuInferenceFails = true;
+    await send({ type: 'INIT', delegate: 'CPU', wasmBaseUrl: '/wasm', modelUrl: '/hand.task' });
+    const result = frame(1);
+    await result.done;
+
+    expect(replies.at(-1)).toMatchObject({
+      type: 'ERROR',
+      stage: 'detect',
+      fatal: true,
+      requestId: 1,
+      failure: { code: 'inference-failed' },
+    });
+    expect(replies.some((reply) => reply.type === 'FALLBACK')).toBe(false);
+    expect(result.bitmap.close).toHaveBeenCalledOnce();
+  });
+
+  it('preserves the CPU model HTTP status when a latency fallback fails', async () => {
+    let modelRequests = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        modelRequests += 1;
+        return modelRequests === 1
+          ? { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(1) }
+          : { ok: false, status: 503, arrayBuffer: async () => new ArrayBuffer(0) };
+      }),
+    );
+    mediaPipe.gpuCostMs = 120;
+    await init();
+    for (let requestId = 1; requestId <= 5; requestId++) await frame(requestId).done;
+
+    expect(replies.at(-1)).toMatchObject({
+      type: 'ERROR',
+      stage: 'detect',
+      fatal: true,
+      requestId: 5,
+      failure: { code: 'fallback-failed', httpStatus: 503 },
+    });
+    expect(modelRequests).toBe(2);
   });
 });

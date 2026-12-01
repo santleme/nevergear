@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Point3, WorkerReply, WorkerRequest } from '../src/cv/protocol';
+import type { Point3, ProviderStatusDetail, WorkerReply, WorkerRequest } from '../src/cv/protocol';
 import { PoseClient } from '../src/cv/poseClient';
 
 class FakeWorker {
@@ -84,8 +84,8 @@ describe('PoseClient capture sessions', () => {
     vi.stubGlobal('createImageBitmap', createImageBitmapMock);
 
     const client = new PoseClient();
-    const onStatus = vi.fn((_status: string, detail: string) => {
-      if (detail.endsWith('capturando')) client.pauseCapture();
+    const onStatus = vi.fn((_status: string, detail: ProviderStatusDetail) => {
+      if (detail.code === 'capturing') client.pauseCapture();
     });
     await client.init({ onPose: vi.fn(), onStatus });
     const worker = FakeWorker.instance!;
@@ -149,10 +149,15 @@ describe('PoseClient capture sessions', () => {
       fatal: true,
       requestId: frame.requestId,
       captureEpoch: frame.captureEpoch,
-      message: 'CPU fallback failed after the pose result.',
+      failure: { code: 'fallback-failed', httpStatus: 503 },
     });
 
-    expect(onStatus).toHaveBeenCalledWith('error', 'CPU fallback failed after the pose result.');
+    expect(onStatus).toHaveBeenCalledWith('error', {
+      code: 'error',
+      provider: 'pose',
+      reason: 'fallback-failed',
+      httpStatus: 503,
+    });
     expect(client.isReady).toBe(false);
     expect(worker.terminated).toBe(true);
   });
@@ -274,8 +279,12 @@ describe('PoseClient capture sessions', () => {
     });
     expect(callbacks.onPose).toHaveBeenCalledOnce();
 
-    worker.reply({ type: 'ERROR', stage: 'detect', fatal: true, ...request, message: 'CPU initialization failed' });
-    expect(callbacks.onStatus).toHaveBeenLastCalledWith('error', 'CPU initialization failed');
+    worker.reply({ type: 'ERROR', stage: 'detect', fatal: true, ...request, failure: { code: 'fallback-failed' } });
+    expect(callbacks.onStatus).toHaveBeenLastCalledWith('error', {
+      code: 'error',
+      provider: 'pose',
+      reason: 'fallback-failed',
+    });
     expect(client.isReady).toBe(false);
   });
 
@@ -315,7 +324,7 @@ describe('PoseClient capture sessions', () => {
       fatal: false,
       requestId: oldFrame.requestId,
       captureEpoch: oldFrame.captureEpoch,
-      message: 'GPU falhou; próxima captura será processada em CPU.',
+      failure: { code: 'frame-dropped' },
     });
     await flushCapture();
     expect(onStatus).not.toHaveBeenCalled();
@@ -332,7 +341,7 @@ describe('PoseClient capture sessions', () => {
       fatal: false,
       requestId: newFrame.requestId + 1,
       captureEpoch: newFrame.captureEpoch,
-      message: 'Erro de outro quadro.',
+      failure: { code: 'inference-failed' },
     });
     video.fireFrame(25);
     await flushCapture();
@@ -345,10 +354,14 @@ describe('PoseClient capture sessions', () => {
       fatal: false,
       requestId: newFrame.requestId,
       captureEpoch: newFrame.captureEpoch,
-      message: 'GPU falhou; próxima captura será processada em CPU.',
+      failure: { code: 'frame-dropped' },
     });
     await flushCapture();
-    expect(onStatus).toHaveBeenCalledWith('fallback', 'GPU falhou; próxima captura será processada em CPU.');
+    expect(onStatus).toHaveBeenCalledWith('fallback', {
+      code: 'frame-dropped',
+      provider: 'pose',
+      reason: 'delegate-transition',
+    });
     video.fireFrame(30);
     await flushCapture();
     expect(worker.sent.filter((message) => message.type === 'FRAME')).toHaveLength(3);
@@ -443,7 +456,7 @@ describe('PoseClient capture sessions', () => {
     video.fireFrame(10);
     await flushCapture();
 
-    expect(onStatus).toHaveBeenCalledWith('error', 'bitmap copy failed');
+    expect(onStatus).toHaveBeenCalledWith('error', { code: 'error', provider: 'pose', reason: 'capture-failed' });
     video.fireFrame(20);
     await flushCapture();
     expect(worker.sent.filter((message) => message.type === 'FRAME')).toHaveLength(1);
