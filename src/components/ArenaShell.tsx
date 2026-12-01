@@ -12,14 +12,6 @@ export default function ArenaShell() {
   const leaveTimer = useRef(0);
   useEffect(() => () => window.clearTimeout(leaveTimer.current), []);
 
-  useEffect(() => {
-    const siteTitle = document.title;
-    document.title = 'Nevergear Sports — Arena';
-    return () => {
-      document.title = siteTitle;
-    };
-  }, []);
-
   // Leaving reverses arrival: the arena flashes white while the site returns from far away to its normal size.
   const leave = (event: React.MouseEvent) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, useEffect } from 'react';
+import { act, StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -26,20 +26,19 @@ function LanguageSelection({ lang }: { lang: Lang }) {
   return null;
 }
 
-async function renderRoute(path: string, lang?: Lang): Promise<RenderedRoute> {
+async function renderRoute(path: string, lang?: Lang, strict = false): Promise<RenderedRoute> {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
-  await act(async () =>
-    root.render(
-      <MemoryRouter initialEntries={[path]}>
-        <LangProvider>
-          {lang && <LanguageSelection lang={lang} />}
-          <App />
-        </LangProvider>
-      </MemoryRouter>,
-    ),
+  const app = (
+    <MemoryRouter initialEntries={[path]}>
+      <LangProvider>
+        {lang && <LanguageSelection lang={lang} />}
+        <App />
+      </LangProvider>
+    </MemoryRouter>
   );
+  await act(async () => root.render(strict ? <StrictMode>{app}</StrictMode> : app));
   // Lazy routes and the lazy arena resolve through real dynamic imports.
   await act(async () => {
     await vi.dynamicImportSettled();
@@ -89,6 +88,16 @@ describe('site routes', () => {
     }
   });
 
+  it('sets the correct title for a valid trailing-slash route', async () => {
+    const { container, unmount } = await renderRoute('/vision/', 'en');
+    try {
+      expect(container.querySelector('main.vision-page')).not.toBeNull();
+      expect(document.title).toBe('How Nevergear reads movement — Nevergear');
+    } finally {
+      await unmount();
+    }
+  });
+
   it('updates the document title after client navigation in the selected language', async () => {
     const { container, unmount } = await renderRoute('/papers', 'pt');
     try {
@@ -103,7 +112,7 @@ describe('site routes', () => {
   });
 
   it('localizes the arena document title in Portuguese', async () => {
-    const { unmount } = await renderRoute('/app', 'pt');
+    const { unmount } = await renderRoute('/app', 'pt', true);
     try {
       expect(document.title).toBe('Arena esportiva Nevergear — Arena');
     } finally {

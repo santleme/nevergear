@@ -57,22 +57,23 @@ export default function App() {
     document.body.classList.toggle('home-scroll', location.pathname === '/');
   }, [location.pathname]);
 
-  const articleNumber = location.pathname.match(/^\/papers\/(\d{1,2})\/?$/)?.[1]?.padStart(2, '0');
+  const routePath = location.pathname.replace(/\/+$/, '') || '/';
+  const articleNumber = routePath.match(/^\/papers\/(\d{1,2})$/)?.[1]?.padStart(2, '0');
   const article = drafts.find((draft) => draft.n === articleNumber);
   const routeTitle = article
     ? `${tr(article.title, article.en.title)} — Nevergear`
-    : location.pathname === '/vision'
+    : routePath === '/vision'
       ? tr('Como o Nevergear lê movimento — Nevergear', 'How Nevergear reads movement — Nevergear')
-      : location.pathname === '/papers'
+      : routePath === '/papers'
         ? tr('Biblioteca de pesquisa — Nevergear', 'Research library — Nevergear')
-        : location.pathname === '/product'
+        : routePath === '/product'
           ? tr(
               'Arena esportiva Nevergear — Esportes controlados pelo corpo',
               'Nevergear Sports Arena — Body-Controlled Sports',
             )
-          : location.pathname === '/app'
+          : routePath === '/app'
             ? tr('Arena esportiva Nevergear — Arena', 'Nevergear Sports — Arena')
-            : location.pathname === '/'
+            : routePath === '/'
               ? tr('Nevergear — Arena de esportes controlados pelo corpo', 'Nevergear — Body-Controlled Sports Arena')
               : tr('Página não encontrada — Nevergear', 'Page not found — Nevergear');
 
