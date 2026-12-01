@@ -46,4 +46,6 @@ it('rewrites every shareable route to its generated metadata page and redirects 
       permanent: true,
     });
   }
+
+  expect(config.routes).toContainEqual({ src: '/__routes/(.*)', status: 404 });
 });

@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
-import { act } from 'react';
+import { act, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import App from '../src/app/App';
-import { LangProvider } from '../src/i18n';
+import { LangProvider, useLang, type Lang } from '../src/i18n';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -20,7 +20,13 @@ interface RenderedRoute {
   unmount: () => Promise<void>;
 }
 
-async function renderRoute(path: string): Promise<RenderedRoute> {
+function LanguageSelection({ lang }: { lang: Lang }) {
+  const { setLang } = useLang();
+  useEffect(() => setLang(lang), [lang, setLang]);
+  return null;
+}
+
+async function renderRoute(path: string, lang?: Lang): Promise<RenderedRoute> {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -28,6 +34,7 @@ async function renderRoute(path: string): Promise<RenderedRoute> {
     root.render(
       <MemoryRouter initialEntries={[path]}>
         <LangProvider>
+          {lang && <LanguageSelection lang={lang} />}
           <App />
         </LangProvider>
       </MemoryRouter>,
@@ -77,6 +84,28 @@ describe('site routes', () => {
     try {
       expect(container.querySelector('main.not-found')).not.toBeNull();
       expect(container.querySelector('main.home-stage')).toBeNull();
+    } finally {
+      await unmount();
+    }
+  });
+
+  it('updates the document title after client navigation in the selected language', async () => {
+    const { container, unmount } = await renderRoute('/papers', 'pt');
+    try {
+      expect(document.title).toBe('Biblioteca de pesquisa — Nevergear');
+      const visionLink = container.querySelector<HTMLAnchorElement>('a[href="/vision"]');
+      expect(visionLink).not.toBeNull();
+      await act(async () => visionLink?.click());
+      expect(document.title).toBe('Como o Nevergear lê movimento — Nevergear');
+    } finally {
+      await unmount();
+    }
+  });
+
+  it('localizes the arena document title in Portuguese', async () => {
+    const { unmount } = await renderRoute('/app', 'pt');
+    try {
+      expect(document.title).toBe('Arena esportiva Nevergear — Arena');
     } finally {
       await unmount();
     }

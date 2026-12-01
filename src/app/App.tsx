@@ -12,6 +12,7 @@ import {
 import { domAnimation, LazyMotion, m } from 'motion/react';
 import { Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { afterArrival } from '../lib/arrival';
+import { drafts } from '../data/papers';
 import DrawTip from '../components/DrawTip';
 import Intro from '../components/Intro';
 import LocalErrorBoundary from '../components/LocalErrorBoundary';
@@ -33,6 +34,7 @@ const MINIMAL_FOOTER_ROUTES = /^\/(vision|papers)\/?$/;
 
 export default function App() {
   const location = useLocation();
+  const { tr } = useLang();
   const [productRefresh, setProductRefresh] = useState(0);
   const [articleLoadAttempt, setArticleLoadAttempt] = useState(0);
   const [routeLoadAttempt, setRouteLoadAttempt] = useState(0);
@@ -54,6 +56,29 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'instant' });
     document.body.classList.toggle('home-scroll', location.pathname === '/');
   }, [location.pathname]);
+
+  const articleNumber = location.pathname.match(/^\/papers\/(\d{1,2})\/?$/)?.[1]?.padStart(2, '0');
+  const article = drafts.find((draft) => draft.n === articleNumber);
+  const routeTitle = article
+    ? `${tr(article.title, article.en.title)} — Nevergear`
+    : location.pathname === '/vision'
+      ? tr('Como o Nevergear lê movimento — Nevergear', 'How Nevergear reads movement — Nevergear')
+      : location.pathname === '/papers'
+        ? tr('Biblioteca de pesquisa — Nevergear', 'Research library — Nevergear')
+        : location.pathname === '/product'
+          ? tr(
+              'Arena esportiva Nevergear — Esportes controlados pelo corpo',
+              'Nevergear Sports Arena — Body-Controlled Sports',
+            )
+          : location.pathname === '/app'
+            ? tr('Arena esportiva Nevergear — Arena', 'Nevergear Sports — Arena')
+            : location.pathname === '/'
+              ? tr('Nevergear — Arena de esportes controlados pelo corpo', 'Nevergear — Body-Controlled Sports Arena')
+              : tr('Página não encontrada — Nevergear', 'Page not found — Nevergear');
+
+  useEffect(() => {
+    document.title = routeTitle;
+  }, [routeTitle]);
 
   const inArena = /^\/app\/?$/.test(location.pathname); // The arena route is /app.
   // Play the intro on each page load, but not during internal navigation or inside the arena.

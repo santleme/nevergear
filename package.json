@@ -26,7 +26,8 @@
     "lint": "biome lint --error-on-warnings .",
     "format": "biome format --write .",
     "format:check": "biome format .",
-    "check:articles": "node scripts/check-articles.mjs"
+    "check:articles": "node scripts/check-articles.mjs",
+    "check:routes": "node scripts/check-route-html.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "1.2.3",

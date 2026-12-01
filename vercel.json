@@ -67,5 +67,11 @@
       "source": "/papers/05",
       "destination": "/__routes/papers-05.html"
     }
+  ],
+  "routes": [
+    {
+      "src": "/__routes/(.*)",
+      "status": 404
+    }
   ]
 }
