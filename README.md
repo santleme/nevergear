@@ -68,7 +68,7 @@ npm run build   # type-check and create the static production build
 
 Camera access works on `localhost` in development. In production, browsers require HTTPS before they will grant camera access.
 
-The development and preview servers bind to `localhost` by default. To make one available on your local network, opt in with `npm run dev -- --host 0.0.0.0` or `npm run preview -- --host 0.0.0.0`. For a tunnel or reverse proxy with a custom hostname, add that exact hostname to `server.allowedHosts` in `vite.config.ts`; do not set `allowedHosts: true`.
+The development and preview servers bind to `localhost` by default. To make one available on your local network, opt in with `npm run dev -- --host 0.0.0.0` or `npm run preview -- --host 0.0.0.0`. A LAN IP served over HTTP is not a secure context, so another device cannot use the camera from that address; use an HTTPS tunnel for remote camera testing. For a tunnel or reverse proxy with a custom hostname, add that exact hostname to `server.allowedHosts` in `vite.config.ts`; do not set `allowedHosts: true`.
 
 ## Deployment
 
