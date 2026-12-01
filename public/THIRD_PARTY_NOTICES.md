@@ -6,16 +6,14 @@ These notices cover the third-party software and assets used by the deployed sta
 
 `@mediapipe/tasks-vision@1.2.3` is distributed by Google under the Apache License 2.0. The app bundles the following official models. Local filenames include the first eight characters of each SHA-256 digest recorded in `public/mediapipe/models/SHA256SUMS`.
 
-| Model | Bundled file | Upstream source |
-| --- | --- | --- |
-| Pose Landmarker Lite | `pose_landmarker_lite.59929e1d.task` | [Google model](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) |
-| Pose Landmarker Full | `pose_landmarker_full.5134a3aa.task` | [Google model](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task) |
-| Hand Landmarker | `hand_landmarker.fbc2a300.task` | [Google model](https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task) |
-| Face Landmarker | `face_landmarker.64184e22.task` | [Google model](https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task) |
+| Model | Bundled file | Upstream source | License evidence |
+| --- | --- | --- | --- |
+| Pose Landmarker Lite | `pose_landmarker_lite.59929e1d.task` | [Google model](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) | Google [BlazePose GHUM 3D model card](https://storage.googleapis.com/mediapipe-assets/Model%20Card%20BlazePose%20GHUM%203D.pdf) covers Lite, Full, and Heavy; it states Apache 2.0. |
+| Pose Landmarker Full | `pose_landmarker_full.5134a3aa.task` | [Google model](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task) | Google [BlazePose GHUM 3D model card](https://storage.googleapis.com/mediapipe-assets/Model%20Card%20BlazePose%20GHUM%203D.pdf) states Apache 2.0; a MediaPipe maintainer also confirmed this exact model bundle in [issue #6306](https://github.com/google-ai-edge/mediapipe/issues/6306). |
+| Hand Landmarker | `hand_landmarker.fbc2a300.task` | [Google model](https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task) | Google's [MediaPipe Hands model card](https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Hand%20Tracking%20%28Lite_Full%29%20with%20Fairness%20Oct%202021.pdf) states Apache 2.0 for the Lite and Full hand-tracking models. |
+| Face Landmarker | `face_landmarker.64184e22.task` | [Google model](https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task) | A MediaPipe contributor confirmed Apache 2.0 for the underlying models in response to a question about this exact bundle in [mediapipe-samples issue #407](https://github.com/google-ai-edge/mediapipe-samples/issues/407). |
 
 The optional Mii photo suggestion uses the Face Landmarker model only when a visitor uploads a photo or uses the webcam. The image is processed on the device and is not uploaded.
-
-The model files are distributed under Apache 2.0 as confirmed by the MediaPipe maintainers in [google-ai-edge/mediapipe issue #6306](https://github.com/google-ai-edge/mediapipe/issues/6306).
 
 MediaPipe Tasks process camera frames on the device. The upstream [privacy notice](https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/tasks/web/vision/README.md#privacy-notice) says the API may send performance and utilization metrics to Google.
 
