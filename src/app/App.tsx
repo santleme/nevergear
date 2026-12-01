@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { domAnimation, LazyMotion, m } from 'motion/react';
-import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { afterArrival } from '../lib/arrival';
 import DrawTip from '../components/DrawTip';
 import Intro from '../components/Intro';
@@ -19,6 +19,7 @@ import SiteFooter from '../components/SiteFooter';
 import ScrollbarControl from '../components/ScrollbarControl';
 import SiteHeader from '../components/SiteHeader';
 import HomePage from '../pages/HomePage';
+import NotFoundPage from '../pages/NotFoundPage';
 import ArenaShell from '../components/ArenaShell';
 import { SiteHandProvider, useSiteHand } from './SiteHandContext';
 import { useLang } from '../i18n';
@@ -112,7 +113,7 @@ export default function App() {
                 />
                 <Route path="/product" element={<ProductPage key={productRefresh} />} />
                 <Route path="/app" element={<ArenaShell />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
+                <Route path="*" element={<NotFoundPage />} />
               </Routes>
               {/* One footer for the site's top-level pages (compact on vision and papers); inside Suspense so it never shows above a loading page. */}
               {FOOTER_ROUTES.test(location.pathname) && (

@@ -72,10 +72,11 @@ describe('site routes', () => {
     }
   });
 
-  it('redirects an unknown route to home', async () => {
+  it('renders a not-found page for an unknown route', async () => {
     const { container, unmount } = await renderRoute('/no-such-route');
     try {
-      expect(container.querySelector('main.home-stage')).not.toBeNull();
+      expect(container.querySelector('main.not-found')).not.toBeNull();
+      expect(container.querySelector('main.home-stage')).toBeNull();
     } finally {
       await unmount();
     }

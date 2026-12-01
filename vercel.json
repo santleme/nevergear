@@ -2,6 +2,7 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "trailingSlash": false,
   "headers": [
     {
       "source": "/mediapipe/(.*)",
@@ -24,7 +25,39 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!mediapipe/|assets/|images/|gameplay/).*)",
+      "source": "/vision",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/papers",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/product",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/app",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/papers/01",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/papers/02",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/papers/03",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/papers/04",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/papers/05",
       "destination": "/index.html"
     }
   ]
