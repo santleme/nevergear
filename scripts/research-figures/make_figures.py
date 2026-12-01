@@ -526,8 +526,8 @@ def main() -> None:
         return r
 
     k.tr = checked
-    en_dir = Path(__file__).resolve().parents[2] / "docs/research/figures/en"
-    en_dir.mkdir(exist_ok=True)
+    en_dir = Path(__file__).resolve().parents[2] / "src/data/articles-en/figures"
+    en_dir.mkdir(parents=True, exist_ok=True)
     for name, fn in FIGURES.items():
         (en_dir / name).write_text(fn(), encoding="utf-8")
     k.tr = orig_tr
