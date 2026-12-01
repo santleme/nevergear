@@ -2,6 +2,7 @@
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision';
 import { shouldFallbackForLatency } from './delegateProbe';
 import type { Delegate, Point3, WorkerReply, WorkerRequest } from './poseProtocol';
+import type { GpuFallbackReason, WorkerFailure } from './providerStatus';
 
 let landmarker: PoseLandmarker | undefined;
 let wasmBaseUrl = '';
@@ -36,6 +37,17 @@ const WARMUP_SIZE = 64;
 const FALLBACK_INIT_TIMEOUT_MS = 30_000;
 
 class WorkerAbortedError extends Error {}
+
+class ModelLoadError extends Error {
+  constructor(readonly httpStatus: number) {
+    super('Model request failed');
+  }
+}
+
+function failureFor(error: unknown): WorkerFailure {
+  if (error instanceof ModelLoadError) return { code: 'model-load-failed', httpStatus: error.httpStatus };
+  return { code: 'provider-initialization-failed' };
+}
 
 /**
  * First settlement wins. The loser keeps running with these handlers attached — so a late
@@ -87,7 +99,7 @@ async function createTask(nextDelegate: Delegate, epoch: number): Promise<void> 
   const activeModelUrl = nextDelegate === 'CPU' && cpuModelUrl ? cpuModelUrl : modelUrl;
   const response = await fetch(activeModelUrl);
   ensureActive(epoch);
-  if (!response.ok) throw new Error(`Pose model request failed (${response.status})`);
+  if (!response.ok) throw new ModelLoadError(response.status);
   const modelBytes = new Uint8Array(await response.arrayBuffer());
   ensureActive(epoch);
   const created = await PoseLandmarker.createFromOptions(vision, {
@@ -131,11 +143,12 @@ function warmUp(): void {
 }
 
 async function fallback(
-  reason: string,
+  reason: GpuFallbackReason,
   epoch: number,
-): Promise<{ ok: true } | { ok: false; message: string; aborted?: boolean }> {
-  if (disposed || epoch !== initEpoch) return { ok: false, message: reason, aborted: true };
-  if (delegate !== 'GPU' || attemptedFallback) return { ok: false, message: reason };
+  medianMs?: number,
+): Promise<{ ok: true } | { ok: false; failure: WorkerFailure; aborted?: boolean }> {
+  if (disposed || epoch !== initEpoch) return { ok: false, failure: { code: 'fallback-failed' }, aborted: true };
+  if (delegate !== 'GPU' || attemptedFallback) return { ok: false, failure: { code: 'fallback-failed' } };
   attemptedFallback = true;
   transitioningDelegate = true;
   closeLandmarker();
@@ -144,18 +157,23 @@ async function fallback(
     // produce a terminal reply for the frame that triggered the fallback. The loser keeps running,
     // but the fatal reply disposes the worker session, whose epoch bump aborts it at its next
     // suspension point (closing a late-created task instead of adopting it).
-    await withTimeout(createTask('CPU', epoch), FALLBACK_INIT_TIMEOUT_MS, 'reinicialização em CPU excedeu 30 segundos');
+    await withTimeout(createTask('CPU', epoch), FALLBACK_INIT_TIMEOUT_MS, 'cpu fallback initialization timed out');
     warmUp();
     ensureActive(epoch);
-    self.postMessage({ type: 'FALLBACK', from: 'GPU', to: 'CPU', reason } satisfies WorkerReply);
+    self.postMessage({
+      type: 'FALLBACK',
+      from: 'GPU',
+      to: 'CPU',
+      reason,
+      ...(medianMs === undefined ? {} : { medianMs }),
+    } satisfies WorkerReply);
     return { ok: true };
   } catch (error) {
     closeLandmarker();
     if (error instanceof WorkerAbortedError || disposed || epoch !== initEpoch) {
-      return { ok: false, message: reason, aborted: true };
+      return { ok: false, failure: { code: 'fallback-failed' }, aborted: true };
     }
-    const cpuReason = error instanceof Error ? error.message : String(error);
-    return { ok: false, message: `GPU falhou (${reason}); fallback CPU também falhou (${cpuReason}).` };
+    return { ok: false, failure: { code: 'fallback-failed' } };
   } finally {
     transitioningDelegate = false;
   }
@@ -179,11 +197,16 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
       } catch (error) {
         if (error instanceof WorkerAbortedError || disposed || epoch !== initEpoch) return;
         if (data.delegate !== 'GPU') throw error;
-        const reason = error instanceof Error ? error.message : String(error);
-        const fallbackResult = await fallback(reason, epoch);
+        const fallbackResult = await fallback('gpu-initialization-failed', epoch);
         if (!fallbackResult.ok) {
           if (fallbackResult.aborted) return;
-          throw new Error(fallbackResult.message);
+          self.postMessage({
+            type: 'ERROR',
+            stage: 'init',
+            fatal: true,
+            failure: fallbackResult.failure,
+          } satisfies WorkerReply);
+          return;
         }
       }
       if (disposed || epoch !== initEpoch) return;
@@ -194,7 +217,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
         type: 'ERROR',
         stage: 'init',
         fatal: true,
-        message: error instanceof Error ? error.message : String(error),
+        failure: failureFor(error),
       } satisfies WorkerReply);
     }
     return;
@@ -223,7 +246,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
             fatal: false,
             requestId,
             captureEpoch,
-            message: 'Reinicializando em CPU; frame descartado.',
+            failure: { code: 'frame-dropped' },
           } satisfies WorkerReply)
         : ({
             type: 'ERROR',
@@ -231,7 +254,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
             fatal: true,
             requestId,
             captureEpoch,
-            message: 'PoseLandmarker is not initialized',
+            failure: { code: 'provider-not-ready' },
           } satisfies WorkerReply),
     );
     return;
@@ -260,7 +283,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
     // BEFORE the POSE reply: one terminal reply per frame. The client releases its in-flight
     // slot on POSE, so a fatal ERROR posted after it is dropped as stale and the failure is
     // swallowed (it would only surface, misattributed, on the next frame).
-    let fallbackOutcome: { ok: true } | { ok: false; message: string; aborted?: boolean } | undefined;
+    let fallbackOutcome: { ok: true } | { ok: false; failure: WorkerFailure; aborted?: boolean } | undefined;
     if (delegate === 'GPU' && !latencyVerdictDone) {
       gpuInferenceTimes.push(inferenceMs);
       if (gpuInferenceTimes.length >= LATENCY_PROBE_FRAMES) {
@@ -268,7 +291,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
         if (shouldFallbackForLatency(gpuInferenceTimes)) {
           const sorted = [...gpuInferenceTimes.slice(1)].sort((a, b) => a - b);
           const median = Math.round(sorted[Math.floor(sorted.length / 2)]!);
-          fallbackOutcome = await fallback(`GPU lento (mediana ${median} ms/frame — provável GL de software)`, epoch);
+          fallbackOutcome = await fallback('gpu-slow', epoch, median);
         }
       }
     }
@@ -280,7 +303,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
         fatal: true,
         requestId,
         captureEpoch,
-        message: fallbackOutcome.message,
+        failure: fallbackOutcome.failure,
       } satisfies WorkerReply);
     } else {
       self.postMessage({
@@ -295,10 +318,20 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
         delegate: producingDelegate,
       } satisfies WorkerReply);
     }
-  } catch (error) {
+  } catch {
     if (disposed || epoch !== initEpoch) return;
-    const message = error instanceof Error ? error.message : String(error);
-    const fallbackResult = await fallback(message, epoch);
+    if (delegate !== 'GPU') {
+      self.postMessage({
+        type: 'ERROR',
+        stage: 'detect',
+        fatal: true,
+        requestId,
+        captureEpoch,
+        failure: { code: 'inference-failed' },
+      } satisfies WorkerReply);
+      return;
+    }
+    const fallbackResult = await fallback('gpu-inference-failed', epoch);
     if (disposed || epoch !== initEpoch || (!fallbackResult.ok && fallbackResult.aborted)) return;
     if (fallbackResult.ok) {
       self.postMessage({
@@ -307,7 +340,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
         fatal: false,
         requestId,
         captureEpoch,
-        message: 'GPU falhou; próxima captura será processada em CPU.',
+        failure: { code: 'frame-dropped' },
       } satisfies WorkerReply);
     } else {
       self.postMessage({
@@ -316,7 +349,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
         fatal: true,
         requestId,
         captureEpoch,
-        message: fallbackResult.message,
+        failure: fallbackResult.failure,
       } satisfies WorkerReply);
     }
   }

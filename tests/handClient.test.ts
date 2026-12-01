@@ -126,10 +126,10 @@ describe('HandClient worker boundary', () => {
       stage: 'detect',
       fatal: true,
       requestId: firstFrame.requestId,
-      message: 'CPU fallback failed after the hand result.',
+      failure: { code: 'fallback-failed' },
     });
 
-    expect(onStatus).toHaveBeenCalledWith('error', 'CPU fallback failed after the hand result.');
+    expect(onStatus).toHaveBeenCalledWith('error', { code: 'error', provider: 'hand', reason: 'fallback-failed' });
     expect(client.isReady).toBe(false);
     expect(worker.terminated).toBe(true);
     await expect(secondPending).resolves.toBeUndefined();
@@ -152,7 +152,7 @@ describe('HandClient worker boundary', () => {
       },
     });
 
-    await expect(initialization).rejects.toThrow(/descartado durante a inicialização/i);
+    await expect(initialization).rejects.toThrow('Hand initialization was cancelled.');
     expect(UnconstructedWorker.instance).toBeUndefined();
   });
 });

@@ -152,7 +152,7 @@ describe('HandClient capture loop', () => {
 
     const client = makeClient();
     await client.init({ onStatus: vi.fn() }, 'GPU');
-    FakeWorker.instance!.reply({ type: 'FALLBACK', from: 'GPU', to: 'CPU', reason: 'slow' });
+    FakeWorker.instance!.reply({ type: 'FALLBACK', from: 'GPU', to: 'CPU', reason: 'gpu-slow', medianMs: 90 });
     const video = makeVideo();
     client.beginCapture(video, vi.fn());
     video.fireFrame(10);

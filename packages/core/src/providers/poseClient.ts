@@ -1,9 +1,17 @@
 import type { Delegate, PoseSnapshot, WorkerReply, WorkerRequest } from './poseProtocol';
+import type { PerceptionProvider, ProviderStatusDetail, WorkerFailure } from './providerStatus';
 import { VideoFramePump } from './videoFramePump';
 
 export interface PoseClientCallbacks {
   onPose(snapshot: PoseSnapshot): void;
-  onStatus(status: 'loading' | 'ready' | 'fallback' | 'error', detail: string): void;
+  onStatus(status: 'loading' | 'ready' | 'fallback' | 'error', detail: ProviderStatusDetail): void;
+}
+
+function statusForFailure(provider: PerceptionProvider, failure: WorkerFailure): ProviderStatusDetail {
+  if (failure.code === 'frame-dropped') return { code: 'frame-dropped', provider, reason: 'delegate-transition' };
+  if (failure.code === 'model-load-failed')
+    return { code: 'error', provider, reason: failure.code, httpStatus: failure.httpStatus };
+  return { code: 'error', provider, reason: failure.code };
 }
 
 export interface PoseClientAssets {
@@ -55,16 +63,18 @@ export class PoseClient {
 
   beginCapture(video: HTMLVideoElement, callbacks: PoseClientCallbacks): void {
     this.callbacks = callbacks;
-    if (!this.worker || !this.ready || this.capturing) return;
+    const delegate = this.activeDelegate;
+    if (!this.worker || !this.ready || !delegate || this.capturing) return;
     this.captureEpoch += 1;
     const captureEpoch = this.captureEpoch;
     this.capturing = true;
-    this.callbacks?.onStatus('ready', `MediaPipe pronto · ${this.activeDelegate} · capturando`);
+    this.callbacks?.onStatus('ready', { code: 'capturing', provider: 'pose', delegate });
     if (!this.capturing || captureEpoch !== this.captureEpoch || !this.worker || !this.ready) return;
     this.capturePump.start(video, {
       onFrame: (timestampMs) => this.capture(video, timestampMs),
-      onError: (error) => {
-        if (this.capturing) this.callbacks?.onStatus('error', error.message);
+      onError: () => {
+        if (this.capturing)
+          this.callbacks?.onStatus('error', { code: 'error', provider: 'pose', reason: 'capture-failed' });
       },
     });
   }
@@ -85,7 +95,7 @@ export class PoseClient {
     this.inFlight = undefined;
     pendingFrame?.resolve();
     this.initPromise = undefined;
-    this.completeInitialization(new Error('PoseClient was disposed before initialization completed.'));
+    this.completeInitialization(new Error('Pose client initialization was cancelled.'));
     this.callbacks = undefined;
     if (worker) {
       worker.onmessage = null;
@@ -101,9 +111,9 @@ export class PoseClient {
 
   private async spawn(preferred: Delegate): Promise<void> {
     const initializationEpoch = this.initializationEpoch;
-    this.callbacks?.onStatus('loading', 'Carregando MediaPipe e modelo local…');
+    this.callbacks?.onStatus('loading', { code: 'loading', provider: 'pose' });
     if (initializationEpoch !== this.initializationEpoch) {
-      throw new Error('PoseClient was disposed before initialization completed.');
+      throw new Error('Pose client initialization was cancelled.');
     }
     const worker = new Worker(new URL('./pose.worker.ts', import.meta.url), { type: 'module' });
     this.worker = worker;
@@ -118,10 +128,15 @@ export class PoseClient {
         this.ready = true;
         this.activeDelegate = message.delegate;
         this.completeInitialization();
-        this.callbacks?.onStatus('ready', `MediaPipe pronto · ${message.delegate}`);
+        this.callbacks?.onStatus('ready', { code: 'ready', provider: 'pose', delegate: message.delegate });
       } else if (message.type === 'FALLBACK') {
         this.activeDelegate = message.to;
-        this.callbacks?.onStatus('fallback', 'GPU indisponível; usando CPU.');
+        this.callbacks?.onStatus('fallback', {
+          code: 'fallback',
+          provider: 'pose',
+          reason: message.reason,
+          ...(message.medianMs === undefined ? {} : { medianMs: message.medianMs }),
+        });
       } else if (message.type === 'ERROR') {
         // A fatal error belongs to the current worker, even after its frame was acknowledged.
         if (message.stage === 'detect' && !message.fatal) {
@@ -132,11 +147,11 @@ export class PoseClient {
         }
         if (message.fatal) {
           const callbacks = this.callbacks;
-          this.completeInitialization(new Error(message.message));
+          this.completeInitialization(new Error('Pose provider initialization failed.'));
           this.dispose();
-          callbacks?.onStatus('error', message.message);
+          callbacks?.onStatus('error', statusForFailure('pose', message.failure));
         } else {
-          this.callbacks?.onStatus('fallback', message.message);
+          this.callbacks?.onStatus('fallback', statusForFailure('pose', message.failure));
         }
       } else if (message.type === 'POSE') {
         if (this.inFlight?.requestId !== message.requestId || this.inFlight.captureEpoch !== message.captureEpoch)
@@ -155,10 +170,10 @@ export class PoseClient {
         });
       }
     };
-    worker.onerror = (event) => {
+    worker.onerror = () => {
       if (this.worker !== worker) return;
-      const error = new Error(event.message || 'Falha no Worker de visão.');
-      this.callbacks?.onStatus('error', error.message);
+      const error = new Error('Pose worker failed.');
+      this.callbacks?.onStatus('error', { code: 'error', provider: 'pose', reason: 'worker-crashed' });
       this.completeInitialization(error);
       this.dispose();
     };
@@ -169,9 +184,9 @@ export class PoseClient {
         initialized,
         new Promise<never>((_resolve, reject) => {
           initializationTimeout = window.setTimeout(() => {
-            const error = new Error('Inicialização do MediaPipe excedeu 30 segundos.');
+            const error = new Error('Pose initialization timed out.');
             if (this.worker === worker) {
-              this.callbacks?.onStatus('error', error.message);
+              this.callbacks?.onStatus('error', { code: 'error', provider: 'pose', reason: 'initialization-timeout' });
               this.completeInitialization(error);
               this.dispose();
             }

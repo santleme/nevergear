@@ -1,4 +1,5 @@
 import type { Delegate, Hand, Point3 } from '../types';
+import type { GpuFallbackReason, WorkerFailure } from './providerStatus';
 
 export interface HandObservation {
   /** Landmark positions normalized to the input image dimensions. */
@@ -46,6 +47,6 @@ export type HandWorkerReply =
        */
       delegate?: Delegate;
     }
-  | { type: 'FALLBACK'; from: 'GPU'; to: 'CPU'; reason: string }
-  | { type: 'ERROR'; stage: 'init'; fatal: true; message: string }
-  | { type: 'ERROR'; stage: 'detect'; fatal: boolean; requestId: number; message: string };
+  | { type: 'FALLBACK'; from: 'GPU'; to: 'CPU'; reason: GpuFallbackReason; medianMs?: number }
+  | { type: 'ERROR'; stage: 'init'; fatal: true; failure: WorkerFailure }
+  | { type: 'ERROR'; stage: 'detect'; fatal: boolean; requestId: number; failure: WorkerFailure };

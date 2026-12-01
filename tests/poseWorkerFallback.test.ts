@@ -8,9 +8,11 @@ const mediaPipe = vi.hoisted(() => {
 
   return {
     moduleUrls,
+    cpuInferenceFails: false,
     reset() {
       consumedModuleUrls.clear();
       moduleUrls.length = 0;
+      this.cpuInferenceFails = false;
     },
     forVisionTasks: vi.fn(async (baseUrl: string) => ({
       wasmLoaderPath: `${baseUrl}/vision_wasm_module_internal.js`,
@@ -34,7 +36,10 @@ const mediaPipe = vi.hoisted(() => {
 
         return {
           close: vi.fn(),
-          detectForVideo: vi.fn((_source?: unknown, _timestampMs?: number) => ({ landmarks: [], worldLandmarks: [] })),
+          detectForVideo: vi.fn((_source?: unknown, _timestampMs?: number) => {
+            if (mediaPipe.cpuInferenceFails) throw new Error('CPU inference failed.');
+            return { landmarks: [], worldLandmarks: [] };
+          }),
         };
       },
     ),
@@ -112,6 +117,34 @@ describe('MediaPipe worker GPU-to-CPU fallback', () => {
 
     expect(replies().some((reply) => reply.type === 'POSE' && reply.requestId === 2)).toBe(true);
     expect(cpuBitmap.close).toHaveBeenCalledOnce();
+  });
+
+  it('reports a CPU inference failure without describing it as a GPU fallback failure', async () => {
+    mediaPipe.cpuInferenceFails = true;
+    await import('../packages/core/src/providers/pose.worker');
+    const dispatch = async (data: WorkerRequest) => {
+      if (!worker.onmessage) throw new Error('worker message handler was not installed');
+      await worker.onmessage({ data } as MessageEvent<WorkerRequest>);
+    };
+
+    await dispatch({
+      type: 'INIT',
+      delegate: 'CPU',
+      wasmBaseUrl: '/mediapipe/wasm-1.2.3',
+      modelUrl: '/mediapipe/pose.task',
+    });
+    const bitmap = { width: 640, height: 480, close: vi.fn() } as unknown as ImageBitmap;
+    await dispatch({ type: 'FRAME', bitmap, requestId: 1, captureEpoch: 1, timestampMs: 10 });
+
+    const replies = worker.postMessage.mock.calls.map(([reply]) => reply as WorkerReply);
+    expect(replies.at(-1)).toMatchObject({
+      type: 'ERROR',
+      stage: 'detect',
+      fatal: true,
+      failure: { code: 'inference-failed' },
+    });
+    expect(replies.some((reply) => reply.type === 'FALLBACK')).toBe(false);
+    expect(bitmap.close).toHaveBeenCalledOnce();
   });
 
   it('recreates the WASM loader for the hand worker CPU fallback too', async () => {
@@ -284,7 +317,7 @@ describe('MediaPipe worker GPU-to-CPU fallback', () => {
     expect(replies().some((reply) => reply.type === 'FALLBACK')).toBe(false);
     const terminal = replies().find((reply) => reply.type === 'ERROR');
     expect(terminal).toMatchObject({ type: 'ERROR', stage: 'detect', fatal: true, requestId: 1, captureEpoch: 1 });
-    expect(terminal?.type === 'ERROR' && terminal.message).toContain('excedeu 30 segundos');
+    expect(terminal).toMatchObject({ type: 'ERROR', failure: { code: 'fallback-failed' } });
     expect(bitmap.close).toHaveBeenCalledOnce();
 
     // The session is terminally failed, but the worker still answers every frame: no frame is ever
@@ -341,7 +374,7 @@ describe('MediaPipe worker GPU-to-CPU fallback', () => {
     expect(replies().some((reply) => reply.type === 'FALLBACK')).toBe(false);
     const terminal = replies().find((reply) => reply.type === 'ERROR');
     expect(terminal).toMatchObject({ type: 'ERROR', stage: 'detect', fatal: true, requestId: 1 });
-    expect(terminal?.type === 'ERROR' && terminal.message).toContain('excedeu 30 segundos');
+    expect(terminal).toMatchObject({ type: 'ERROR', failure: { code: 'fallback-failed' } });
     expect(bitmap.close).toHaveBeenCalledOnce();
 
     const nextBitmap = { close: vi.fn() } as unknown as ImageBitmap;
@@ -412,7 +445,7 @@ describe('MediaPipe worker GPU-to-CPU fallback', () => {
     await vi.advanceTimersByTimeAsync(30_000);
     await expect(pending).resolves.toBeUndefined();
 
-    expect(onStatus).toHaveBeenCalledWith('error', expect.stringContaining('excedeu 30 segundos'));
+    expect(onStatus).toHaveBeenCalledWith('error', { code: 'error', provider: 'hand', reason: 'fallback-failed' });
     expect(client.isReady).toBe(false);
   });
 
@@ -646,7 +679,7 @@ describe('MediaPipe worker GPU-to-CPU fallback', () => {
     expect(createdWorker.terminated).toBe(true);
     expect(createdWorker.onmessage).toBeNull();
     expect(createdWorker.onerror).toBeNull();
-    await expect(initPromise).rejects.toThrow(/disposed before initialization/i);
+    await expect(initPromise).rejects.toThrow('Pose client initialization was cancelled.');
     expect(workerReceivedDispose).toBe(false);
 
     resolveCreate(lateTask);

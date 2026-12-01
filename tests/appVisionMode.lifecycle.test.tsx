@@ -2,7 +2,7 @@
 import { act, type RefObject } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { HandSnapshot } from '@nevergear/spatial-core';
+import type { HandSnapshot, ProviderStatusDetail } from '@nevergear/spatial-core';
 import { handSnapshot } from './fixtures/syntheticHand';
 import ArenaApp from '../src/ArenaApp';
 import { LangProvider } from '../src/i18n';
@@ -11,7 +11,7 @@ import { LangProvider } from '../src/i18n';
 
 const harness = vi.hoisted(() => ({
   handInit: vi.fn(),
-  handCallbacks: null as null | { onStatus(status: string, detail: string): void },
+  handCallbacks: null as null | { onStatus(status: string, detail: ProviderStatusDetail): void },
   handPauseCapture: vi.fn(),
   handDispose: vi.fn(),
   handErrorCallbacks: [] as Array<(error: Error) => void>,
@@ -27,7 +27,7 @@ vi.mock('../src/cv/handClient', () => ({
   HandClient: class {
     isReady = true;
 
-    init(callbacks: { onStatus(status: string, detail: string): void }): Promise<void> {
+    init(callbacks: { onStatus(status: string, detail: ProviderStatusDetail): void }): Promise<void> {
       harness.handCallbacks = callbacks;
       return harness.handInit();
     }
@@ -120,7 +120,7 @@ vi.mock('../src/ui/CameraPip', async () => {
     }: {
       videoRef: RefObject<HTMLVideoElement | null>;
       cameraOn: boolean;
-      status: string;
+      status: string | ProviderStatusDetail;
       onStart(): void;
       onStop(): void;
     }) =>
@@ -132,7 +132,13 @@ vi.mock('../src/ui/CameraPip', async () => {
           'data-testid': cameraOn ? 'stop-camera' : 'start-camera',
           onClick: cameraOn ? onStop : onStart,
         }),
-        React.createElement('output', { 'data-testid': 'camera-status' }, status),
+        React.createElement(
+          'output',
+          { 'data-testid': 'camera-status' },
+          typeof status === 'string'
+            ? status
+            : `${status.provider}:${status.code}:${'reason' in status ? status.reason : ''}`,
+        ),
       ),
   };
 });
@@ -256,7 +262,11 @@ describe('App vision mode lifecycle', () => {
     expect(harness.poseBeginCapture).toHaveBeenCalledOnce();
 
     await act(async () => {
-      harness.handCallbacks?.onStatus('error', 'Hand Landmarker initialization failed.');
+      harness.handCallbacks?.onStatus('error', {
+        code: 'error',
+        provider: 'hand',
+        reason: 'provider-initialization-failed',
+      });
       rejectHandInitialization(new Error('Hand Landmarker initialization failed.'));
       await flushMicrotasks();
     });
@@ -280,7 +290,11 @@ describe('App vision mode lifecycle', () => {
     expect(harness.poseBeginCapture).toHaveBeenCalledOnce();
 
     await act(async () => {
-      harness.handCallbacks?.onStatus('error', 'Late hand worker failure.');
+      harness.handCallbacks?.onStatus('error', {
+        code: 'error',
+        provider: 'hand',
+        reason: 'worker-crashed',
+      });
       await flushMicrotasks();
     });
 
@@ -310,7 +324,11 @@ describe('App vision mode lifecycle', () => {
     expect(harness.poseBeginCapture).not.toHaveBeenCalled();
 
     await act(async () => {
-      harness.handCallbacks?.onStatus('error', 'Hand Landmarker initialization failed.');
+      harness.handCallbacks?.onStatus('error', {
+        code: 'error',
+        provider: 'hand',
+        reason: 'provider-initialization-failed',
+      });
       rejectHandInitialization(new Error('Hand Landmarker initialization failed.'));
       await flushMicrotasks();
     });
@@ -432,7 +450,9 @@ describe('App vision mode lifecycle', () => {
 
     expect(track.stop).toHaveBeenCalledOnce();
     expect(container!.querySelector('[data-testid="start-camera"]')).not.toBeNull();
-    expect(container!.querySelector('[data-testid="camera-status"]')!.textContent).toBe('Worker constructor failed.');
+    expect(container!.querySelector('[data-testid="camera-status"]')!.textContent).toBe(
+      'pose:error:provider-initialization-failed',
+    );
   });
 
   it('publishes capture-to-delivery latency and worker rate with hand frames', async () => {

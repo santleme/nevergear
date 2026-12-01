@@ -1,9 +1,17 @@
 import type { Delegate } from '../types';
 import type { HandSnapshot, HandWorkerReply, HandWorkerRequest } from './handProtocol';
+import type { PerceptionProvider, ProviderStatusDetail, WorkerFailure } from './providerStatus';
 import { VideoFramePump } from './videoFramePump';
 
 export interface HandClientCallbacks {
-  onStatus(status: 'loading' | 'ready' | 'fallback' | 'error', detail: string): void;
+  onStatus(status: 'loading' | 'ready' | 'fallback' | 'error', detail: ProviderStatusDetail): void;
+}
+
+function statusForFailure(provider: PerceptionProvider, failure: WorkerFailure): ProviderStatusDetail {
+  if (failure.code === 'frame-dropped') return { code: 'frame-dropped', provider, reason: 'delegate-transition' };
+  if (failure.code === 'model-load-failed')
+    return { code: 'error', provider, reason: failure.code, httpStatus: failure.httpStatus };
+  return { code: 'error', provider, reason: failure.code };
 }
 
 export interface HandClientAssets {
@@ -88,7 +96,7 @@ export class HandClient {
       onError: (error) => {
         if (this.captureSession !== session) return;
         if (onError) onError(error);
-        else this.callbacks?.onStatus('error', error.message);
+        else this.callbacks?.onStatus('error', { code: 'error', provider: 'hand', reason: 'capture-failed' });
       },
     });
   }
@@ -104,16 +112,16 @@ export class HandClient {
     if (this.initPromise) return this.initPromise;
 
     const initializationEpoch = this.initializationEpoch;
-    this.callbacks.onStatus('loading', 'Carregando MediaPipe Hand Landmarker e modelo local…');
+    this.callbacks.onStatus('loading', { code: 'loading', provider: 'hand' });
     if (initializationEpoch !== this.initializationEpoch) {
-      return Promise.reject(new Error('Hand Landmarker foi descartado durante a inicialização.'));
+      return Promise.reject(new Error('Hand initialization was cancelled.'));
     }
     let worker: Worker;
     try {
       worker = new Worker(new URL('./hand.worker.ts', import.meta.url), { type: 'module' });
     } catch (error) {
       const initializationError = error instanceof Error ? error : new Error(String(error));
-      this.callbacks.onStatus('error', initializationError.message);
+      this.callbacks.onStatus('error', { code: 'error', provider: 'hand', reason: 'provider-initialization-failed' });
       return Promise.reject(initializationError);
     }
     this.worker = worker;
@@ -121,7 +129,11 @@ export class HandClient {
       this.resolveInit = resolve;
       this.rejectInit = reject;
       this.initializationTimeout = window.setTimeout(() => {
-        this.failInitialization(worker, new Error('Inicialização do Hand Landmarker excedeu 30 segundos.'));
+        this.failInitialization(worker, new Error('Hand initialization timed out.'), {
+          code: 'error',
+          provider: 'hand',
+          reason: 'initialization-timeout',
+        });
       }, 30_000);
     });
     this.initPromise = initialization;
@@ -133,44 +145,57 @@ export class HandClient {
         this.ready = true;
         this.activeDelegate = message.delegate;
         this.finishInitialization();
-        this.callbacks?.onStatus('ready', `Hand Landmarker pronto · ${message.delegate}`);
+        this.callbacks?.onStatus('ready', { code: 'ready', provider: 'hand', delegate: message.delegate });
       } else if (message.type === 'FALLBACK') {
         this.activeDelegate = message.to;
-        this.callbacks?.onStatus('fallback', 'GPU indisponível; usando CPU.');
+        this.callbacks?.onStatus('fallback', {
+          code: 'fallback',
+          provider: 'hand',
+          reason: message.reason,
+          ...(message.medianMs === undefined ? {} : { medianMs: message.medianMs }),
+        });
       } else if (message.type === 'ERROR') {
         if (message.stage === 'init') {
-          this.failInitialization(worker, new Error(message.message));
+          this.failInitialization(
+            worker,
+            new Error('Hand provider initialization failed.'),
+            statusForFailure('hand', message.failure),
+          );
           return;
         }
         if (!message.fatal && this.inFlight?.requestId !== message.requestId) return;
         if (message.fatal) {
           const callbacks = this.callbacks;
           this.dispose();
-          callbacks?.onStatus('error', message.message);
+          callbacks?.onStatus('error', statusForFailure('hand', message.failure));
           return;
         }
         this.releaseFrame(message.requestId);
-        this.callbacks?.onStatus('fallback', message.message);
+        this.callbacks?.onStatus('fallback', statusForFailure('hand', message.failure));
       } else if (message.type === 'HAND') {
         if (this.inFlight?.requestId !== message.requestId) return;
         this.releaseFrame(message.requestId, { timestampMs: message.timestampMs, hands: message.hands });
       }
     };
-    worker.onerror = (event) => {
+    worker.onerror = () => {
       if (this.worker !== worker) return;
-      const error = new Error(event.message || 'Falha no Worker do Hand Landmarker.');
+      const error = new Error('Hand worker failed.');
       if (!this.ready) {
-        this.failInitialization(worker, error);
+        this.failInitialization(worker, error, { code: 'error', provider: 'hand', reason: 'worker-crashed' });
         return;
       }
-      this.callbacks?.onStatus('error', error.message);
+      this.callbacks?.onStatus('error', { code: 'error', provider: 'hand', reason: 'worker-crashed' });
       this.dispose();
     };
 
     try {
       worker.postMessage({ type: 'INIT', delegate: preferred, ...this.assets } satisfies HandWorkerRequest);
-    } catch (error) {
-      this.failInitialization(worker, error instanceof Error ? error : new Error(String(error)));
+    } catch {
+      this.failInitialization(worker, new Error('Hand provider initialization failed.'), {
+        code: 'error',
+        provider: 'hand',
+        reason: 'provider-initialization-failed',
+      });
     }
     return initialization;
   }
@@ -201,10 +226,10 @@ export class HandClient {
           { type: 'FRAME', requestId, timestampMs: monotonicTimestamp, bitmap } satisfies HandWorkerRequest,
           [bitmap],
         );
-      } catch (error) {
+      } catch {
         bitmap.close();
         this.releaseFrame(requestId);
-        this.callbacks?.onStatus('error', error instanceof Error ? error.message : String(error));
+        this.callbacks?.onStatus('error', { code: 'error', provider: 'hand', reason: 'capture-failed' });
       }
     });
   }
@@ -217,7 +242,7 @@ export class HandClient {
     this.ready = false;
     this.activeDelegate = undefined;
     this.lastTimestamp = undefined;
-    this.finishInitialization(new Error('Hand Landmarker foi descartado durante a inicialização.'));
+    this.finishInitialization(new Error('Hand initialization was cancelled.'));
     if (worker) {
       worker.onmessage = null;
       worker.onerror = null;
@@ -251,9 +276,9 @@ export class HandClient {
     else resolve?.();
   }
 
-  private failInitialization(worker: Worker, error: Error): void {
+  private failInitialization(worker: Worker, error: Error, status: ProviderStatusDetail): void {
     if (this.worker !== worker) return;
-    this.callbacks?.onStatus('error', error.message);
+    this.callbacks?.onStatus('error', status);
     this.finishInitialization(error);
     this.worker = undefined;
     this.ready = false;

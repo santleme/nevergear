@@ -3,6 +3,7 @@ import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
 import type { Delegate, Hand, Point3 } from '../types';
 import { shouldFallbackForLatency } from './delegateProbe';
 import type { HandObservation, HandWorkerFrame, HandWorkerReply, HandWorkerRequest } from './handProtocol';
+import type { GpuFallbackReason, WorkerFailure } from './providerStatus';
 
 let landmarker: HandLandmarker | undefined;
 let wasmBaseUrl = '';
@@ -36,6 +37,17 @@ const WARMUP_SIZE = 64;
 const FALLBACK_INIT_TIMEOUT_MS = 30_000;
 
 class WorkerAbortedError extends Error {}
+
+class ModelLoadError extends Error {
+  constructor(readonly httpStatus: number) {
+    super('Model request failed');
+  }
+}
+
+function failureFor(error: unknown): WorkerFailure {
+  if (error instanceof ModelLoadError) return { code: 'model-load-failed', httpStatus: error.httpStatus };
+  return { code: 'provider-initialization-failed' };
+}
 
 /**
  * First settlement wins. The loser keeps running with these handlers attached — so a late
@@ -86,7 +98,7 @@ async function createTask(nextDelegate: Delegate, epoch: number): Promise<void> 
   wasmLoaderInstance += 1;
   const response = await fetch(modelUrl);
   ensureActive(epoch);
-  if (!response.ok) throw new Error(`Hand model request failed (${response.status})`);
+  if (!response.ok) throw new ModelLoadError(response.status);
   const modelBytes = new Uint8Array(await response.arrayBuffer());
   ensureActive(epoch);
   const created = await HandLandmarker.createFromOptions(vision, {
@@ -149,11 +161,12 @@ function warmUp(): void {
 }
 
 async function fallback(
-  reason: string,
+  reason: GpuFallbackReason,
   epoch: number,
-): Promise<{ ok: true } | { ok: false; message: string; aborted?: boolean }> {
-  if (disposed || epoch !== initEpoch) return { ok: false, message: reason, aborted: true };
-  if (delegate !== 'GPU' || attemptedFallback) return { ok: false, message: reason };
+  medianMs?: number,
+): Promise<{ ok: true } | { ok: false; failure: WorkerFailure; aborted?: boolean }> {
+  if (disposed || epoch !== initEpoch) return { ok: false, failure: { code: 'fallback-failed' }, aborted: true };
+  if (delegate !== 'GPU' || attemptedFallback) return { ok: false, failure: { code: 'fallback-failed' } };
   attemptedFallback = true;
   transitioningDelegate = true;
   closeLandmarker();
@@ -162,18 +175,23 @@ async function fallback(
     // produce a terminal reply for the frame that triggered the fallback. The loser keeps running,
     // but the fatal reply disposes the worker session, whose epoch bump aborts it at its next
     // suspension point (closing a late-created task instead of adopting it).
-    await withTimeout(createTask('CPU', epoch), FALLBACK_INIT_TIMEOUT_MS, 'reinicialização em CPU excedeu 30 segundos');
+    await withTimeout(createTask('CPU', epoch), FALLBACK_INIT_TIMEOUT_MS, 'cpu fallback initialization timed out');
     warmUp();
     ensureActive(epoch);
-    self.postMessage({ type: 'FALLBACK', from: 'GPU', to: 'CPU', reason } satisfies HandWorkerReply);
+    self.postMessage({
+      type: 'FALLBACK',
+      from: 'GPU',
+      to: 'CPU',
+      reason,
+      ...(medianMs === undefined ? {} : { medianMs }),
+    } satisfies HandWorkerReply);
     return { ok: true };
   } catch (error) {
     closeLandmarker();
     if (error instanceof WorkerAbortedError || disposed || epoch !== initEpoch) {
-      return { ok: false, message: reason, aborted: true };
+      return { ok: false, failure: { code: 'fallback-failed' }, aborted: true };
     }
-    const cpuReason = error instanceof Error ? error.message : String(error);
-    return { ok: false, message: `GPU falhou (${reason}); fallback CPU também falhou (${cpuReason}).` };
+    return { ok: false, failure: { code: 'fallback-failed' } };
   } finally {
     transitioningDelegate = false;
   }
@@ -186,7 +204,7 @@ async function fallback(
 async function judgeLatency(
   inferenceMs: number,
   epoch: number,
-): Promise<{ ok: true } | { ok: false; message: string; aborted?: boolean }> {
+): Promise<{ ok: true } | { ok: false; failure: WorkerFailure; aborted?: boolean }> {
   if (delegate !== 'GPU' || latencyVerdictDone) return { ok: true };
   gpuInferenceTimes.push(inferenceMs);
   if (gpuInferenceTimes.length < LATENCY_PROBE_FRAMES) return { ok: true };
@@ -194,7 +212,7 @@ async function judgeLatency(
   if (!shouldFallbackForLatency(gpuInferenceTimes)) return { ok: true };
   const sorted = [...gpuInferenceTimes.slice(1)].sort((a, b) => a - b);
   const median = Math.round(sorted[Math.floor(sorted.length / 2)]!);
-  return fallback(`GPU lento (mediana ${median} ms/frame — provável GL de software)`, epoch);
+  return fallback('gpu-slow', epoch, median);
 }
 
 async function processFrame({ bitmap, timestampMs, requestId }: HandWorkerFrame): Promise<void> {
@@ -209,9 +227,7 @@ async function processFrame({ bitmap, timestampMs, requestId }: HandWorkerFrame)
       stage: 'detect',
       fatal: !transitioningDelegate,
       requestId,
-      message: transitioningDelegate
-        ? 'Reinicializando em CPU; frame descartado.'
-        : 'HandLandmarker is not initialized',
+      failure: transitioningDelegate ? { code: 'frame-dropped' } : { code: 'provider-not-ready' },
     } satisfies HandWorkerReply);
     return;
   }
@@ -244,20 +260,29 @@ async function processFrame({ bitmap, timestampMs, requestId }: HandWorkerFrame)
             stage: 'detect',
             fatal: true,
             requestId,
-            message: verdict.message,
+            failure: verdict.failure,
           } satisfies HandWorkerReply),
     );
-  } catch (error) {
+  } catch {
     if (disposed || epoch !== initEpoch) return;
-    const message = error instanceof Error ? error.message : String(error);
-    const fallbackResult = await fallback(message, epoch);
+    if (delegate !== 'GPU') {
+      self.postMessage({
+        type: 'ERROR',
+        stage: 'detect',
+        fatal: true,
+        requestId,
+        failure: { code: 'inference-failed' },
+      } satisfies HandWorkerReply);
+      return;
+    }
+    const fallbackResult = await fallback('gpu-inference-failed', epoch);
     if (disposed || epoch !== initEpoch || (!fallbackResult.ok && fallbackResult.aborted)) return;
     self.postMessage({
       type: 'ERROR',
       stage: 'detect',
       fatal: !fallbackResult.ok,
       requestId,
-      message: fallbackResult.ok ? 'GPU falhou; próxima captura será processada em CPU.' : fallbackResult.message,
+      failure: fallbackResult.ok ? { code: 'frame-dropped' } : fallbackResult.failure,
     } satisfies HandWorkerReply);
   }
 }
@@ -279,11 +304,16 @@ self.onmessage = async ({ data }: MessageEvent<HandWorkerRequest>) => {
       } catch (error) {
         if (error instanceof WorkerAbortedError || disposed || epoch !== initEpoch) return;
         if (data.delegate !== 'GPU') throw error;
-        const reason = error instanceof Error ? error.message : String(error);
-        const fallbackResult = await fallback(reason, epoch);
+        const fallbackResult = await fallback('gpu-initialization-failed', epoch);
         if (!fallbackResult.ok) {
           if (fallbackResult.aborted) return;
-          throw new Error(fallbackResult.message);
+          self.postMessage({
+            type: 'ERROR',
+            stage: 'init',
+            fatal: true,
+            failure: fallbackResult.failure,
+          } satisfies HandWorkerReply);
+          return;
         }
       }
       if (disposed || epoch !== initEpoch) return;
@@ -294,7 +324,7 @@ self.onmessage = async ({ data }: MessageEvent<HandWorkerRequest>) => {
         type: 'ERROR',
         stage: 'init',
         fatal: true,
-        message: error instanceof Error ? error.message : String(error),
+        failure: failureFor(error),
       } satisfies HandWorkerReply);
     }
     return;

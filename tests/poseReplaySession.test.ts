@@ -50,14 +50,14 @@ describe('pose replay worker session', () => {
     const firstFrame = worker.messages.filter((message) => message.type === 'FRAME').at(-1);
     expect(firstFrame?.type).toBe('FRAME');
     if (firstFrame?.type !== 'FRAME') throw new Error('Expected a frame request.');
-    worker.emit({ type: 'FALLBACK', from: 'GPU', to: 'CPU', reason: 'GPU context lost' });
+    worker.emit({ type: 'FALLBACK', from: 'GPU', to: 'CPU', reason: 'gpu-initialization-failed' });
     worker.emit({
       type: 'ERROR',
       stage: 'detect',
       fatal: false,
       requestId: firstFrame.requestId,
       captureEpoch: firstFrame.captureEpoch,
-      message: 'GPU failed; next frame will use CPU.',
+      failure: { code: 'frame-dropped' },
     });
     await expect(firstSample).resolves.toBeUndefined();
     expect(session.delegate).toBe('CPU');
@@ -111,7 +111,7 @@ describe('pose replay worker session', () => {
     expect(session.hasMixedConfigurationSamples).toBe(false);
     expect(() => session.assertSingleConfigurationRun()).not.toThrow();
 
-    worker.emit({ type: 'FALLBACK', from: 'GPU', to: 'CPU', reason: 'GPU slow' });
+    worker.emit({ type: 'FALLBACK', from: 'GPU', to: 'CPU', reason: 'gpu-slow', medianMs: 90 });
     await emitSample(166);
     expect(session.hasMixedConfigurationSamples).toBe(true);
     expect(session.sampledDelegate).toBeUndefined();
@@ -142,7 +142,7 @@ describe('pose replay worker session', () => {
     await expect(sample).resolves.toBeDefined();
 
     // GPU fails on the final frame: it is dropped after the switch and no CPU sample is ever collected.
-    worker.emit({ type: 'FALLBACK', from: 'GPU', to: 'CPU', reason: 'GPU failed' });
+    worker.emit({ type: 'FALLBACK', from: 'GPU', to: 'CPU', reason: 'gpu-inference-failed' });
     expect(session.delegate).toBe('CPU');
     expect(session.sampledDelegate).toBe('GPU');
     expect(session.hasMixedConfigurationSamples).toBe(false);
@@ -190,7 +190,7 @@ describe('pose replay worker session', () => {
     // The real latency-fallback ordering: the FALLBACK notice is posted as soon as the CPU delegate
     // is warm, and only then does the transition frame's already-computed GPU result follow.
     await emitSample(133, (frame) => {
-      worker.emit({ type: 'FALLBACK', from: 'GPU', to: 'CPU', reason: 'GPU slow' });
+      worker.emit({ type: 'FALLBACK', from: 'GPU', to: 'CPU', reason: 'gpu-slow', medianMs: 90 });
       worker.emit(poseReply(frame, 133, 'GPU'));
     });
 
@@ -221,9 +221,9 @@ describe('pose replay worker session', () => {
       fatal: true,
       requestId: frame.requestId,
       captureEpoch: frame.captureEpoch,
-      message: 'GPU and CPU inference failed.',
+      failure: { code: 'fallback-failed' },
     });
 
-    await expect(sample).rejects.toThrow('GPU and CPU inference failed.');
+    await expect(sample).rejects.toThrow('Pose worker failed: fallback-failed');
   });
 });

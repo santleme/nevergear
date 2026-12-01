@@ -4,6 +4,7 @@ import type { HandSnapshot } from '../providers/handProtocol';
 import { PoseClient } from '../providers/poseClient';
 import type { PoseClientAssets } from '../providers/poseClient';
 import type { Delegate, PoseSnapshot } from '../types';
+import type { PerceptionProvider, ProviderStatusDetail } from '../providers/providerStatus';
 import { VideoFramePump } from '../providers/videoFramePump';
 
 export type PerceptionContext = 'hand' | 'pose';
@@ -15,7 +16,7 @@ export type SpatialObservation =
 
 export interface PoseProviderCallbacks {
   onPose(snapshot: PoseSnapshot): void;
-  onStatus(status: RuntimeStatus, detail: string): void;
+  onStatus(status: RuntimeStatus, detail: ProviderStatusDetail): void;
 }
 
 export interface HandProviderClient {
@@ -41,7 +42,7 @@ export interface PoseProviderClient {
 
 export interface SpatialRuntimeCallbacks {
   onObservation(observation: SpatialObservation): void;
-  onStatus(context: PerceptionContext, status: RuntimeStatus, detail: string): void;
+  onStatus(context: PerceptionContext, status: RuntimeStatus, detail: ProviderStatusDetail): void;
 }
 
 export interface SpatialRuntimeOptions extends SpatialRuntimeCallbacks {
@@ -57,6 +58,13 @@ type ActiveProvider = { context: 'hand'; client: HandProviderClient } | { contex
 
 interface InitializationStatus {
   errorReported: boolean;
+}
+
+function errorDetail(
+  provider: PerceptionProvider,
+  reason: 'provider-initialization-failed' | 'provider-not-ready' | 'capture-failed',
+): ProviderStatusDetail {
+  return { code: 'error', provider, reason };
 }
 
 /** Switches headless perception contexts and forwards typed observations from the active provider. */
@@ -123,9 +131,9 @@ export class SpatialRuntime {
       } else {
         throw new Error('A pose provider adapter must be supplied to activate the pose context.');
       }
-    } catch (error) {
+    } catch {
       if (generation === this.generation) {
-        this.callbacks.onStatus(context, 'error', error instanceof Error ? error.message : String(error));
+        this.callbacks.onStatus(context, 'error', errorDetail(context, 'provider-initialization-failed'));
       }
       return false;
     }
@@ -146,11 +154,11 @@ export class SpatialRuntime {
         );
       }
       await initialization;
-    } catch (error) {
+    } catch {
       if (this.isCurrent(active, generation)) {
         this.disposeActive();
         if (!initializationStatus.errorReported) {
-          this.callbacks.onStatus(context, 'error', error instanceof Error ? error.message : String(error));
+          this.callbacks.onStatus(context, 'error', errorDetail(context, 'provider-initialization-failed'));
         }
       }
       return false;
@@ -160,11 +168,7 @@ export class SpatialRuntime {
     if (!active.client.isReady) {
       this.disposeActive();
       if (!initializationStatus.errorReported) {
-        this.callbacks.onStatus(
-          context,
-          'error',
-          'Perception provider finished initialization without becoming ready.',
-        );
+        this.callbacks.onStatus(context, 'error', errorDetail(context, 'provider-not-ready'));
       }
       return false;
     }
@@ -174,10 +178,10 @@ export class SpatialRuntime {
       } else {
         this.startHandCapture(active, generation);
       }
-    } catch (error) {
+    } catch {
       if (this.isCurrent(active, generation)) {
         this.disposeActive();
-        this.callbacks.onStatus(context, 'error', error instanceof Error ? error.message : String(error));
+        this.callbacks.onStatus(context, 'error', errorDetail(context, 'provider-initialization-failed'));
       }
       return false;
     }
@@ -224,8 +228,9 @@ export class SpatialRuntime {
         (snapshot) => {
           if (this.isCurrent(active, generation)) this.callbacks.onObservation({ source: 'hand', snapshot });
         },
-        (error) => {
-          if (this.isCurrent(active, generation)) this.callbacks.onStatus('hand', 'error', error.message);
+        () => {
+          if (this.isCurrent(active, generation))
+            this.callbacks.onStatus('hand', 'error', errorDetail('hand', 'capture-failed'));
         },
       );
       return;
@@ -252,8 +257,9 @@ export class SpatialRuntime {
           bitmap?.close();
         }
       },
-      onError: (error) => {
-        if (this.isCurrent(active, generation)) this.callbacks.onStatus('hand', 'error', error.message);
+      onError: () => {
+        if (this.isCurrent(active, generation))
+          this.callbacks.onStatus('hand', 'error', errorDetail('hand', 'capture-failed'));
       },
     });
   }
