@@ -41,7 +41,7 @@ The cost of option A — the phantom-architecture effect, where a reader assumes
 
 ## Part 2 — duplicated English articles
 
-Each of the 5 English research articles exists twice:
+At the time of this review, each of the 5 English research articles existed twice:
 
 - `docs/research/0X-*.md` — figure links `figures/en/*.svg`
 - `src/data/articles-en/0X-*.md` — **the copy actually bundled into the site**, figure links `figures/*.svg`
@@ -50,15 +50,16 @@ Measured: the pairs differ **only** in figure paths — exactly 3 rewritten `![]
 
 ### Decision (2026-11-30)
 
-**Canonical source: `src/data/articles-en/*.md`** (the live copy). Recommended mechanics:
+**Canonical source: `src/data/articles-en/*.md`** (the live copy). The implementation removes the duplicate Markdown from `docs/research/` and keeps the article checker responsible for verifying that the canonical content is bundled:
 
-1. `docs/research/` keeps only the Portuguese working notes/figure sources it already holds; the English duplicates are replaced by a generated artifact or a pointer.
-2. Figure path difference is mechanical: a small sync script (or the existing `research-figures` pipeline) copies `src/data/articles-en/` → `docs/research/` rewriting `figures/` → `figures/en/` — or simply drops the docs copies entirely, since the articles' reader is the site.
-3. `check-articles` gains a prose-equality assertion (after path normalization) so the copies can never silently diverge.
+1. English articles and figures live together in `src/data/articles-en/`.
+2. `docs/research/` keeps the proposal index and does not duplicate article Markdown or figure assets.
+3. `check-articles` verifies that the canonical articles and figures are bundled into the site.
 
 The reverse direction (canonical in `docs/`) is equivalent in cost — what matters is picking one and enforcing it. The deciding factor: `src/data/articles-en/` is what ships; `docs/research/` imports into nothing.
 
 ## Execution record
 
 - Part 1 decided 2026-11-30: keep as an intentional experimental API (above). No core module deleted or moved; the adoption truth is documented in `packages/core/README.md`.
-- Part 2 decided 2026-11-30 and executed in a separate pull request: `src/data/articles-en/` is canonical; the `docs/research/0X-*.md` duplicates are dropped there.
+- Part 2 decided 2026-11-30: `src/data/articles-en/` is canonical; the `docs/research/0X-*.md` duplicates were removed.
+- Figure sources later followed the same decision: English SVGs now live in `src/data/articles-en/figures/` and are generated and bundled from there.

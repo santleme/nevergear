@@ -9,7 +9,7 @@
   },
   "packageManager": "npm@11.6.2",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
+    "dev": "vite",
     "auto-upgrade": "VITE_AUTO_UPGRADE=1 npm run dev -- --host localhost",
     "predev": "node scripts/copy-mediapipe-wasm.mjs && npm run build:core",
     "build": "npm run build:core && tsc -b && vite build",
@@ -18,7 +18,7 @@
     "pretest": "npm run build:core",
     "pretest:watch": "npm run build:core",
     "build:core": "node scripts/build-core.ts",
-    "preview": "vite preview --host 0.0.0.0",
+    "preview": "vite preview",
     "test": "node --test tests/quality.test.mjs && vitest run --maxWorkers=2",
     "test:watch": "vitest",
     "test:coverage": "node --test tests/quality.test.mjs && npm run build:core && vitest run --maxWorkers=2 --coverage",
