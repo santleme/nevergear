@@ -6,7 +6,7 @@ export default function NotFoundPage() {
 
   return (
     <main className="not-found" id="page-content">
-      <p className="not-found-code">404 / NOT FOUND</p>
+      <p className="not-found-code">{tr('404 / NÃO ENCONTRADO', '404 / NOT FOUND')}</p>
       <h1>{tr('Página não encontrada', 'Page not found')}</h1>
       <p className="not-found-copy">
         {tr(
