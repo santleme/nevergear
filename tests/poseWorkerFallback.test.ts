@@ -184,6 +184,43 @@ describe('MediaPipe worker GPU-to-CPU fallback', () => {
     expect(bitmap.close).toHaveBeenCalledOnce();
   });
 
+  it('preserves the CPU model HTTP status when GPU initialization falls back during INIT', async () => {
+    mediaPipe.createFromOptions.mockRejectedValueOnce(new Error('GPU initialization failed.'));
+    let modelRequests = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_input: RequestInfo | URL) => {
+        modelRequests += 1;
+        return modelRequests === 1
+          ? { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(1) }
+          : { ok: false, status: 502, arrayBuffer: async () => new ArrayBuffer(0) };
+      }),
+    );
+    await import('../packages/core/src/providers/pose.worker');
+    const dispatch = async (data: WorkerRequest) => {
+      if (!worker.onmessage) throw new Error('worker message handler was not installed');
+      await worker.onmessage({ data } as MessageEvent<WorkerRequest>);
+    };
+
+    await dispatch({
+      type: 'INIT',
+      delegate: 'GPU',
+      wasmBaseUrl: '/mediapipe/wasm-1.2.3',
+      modelUrl: '/mediapipe/pose-gpu.task',
+      cpuModelUrl: '/mediapipe/pose-cpu.task',
+    });
+
+    const terminal = worker.postMessage.mock.calls.map(([reply]) => reply as WorkerReply).at(-1);
+    expect(terminal).toMatchObject({
+      type: 'ERROR',
+      stage: 'init',
+      fatal: true,
+      failure: { code: 'fallback-failed', httpStatus: 502 },
+    });
+    expect(modelRequests).toBe(2);
+    expect(mediaPipe.createFromOptions).toHaveBeenCalledTimes(1);
+  });
+
   it('recreates the WASM loader for the hand worker CPU fallback too', async () => {
     await import('../packages/core/src/providers/hand.worker');
     const dispatch = async (data: HandWorkerRequest) => {
