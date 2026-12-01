@@ -54,7 +54,7 @@ const figuresPt = import.meta.glob<string>('../data/articles-pt/figures/*.svg', 
   import: 'default',
   eager: true,
 });
-const figuresEn = import.meta.glob<string>('../../docs/research/figures/en/*.svg', {
+const figuresEn = import.meta.glob<string>('../data/articles-en/figures/*.svg', {
   query: '?url',
   import: 'default',
   eager: true,
@@ -319,7 +319,7 @@ function render(md: string, refs: Map<number, string>, english: boolean, ctx: Ar
         const match = line.match(/^!\[([^\]]*)\]\(figures\/([^/)]+)\)$/);
         // Use the English figure with an English article and the localized source otherwise.
         const src =
-          (match && (english ? figuresEn[`../../docs/research/figures/en/${match[2]}`] : undefined)) ||
+          (match && (english ? figuresEn[`../data/articles-en/figures/${match[2]}`] : undefined)) ||
           (match && figuresPt[`../data/articles-pt/figures/${match[2]}`]);
         if (src) {
           const description =
