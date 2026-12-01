@@ -28,6 +28,21 @@ const sha8 = sums.match(/[0-9a-f]{64}/)[0].slice(0, 8);
 const MODEL = `${location.origin}/mediapipe/models/pose_landmarker_lite.${sha8}.task`;
 const W = 640, H = 480, WARMUP = 8, FRAMES = 60;
 
+function workerError(message) {
+  return {
+    source: 'worker',
+    stage: message.stage,
+    fatal: message.fatal,
+    ...(message.requestId === undefined ? {} : { requestId: message.requestId }),
+    ...(message.captureEpoch === undefined ? {} : { captureEpoch: message.captureEpoch }),
+    failure: message.failure ?? { code: 'missing-failure-payload' },
+  };
+}
+
+function timeoutError(stage, message) {
+  return { source: 'timeout', stage, message };
+}
+
 function drawPerson(ctx) {
   ctx.fillStyle = '#8aa0b4'; ctx.fillRect(0, 0, W, H);
   const skin = '#d9a875', cloth = '#3d5a80';
@@ -64,12 +79,16 @@ async function bench(delegate, canvas, label) {
       const m = e.data;
       if (m.type === 'READY') { readyAt = performance.now(); out.initMs = +(readyAt - tInit).toFixed(1); out.delegate = m.delegate; resolve(true); }
       else if (m.type === 'FALLBACK') out.fellBack = true;
-      else if (m.type === 'ERROR') { out.errors.push(m.message); if (m.fatal) resolve(false); }
+      else if (m.type === 'ERROR') { out.errors.push(workerError(m)); if (m.fatal) resolve(false); }
     };
     worker.postMessage({ type: 'INIT', delegate, wasmBaseUrl: WASM, modelUrl: MODEL });
     setTimeout(() => resolve(false), 45_000);
   });
-  if (!ready) { worker.terminate(); return out; }
+  if (!ready) {
+    if (!out.errors.length) out.errors.push(timeoutError('init', 'worker readiness timeout >45s'));
+    worker.terminate();
+    return out;
+  }
 
   let nextRequestId = 1;
   for (let i = 0; i < WARMUP + FRAMES; i++) {
@@ -100,10 +119,19 @@ async function bench(delegate, canvas, label) {
     if (i >= WARMUP) {
       out.bitmapMs.push(bitmapMs);
       if (res.type === 'POSE') { out.times.push(dt); if (res.landmarks?.length) out.detected++; else out.empty++; }
-      else { out.errors.push(res.type === 'TIMEOUT' ? 'frame timeout >15s' : res.message ?? 'unknown'); }
+      else {
+        out.errors.push(
+          res.type === 'ERROR' ? workerError(res) : timeoutError('detect', 'frame timeout >15s'),
+        );
+      }
       if (i % 10 === 0) console.log('progress', label, delegate, i, 'det:', out.detected, 'err:', out.errors.length);
       if (out.errors.length > 3) break;
-    } else if (res.type !== 'POSE') { out.errors.push(`warmup: ${res.message ?? res.type}`); break; }
+    } else if (res.type !== 'POSE') {
+      out.errors.push(
+        res.type === 'ERROR' ? workerError(res) : timeoutError('warmup', `warmup: ${res.type}`),
+      );
+      break;
+    }
   }
   out.perFrame = stats(out.times);
   out.bitmap = stats(out.bitmapMs);

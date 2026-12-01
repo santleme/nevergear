@@ -6,7 +6,7 @@ export type GpuFallbackReason = 'gpu-initialization-failed' | 'gpu-inference-fai
 
 export type WorkerFailure =
   | { code: 'model-load-failed'; httpStatus: number }
-  | { code: 'fallback-failed' }
+  | { code: 'fallback-failed'; httpStatus?: number }
   | { code: 'provider-initialization-failed' }
   | { code: 'provider-not-ready' }
   | { code: 'inference-failed' }

@@ -280,8 +280,8 @@ describe('CameraPip', () => {
       },
       {
         status: { code: 'frame-dropped', provider: 'pose', reason: 'delegate-transition' },
-        pt: 'Reinicializando em CPU; frame descartado.',
-        en: 'Switching to CPU; frame dropped.',
+        pt: 'CPU ativo; frame da troca descartado.',
+        en: 'CPU is active; transition frame dropped.',
       },
       {
         status: { code: 'error', provider: 'pose', reason: 'model-load-failed', httpStatus: 404 },
@@ -292,6 +292,11 @@ describe('CameraPip', () => {
         status: { code: 'error', provider: 'hand', reason: 'fallback-failed' },
         pt: 'Não foi possível iniciar o rastreamento de mão em GPU nem em CPU.',
         en: 'Could not start hand tracking on the GPU or CPU.',
+      },
+      {
+        status: { code: 'error', provider: 'hand', reason: 'fallback-failed', httpStatus: 503 },
+        pt: 'Não foi possível iniciar o rastreamento de mão em GPU nem em CPU (modelo CPU HTTP 503).',
+        en: 'Could not start hand tracking on the GPU or CPU (CPU model HTTP 503).',
       },
       {
         status: { code: 'error', provider: 'pose', reason: 'provider-initialization-failed' },
@@ -310,8 +315,8 @@ describe('CameraPip', () => {
       },
       {
         status: { code: 'error', provider: 'hand', reason: 'frame-dropped' },
-        pt: 'Frame descartado durante a troca de processador.',
-        en: 'Frame dropped during delegate switch.',
+        pt: 'CPU ativo; frame da troca descartado.',
+        en: 'CPU is active; transition frame dropped.',
       },
       {
         status: { code: 'error', provider: 'pose', reason: 'initialization-timeout' },

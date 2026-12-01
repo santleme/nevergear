@@ -9,8 +9,7 @@ export interface PoseClientCallbacks {
 
 function statusForFailure(provider: PerceptionProvider, failure: WorkerFailure): ProviderStatusDetail {
   if (failure.code === 'frame-dropped') return { code: 'frame-dropped', provider, reason: 'delegate-transition' };
-  if (failure.code === 'model-load-failed')
-    return { code: 'error', provider, reason: failure.code, httpStatus: failure.httpStatus };
+  if ('httpStatus' in failure) return { code: 'error', provider, reason: failure.code, httpStatus: failure.httpStatus };
   return { code: 'error', provider, reason: failure.code };
 }
 

@@ -191,6 +191,9 @@ async function fallback(
     if (error instanceof WorkerAbortedError || disposed || epoch !== initEpoch) {
       return { ok: false, failure: { code: 'fallback-failed' }, aborted: true };
     }
+    if (error instanceof ModelLoadError) {
+      return { ok: false, failure: { code: 'fallback-failed', httpStatus: error.httpStatus } };
+    }
     return { ok: false, failure: { code: 'fallback-failed' } };
   } finally {
     transitioningDelegate = false;

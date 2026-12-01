@@ -149,10 +149,15 @@ describe('PoseClient capture sessions', () => {
       fatal: true,
       requestId: frame.requestId,
       captureEpoch: frame.captureEpoch,
-      failure: { code: 'fallback-failed' },
+      failure: { code: 'fallback-failed', httpStatus: 503 },
     });
 
-    expect(onStatus).toHaveBeenCalledWith('error', { code: 'error', provider: 'pose', reason: 'fallback-failed' });
+    expect(onStatus).toHaveBeenCalledWith('error', {
+      code: 'error',
+      provider: 'pose',
+      reason: 'fallback-failed',
+      httpStatus: 503,
+    });
     expect(client.isReady).toBe(false);
     expect(worker.terminated).toBe(true);
   });

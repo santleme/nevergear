@@ -140,7 +140,7 @@ function localizedProviderStatus(status: ProviderStatusDetail, lang: 'pt' | 'en'
         ? `GPU falhou; rastreamento de ${label.pt} usando CPU.`
         : `GPU failed; ${label.en} tracking is using the CPU.`;
     case 'frame-dropped':
-      return lang === 'pt' ? 'Reinicializando em CPU; frame descartado.' : 'Switching to CPU; frame dropped.';
+      return lang === 'pt' ? 'CPU ativo; frame da troca descartado.' : 'CPU is active; transition frame dropped.';
     case 'error':
       switch (status.reason) {
         case 'model-load-failed':
@@ -148,6 +148,11 @@ function localizedProviderStatus(status: ProviderStatusDetail, lang: 'pt' | 'en'
             ? `Falha ao carregar o modelo de ${label.pt} (${status.httpStatus ?? 'erro'}).`
             : `Could not load the ${label.en} model (${status.httpStatus ?? 'error'}).`;
         case 'fallback-failed':
+          if (status.httpStatus !== undefined) {
+            return lang === 'pt'
+              ? `Não foi possível iniciar o rastreamento de ${label.pt} em GPU nem em CPU (modelo CPU HTTP ${status.httpStatus}).`
+              : `Could not start ${label.en} tracking on the GPU or CPU (CPU model HTTP ${status.httpStatus}).`;
+          }
           return lang === 'pt'
             ? `Não foi possível iniciar o rastreamento de ${label.pt} em GPU nem em CPU.`
             : `Could not start ${label.en} tracking on the GPU or CPU.`;
@@ -162,9 +167,7 @@ function localizedProviderStatus(status: ProviderStatusDetail, lang: 'pt' | 'en'
         case 'inference-failed':
           return lang === 'pt' ? `Falha no rastreamento de ${label.pt}.` : `${label.enTitle} tracking failed.`;
         case 'frame-dropped':
-          return lang === 'pt'
-            ? 'Frame descartado durante a troca de processador.'
-            : 'Frame dropped during delegate switch.';
+          return lang === 'pt' ? 'CPU ativo; frame da troca descartado.' : 'CPU is active; transition frame dropped.';
         case 'initialization-timeout':
           return lang === 'pt'
             ? `A inicialização do rastreamento de ${label.pt} excedeu 30 segundos.`

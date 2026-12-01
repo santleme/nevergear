@@ -144,4 +144,29 @@ describe('hand worker', () => {
     expect(replies.some((reply) => reply.type === 'FALLBACK')).toBe(false);
     expect(result.bitmap.close).toHaveBeenCalledOnce();
   });
+
+  it('preserves the CPU model HTTP status when a latency fallback fails', async () => {
+    let modelRequests = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        modelRequests += 1;
+        return modelRequests === 1
+          ? { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(1) }
+          : { ok: false, status: 503, arrayBuffer: async () => new ArrayBuffer(0) };
+      }),
+    );
+    mediaPipe.gpuCostMs = 120;
+    await init();
+    for (let requestId = 1; requestId <= 5; requestId++) await frame(requestId).done;
+
+    expect(replies.at(-1)).toMatchObject({
+      type: 'ERROR',
+      stage: 'detect',
+      fatal: true,
+      requestId: 5,
+      failure: { code: 'fallback-failed', httpStatus: 503 },
+    });
+    expect(modelRequests).toBe(2);
+  });
 });

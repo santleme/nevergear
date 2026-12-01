@@ -126,10 +126,15 @@ describe('HandClient worker boundary', () => {
       stage: 'detect',
       fatal: true,
       requestId: firstFrame.requestId,
-      failure: { code: 'fallback-failed' },
+      failure: { code: 'fallback-failed', httpStatus: 503 },
     });
 
-    expect(onStatus).toHaveBeenCalledWith('error', { code: 'error', provider: 'hand', reason: 'fallback-failed' });
+    expect(onStatus).toHaveBeenCalledWith('error', {
+      code: 'error',
+      provider: 'hand',
+      reason: 'fallback-failed',
+      httpStatus: 503,
+    });
     expect(client.isReady).toBe(false);
     expect(worker.terminated).toBe(true);
     await expect(secondPending).resolves.toBeUndefined();
