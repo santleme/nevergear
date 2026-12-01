@@ -2,6 +2,7 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "trailingSlash": false,
   "headers": [
     {
       "source": "/(.*)",
@@ -57,10 +58,55 @@
       ]
     }
   ],
+  "redirects": [
+    { "source": "/papers/1", "destination": "/papers/01", "permanent": true },
+    { "source": "/papers/2", "destination": "/papers/02", "permanent": true },
+    { "source": "/papers/3", "destination": "/papers/03", "permanent": true },
+    { "source": "/papers/4", "destination": "/papers/04", "permanent": true },
+    { "source": "/papers/5", "destination": "/papers/05", "permanent": true }
+  ],
   "rewrites": [
     {
-      "source": "/((?!mediapipe/|assets/|images/|gameplay/).*)",
-      "destination": "/index.html"
+      "source": "/vision",
+      "destination": "/__routes/vision.html"
+    },
+    {
+      "source": "/papers",
+      "destination": "/__routes/papers.html"
+    },
+    {
+      "source": "/product",
+      "destination": "/__routes/product.html"
+    },
+    {
+      "source": "/app",
+      "destination": "/__routes/app.html"
+    },
+    {
+      "source": "/papers/01",
+      "destination": "/__routes/papers-01.html"
+    },
+    {
+      "source": "/papers/02",
+      "destination": "/__routes/papers-02.html"
+    },
+    {
+      "source": "/papers/03",
+      "destination": "/__routes/papers-03.html"
+    },
+    {
+      "source": "/papers/04",
+      "destination": "/__routes/papers-04.html"
+    },
+    {
+      "source": "/papers/05",
+      "destination": "/__routes/papers-05.html"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/__routes/(.*)",
+      "status": 404
     }
   ]
 }

@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
-import { act } from 'react';
+import { act, StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import App from '../src/app/App';
-import { LangProvider } from '../src/i18n';
+import { LangProvider, useLang, type Lang } from '../src/i18n';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -20,19 +20,25 @@ interface RenderedRoute {
   unmount: () => Promise<void>;
 }
 
-async function renderRoute(path: string): Promise<RenderedRoute> {
+function LanguageSelection({ lang }: { lang: Lang }) {
+  const { setLang } = useLang();
+  useEffect(() => setLang(lang), [lang, setLang]);
+  return null;
+}
+
+async function renderRoute(path: string, lang?: Lang, strict = false): Promise<RenderedRoute> {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
-  await act(async () =>
-    root.render(
-      <MemoryRouter initialEntries={[path]}>
-        <LangProvider>
-          <App />
-        </LangProvider>
-      </MemoryRouter>,
-    ),
+  const app = (
+    <MemoryRouter initialEntries={[path]}>
+      <LangProvider>
+        {lang && <LanguageSelection lang={lang} />}
+        <App />
+      </LangProvider>
+    </MemoryRouter>
   );
+  await act(async () => root.render(strict ? <StrictMode>{app}</StrictMode> : app));
   // Lazy routes and the lazy arena resolve through real dynamic imports.
   await act(async () => {
     await vi.dynamicImportSettled();
@@ -72,10 +78,43 @@ describe('site routes', () => {
     }
   });
 
-  it('redirects an unknown route to home', async () => {
+  it('renders a not-found page for an unknown route', async () => {
     const { container, unmount } = await renderRoute('/no-such-route');
     try {
-      expect(container.querySelector('main.home-stage')).not.toBeNull();
+      expect(container.querySelector('main.not-found')).not.toBeNull();
+      expect(container.querySelector('main.home-stage')).toBeNull();
+    } finally {
+      await unmount();
+    }
+  });
+
+  it('sets the correct title for a valid trailing-slash route', async () => {
+    const { container, unmount } = await renderRoute('/vision/', 'en');
+    try {
+      expect(container.querySelector('main.vision-page')).not.toBeNull();
+      expect(document.title).toBe('How Nevergear reads movement — Nevergear');
+    } finally {
+      await unmount();
+    }
+  });
+
+  it('updates the document title after client navigation in the selected language', async () => {
+    const { container, unmount } = await renderRoute('/papers', 'pt');
+    try {
+      expect(document.title).toBe('Biblioteca de pesquisa — Nevergear');
+      const visionLink = container.querySelector<HTMLAnchorElement>('a[href="/vision"]');
+      expect(visionLink).not.toBeNull();
+      await act(async () => visionLink?.click());
+      expect(document.title).toBe('Como o Nevergear lê movimento — Nevergear');
+    } finally {
+      await unmount();
+    }
+  });
+
+  it('localizes the arena document title in Portuguese', async () => {
+    const { unmount } = await renderRoute('/app', 'pt', true);
+    try {
+      expect(document.title).toBe('Arena esportiva Nevergear — Arena');
     } finally {
       await unmount();
     }

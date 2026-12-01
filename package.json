@@ -13,6 +13,7 @@
     "auto-upgrade": "VITE_AUTO_UPGRADE=1 npm run dev -- --host localhost",
     "predev": "node scripts/copy-mediapipe-wasm.mjs && npm run build:core",
     "build": "npm run build:core && tsc -b && vite build",
+    "postbuild": "node scripts/generate-route-html.mjs",
     "prebuild": "node scripts/copy-mediapipe-wasm.mjs",
     "pretest": "npm run build:core",
     "pretest:watch": "npm run build:core",
@@ -25,7 +26,8 @@
     "lint": "biome lint --error-on-warnings .",
     "format": "biome format --write .",
     "format:check": "biome format .",
-    "check:articles": "node scripts/check-articles.mjs"
+    "check:articles": "node scripts/check-articles.mjs",
+    "check:routes": "node scripts/check-route-html.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "1.2.3",
