@@ -2,8 +2,9 @@
 // import.meta.glob is valid, so a green build alone can hide missing articles.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const siteDir = join(new URL('.', import.meta.url).pathname, '..');
+const siteDir = fileURLToPath(new URL('../', import.meta.url));
 const researchDir = join(siteDir, 'docs/research');
 const portugueseArticlesDir = join(siteDir, 'src/data/articles-pt');
 const portugueseFiguresDir = join(portugueseArticlesDir, 'figures');
