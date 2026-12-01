@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CalibrationProfile, PoseSnapshot, SportActionEvent } from '../src/cv/protocol';
 import { ActionPipeline } from '../src/kinematics/actionPipeline';
 import { AdaptiveCalibrator } from '../src/kinematics/adaptiveCalibrator';
+import { EXIT_DODGE_SW, EXIT_LANE_SW } from '../src/kinematics/postureSignals';
 import { pose, poseWithHipBounce } from './fixtures/syntheticPose';
 
 type Random = () => number;
@@ -49,14 +50,16 @@ function sampleReplay(
   return frames;
 }
 
-function replay(frames: readonly PoseSnapshot[]) {
+function replay(frames: readonly PoseSnapshot[], sport: 'athletics' | 'boxing') {
   const pipeline = new ActionPipeline();
   const calibrator = new AdaptiveCalibrator();
   let profile: CalibrationProfile | undefined;
   const events: SportActionEvent[] = [];
   const locomotion = [];
   for (const snapshot of frames) {
-    profile = calibrator.update(snapshot, pipeline.dodgeZone) ?? profile;
+    const lateralZone = sport === 'boxing' ? pipeline.dodgeZone : pipeline.laneZone;
+    const centerBandSw = sport === 'boxing' ? EXIT_DODGE_SW : EXIT_LANE_SW;
+    profile = calibrator.update(snapshot, lateralZone, centerBandSw) ?? profile;
     const output = pipeline.update(snapshot, profile);
     events.push(...output.events);
     locomotion.push(output.locomotion);
@@ -95,13 +98,18 @@ function punchExtension(timestampMs: number, starts: readonly number[]): number 
 
 describe('synthetic replay floor', () => {
   it('confirms repeated punches through sampling jitter and occasional dropped frames', () => {
-    const frames = sampleReplay(6800, 30, 0x6e657665, (time) =>
-      rightPunchPose(time, punchExtension(time, [1800, 3500, 5200])),
+    const starts = [1800, 3500, 5200];
+    const frames = sampleReplay(6800, 30, 0x6e657665, (time) => rightPunchPose(time, punchExtension(time, starts)));
+    const punches = replay(frames, 'boxing').events.filter((event) => event.type === 'punch');
+    const detectedStrikes = new Set(
+      punches.map((event) =>
+        starts.findIndex((start) => event.peakTimestampMs >= start && event.peakTimestampMs < start + 600),
+      ),
     );
-    const punches = replay(frames).events.filter((event) => event.type === 'punch');
 
     expect(frames.length).toBeGreaterThan(150);
-    expect(punches.length).toBeGreaterThanOrEqual(2);
+    expect(detectedStrikes.size).toBeGreaterThanOrEqual(2);
+    expect(detectedStrikes.has(-1)).toBe(false);
     expect(punches.every((event) => event.hand === 'right' && event.punchKind === 'straight')).toBe(true);
   });
 
@@ -120,7 +128,7 @@ describe('synthetic replay floor', () => {
       },
       0.03,
     );
-    const punches = replay(frames).events.filter((event) => event.type === 'punch');
+    const punches = replay(frames, 'boxing').events.filter((event) => event.type === 'punch');
 
     expect(frames.length).toBeGreaterThan(75);
     expect(punches).toEqual([]);
@@ -130,7 +138,7 @@ describe('synthetic replay floor', () => {
     const frames = sampleReplay(6000, 30, 0x67616974, (time) =>
       poseWithHipBounce(time, 0.016 * Math.sin((2 * Math.PI * 2.5 * time) / 1000)),
     );
-    const readings = replay(frames).locomotion;
+    const readings = replay(frames, 'athletics').locomotion;
     const firstRunAt = readings.find((reading) => reading.gait === 'run')?.measuredAtMs;
     const runShare = readings.filter((reading) => reading.gait === 'run').length / readings.length;
     let longestZeroCadenceGapMs = 0;
@@ -162,7 +170,7 @@ describe('synthetic replay floor', () => {
         wristVertical: 0.03 * Math.sin(2 * Math.PI * 1.7 * seconds),
       });
     });
-    const readings = replay(frames).locomotion;
+    const readings = replay(frames, 'athletics').locomotion;
 
     expect(readings.some((reading) => reading.gait === 'run')).toBe(false);
     expect(Math.max(...readings.map((reading) => reading.intensity01))).toBe(0);
