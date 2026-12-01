@@ -186,14 +186,19 @@ describe('MediaPipe worker GPU-to-CPU fallback', () => {
 
   it('preserves the CPU model HTTP status when GPU initialization falls back during INIT', async () => {
     mediaPipe.createFromOptions.mockRejectedValueOnce(new Error('GPU initialization failed.'));
-    let modelRequests = 0;
+    const modelUrls: string[] = [];
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (_input: RequestInfo | URL) => {
-        modelRequests += 1;
-        return modelRequests === 1
-          ? { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(1) }
-          : { ok: false, status: 502, arrayBuffer: async () => new ArrayBuffer(0) };
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        modelUrls.push(url);
+        if (url === '/mediapipe/pose-gpu.task') {
+          return { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(1) };
+        }
+        if (url === '/mediapipe/pose-cpu.task') {
+          return { ok: false, status: 502, arrayBuffer: async () => new ArrayBuffer(0) };
+        }
+        throw new Error(`Unexpected model URL: ${url}`);
       }),
     );
     await import('../packages/core/src/providers/pose.worker');
@@ -217,7 +222,7 @@ describe('MediaPipe worker GPU-to-CPU fallback', () => {
       fatal: true,
       failure: { code: 'fallback-failed', httpStatus: 502 },
     });
-    expect(modelRequests).toBe(2);
+    expect(modelUrls).toEqual(['/mediapipe/pose-gpu.task', '/mediapipe/pose-cpu.task']);
     expect(mediaPipe.createFromOptions).toHaveBeenCalledTimes(1);
   });
 
